@@ -5,7 +5,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { createCharacter } from '../src/renderer/overlay/characters';
+import { CHARACTER_IDS, createCharacter } from '../src/renderer/overlay/characters';
 import { EXPRESSION_NAMES } from '../src/renderer/overlay/engine/expression';
 import {
   defaultPoseState,
@@ -287,11 +287,28 @@ function exportCharacter(id: CharacterId): void {
   );
 
   // sleep: slow breathing
-  for (let i = 0; i < 6; i++) emit(id, 'anim', `sleep_${i}`, pose({ pose: 'sleep', expression: 'sleepy' }), (i * 4.8) / 6 + 0.01, 500);
+  for (let i = 0; i < 6; i++)
+    emit(id, 'anim', `sleep_${i}`, pose({ pose: 'sleep', expression: 'sleepy', mouth: 'neutral' }), (i * 4.8) / 6 + 0.01, 500);
+
+  // character touches (tail wag / flick, loaf, head tilt, wings, slow blink): two phases each
+  const touches: Array<[string, Partial<PoseState>]> = [
+    ['happy', { expression: 'happy' }],
+    ['curious', { expression: 'curious' }],
+    ['worried', { expression: 'worried', pose: 'alert' }],
+    ['bored', { expression: 'bored' }],
+    ['relaxed', { expression: 'relaxed' }],
+    ['air', { expression: 'excited', pose: 'pounce', paws: 'up', offsetY: -8 }],
+    ['stretch', { expression: 'happy', pose: 'stretch', paws: 'up' }],
+    ['sleep', { expression: 'sleepy', pose: 'sleep', mouth: 'neutral' }],
+  ];
+  for (const [n, o] of touches) {
+    emit(id, 'touch', `${n}_a`, pose(o), 0.01);
+    emit(id, 'touch', `${n}_b`, pose(o), 1.25);
+  }
 }
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-for (const id of ['stitch', 'yoda'] as const) exportCharacter(id);
+for (const id of CHARACTER_IDS) exportCharacter(id);
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
 console.log(`sprite-export: ${manifest.entries.length} frames -> tools/out/`);

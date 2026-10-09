@@ -112,3 +112,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Scroll fix: exact wheel hook (small touchpad deltas), direction-aware paper, speed scaling
 - [x] Sound redesign + autoplay fix, click frenzy, escalating reminders, per-category toggles
 - [x] Release v0.2.1: version bumped; tag and publish the draft so latest.json goes live (maintainer)
+
+## v0.3 characters [art agent] - owns overlay/characters, character art, picker, tray character menu, media
+- [x] Kit: per-rig touches (`frame`/`motion` hooks, back/front layers, asymmetric ears, eye offsets, body swap) + `Character.nextChange` folded into the driver's wake-up; sclera-eye options (lid brows, lid clip, keys, lashes); arm outline key
+- [x] Stitch likeness pass: wide flat koala skull + cheeks, bigger notched ears with perk/droop, bigger glossy eyes (2 glints), big oval nose, wider mouths and grins, darker back markings
+- [x] Cat (deadpan black cat): heavy-lid stare, lid-slant brows, slow blink, loaf when bored/relaxed, kneading, tail flick on worried/annoyed, tail up when happy, stretch; coats Black/Tabby/Orange/Calico
+- [x] Dog (original puppy): floppy ears, tongue-out grins, tail wag (happy / agent done), head tilt (curious/thinking/waiting), ears fly on the fetch hop; coats Golden/Black & white/Brown
+- [x] Mavis (fan art): bob with bangs, blue eyes, fangs, black dress, striped stockings, bat wings on hops, sleeping bat; presets Classic/Midnight purple/Daywalker
+- [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
+- [x] Settings picker grid (5 live previews, per-card preset dots, per-character palette labels); tray Character submenu
+- [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
+

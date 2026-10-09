@@ -1,8 +1,9 @@
 // Browser playground: live overlay on a fake desktop + a control panel that drives every event.
 import { PEEK_VISIBLE_FRACTION } from '@shared/constants';
 import { DEFAULT_PALETTES } from '@shared/defaults';
-import type { AgentEventType, AgentId, CharacterId, Palette, ReminderKind, Settings } from '@shared/types';
+import type { AgentEventType, AgentId, Palette, ReminderKind, Settings } from '@shared/types';
 import { MockBridge } from '../overlay/bridge';
+import { CHARACTER_IDS } from '../overlay/characters';
 import { EXPRESSION_NAMES } from '../overlay/engine/expression';
 import type { ExpressionName } from '../overlay/engine/types';
 import { startOverlay } from '../overlay/main';
@@ -333,7 +334,7 @@ lnRow.append(lateLabel);
 const look = section('Character & look');
 let paletteTouched = false;
 const charRow = row(look, 'character');
-const charSel = select(charRow, ['stitch', 'yoda'] as CharacterId[], 'stitch', (c) => {
+const charSel = select(charRow, [...CHARACTER_IDS], 'stitch', (c) => {
   bridge.emitSettings({ character: c });
   renderPalette();
 });
