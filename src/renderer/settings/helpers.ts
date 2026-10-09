@@ -89,7 +89,118 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
       },
     },
   ],
+  cat: [
+    { name: 'Black', palette: DEFAULT_PALETTES.cat },
+    {
+      name: 'Tabby',
+      palette: {
+        outline: '#3a2618',
+        body: '#9c7c5a',
+        bodyShade: '#7e6044',
+        belly: '#eadfcb',
+        earInner: '#f08ca8',
+        eye: '#16121a',
+        pupil: '#ffffff',
+        accent: '#5a4130',
+      },
+    },
+    {
+      name: 'Orange',
+      palette: {
+        outline: '#6a3414',
+        body: '#f0a24e',
+        bodyShade: '#d27f32',
+        belly: '#fff0dc',
+        earInner: '#f58aa5',
+        eye: '#1c120c',
+        pupil: '#ffffff',
+        accent: '#c8642a',
+      },
+    },
+    {
+      name: 'Calico',
+      palette: {
+        outline: '#4a2e1e',
+        body: '#e8954a',
+        bodyShade: '#c97a34',
+        belly: '#fbf6ee',
+        earInner: '#f58aa5',
+        eye: '#1c120c',
+        pupil: '#ffffff',
+        accent: '#2a2228',
+      },
+    },
+  ],
+  dog: [
+    { name: 'Golden', palette: DEFAULT_PALETTES.dog },
+    {
+      name: 'Black & white',
+      palette: {
+        outline: '#141218',
+        body: '#2e2c34',
+        bodyShade: '#1f1d24',
+        belly: '#f6f4ee',
+        earInner: '#f19aa6',
+        eye: '#0e0c10',
+        pupil: '#ffffff',
+        accent: '#1c1a20',
+      },
+    },
+    {
+      name: 'Brown',
+      palette: {
+        outline: '#341c0e',
+        body: '#8c5a34',
+        bodyShade: '#6e4426',
+        belly: '#e2c39c',
+        earInner: '#f19aa6',
+        eye: '#140c08',
+        pupil: '#ffffff',
+        accent: '#5e381e',
+      },
+    },
+  ],
+  mavis: [
+    { name: 'Classic', palette: DEFAULT_PALETTES.mavis },
+    {
+      name: 'Midnight purple',
+      palette: {
+        outline: '#1e1430',
+        body: '#ece4f6',
+        bodyShade: '#c9bce0',
+        belly: '#8a3cc8',
+        earInner: '#251a3a',
+        eye: '#8a5cf0',
+        pupil: '#ffffff',
+        accent: '#2a1a44',
+      },
+    },
+    {
+      name: 'Daywalker',
+      palette: {
+        outline: '#1a1a2a',
+        body: '#f4e2d4',
+        bodyShade: '#dcc0ac',
+        belly: '#2f6fd6',
+        earInner: '#2a2230',
+        eye: '#2f9a6a',
+        pupil: '#ffffff',
+        accent: '#22305a',
+      },
+    },
+  ],
 };
+
+/** Per-character names for the palette fields (Mavis's "Inner ear" is her hair, etc.). */
+export function paletteLabel(id: CharacterId, key: keyof Palette): string {
+  const over: Partial<Record<CharacterId, Partial<Record<keyof Palette, string>>>> = {
+    yoda: { accent: 'Robe' },
+    cat: { belly: 'Muzzle & chest', accent: 'Stripes', eye: 'Pupils' },
+    dog: { belly: 'Muzzle & paws', accent: 'Ears', earInner: 'Tongue' },
+    mavis: { body: 'Skin', bodyShade: 'Skin shade', belly: 'Stockings', earInner: 'Hair', accent: 'Dress' },
+  };
+  return over[id]?.[key] ?? PALETTE_LABELS[key];
+}
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 export const isHex = (s: string): boolean => HEX_RE.test(s);

@@ -55,12 +55,13 @@ describe('validation', () => {
 });
 
 describe('presets', () => {
-  it('3 presets per character, valid hex, Classic = defaults', () => {
-    for (const id of ['stitch', 'yoda'] as const) {
-      expect(PRESETS[id]).toHaveLength(3);
+  it('3+ presets per character, valid hex, the first preset = defaults', () => {
+    for (const id of ['stitch', 'yoda', 'cat', 'dog', 'mavis'] as const) {
+      expect(PRESETS[id].length).toBeGreaterThanOrEqual(3);
       for (const p of PRESETS[id]) for (const k of PALETTE_KEYS) expect(isHex(p.palette[k])).toBe(true);
-      expect(matchPreset(id, DEFAULT_SETTINGS.palettes[id])).toBe('Classic');
+      expect(matchPreset(id, DEFAULT_SETTINGS.palettes[id])).toBe(PRESETS[id][0]!.name);
     }
+    expect(PRESETS.cat.map((p) => p.name)).toEqual(['Black', 'Tabby', 'Orange', 'Calico']);
     expect(matchPreset('stitch', { ...PRESETS.stitch[0]!.palette, body: '#000000' })).toBeNull();
   });
 });
