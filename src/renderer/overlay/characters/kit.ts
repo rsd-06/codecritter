@@ -20,6 +20,8 @@ import type {
   Character,
   Pt2,
   EarPose,
+  Expression,
+  ExpressionName,
   EyeKind,
   MouthName,
   PoseName,
@@ -51,6 +53,74 @@ export interface EyeSpec {
   irisR?: number;
   /** max pupil travel in px [x, y] for |look| = 1 (defaults depend on style) */
   travel?: readonly [number, number];
+  /** sclera eyes: colour keys (defaults: iris 'h', sclera 'V', ring 'o', lid 'b', lid edge 'o') */
+  irisKey?: string;
+  scleraKey?: string;
+  ringKey?: string;
+  lidKey?: string;
+  lidEdgeKey?: string;
+  /** sclera eyes: lid edge thickness in rows (default 1) */
+  lidEdge?: number;
+  /** sclera eyes: draw the 1px glint (default true) and the dark pupil (default true) */
+  glint?: boolean;
+  pupil?: boolean;
+  /** sclera eyes: lid fraction (0 open .. 1 shut) per eye kind, overrides the defaults */
+  kindLid?: Partial<Record<EyeKind, number>>;
+  /**
+   * sclera eyes: the lid edge slants with the brows (angry/furrowed = inner corner down, worried =
+   * outer corner down, raised = lid lifts a row). Used by the cat, whose heavy lids ARE its brows.
+   */
+  lidBrows?: boolean;
+  /** colour key for closed / happy eye lines (default 'o' for sclera, 'e' for solid) */
+  lineKey?: string;
+  /** sclera eyes: one lash pixel at the outer top corner (Mavis) */
+  lash?: boolean;
+  /** sclera eyes: clip the lids to the eye ring (lid colour differs from what surrounds the eye, e.g. bangs) */
+  lidClip?: boolean;
+  /** solid eyes: highlight size (default 2) and an extra 1px glint at the lower inner side */
+  glintSize?: number;
+  glint2?: boolean;
+}
+
+/** One extra sprite drawn behind (tail, wings) or in front of (a bat) the character. */
+export interface Layer {
+  part: Part;
+  /** what it moves with (default 'body') */
+  at?: 'body' | 'head' | 'fixed';
+  dx?: number;
+  dy?: number;
+}
+
+/** Per-frame, per-character touches (tail wag, loaf, head tilt, wings). All fields optional. */
+export interface RigFrame {
+  /** asymmetric ears (head tilt) */
+  ears?: { L: EarPose; R: EarPose };
+  /** extra head offset (face, ears, hair and mouth move with it) */
+  head?: { dx?: number; dy?: number };
+  /** extra per-eye vertical offset [left, right] (head tilt) */
+  eyeDy?: readonly [number, number];
+  /** replace the body (loaf) */
+  body?: Part;
+  /** false hides the arms */
+  arms?: boolean;
+  /** replace (Part) or hide (null) the feet */
+  feet?: Part | null;
+  /** behind the body (tail, wings) */
+  back?: Layer[];
+  /** on top of everything (props, bats) */
+  front?: Layer[];
+  /** mouth override (still loses to PoseState.mouth) */
+  mouth?: MouthName;
+  /** multiplies the eye openness (slow blink) */
+  eyeOpen?: number;
+}
+
+export interface FrameCtx {
+  st: PoseState;
+  ex: Expression;
+  /** preset name when the pose uses one */
+  name: ExpressionName | null;
+  t: number;
 }
 
 export interface PoseParams {
@@ -74,6 +144,8 @@ export interface ArmSpec {
   clawAt?: number;
   /** perpendicular spacing of the 3 claws/fingers (default 1.7) */
   clawSpread?: number;
+  /** outline colour key for the arm sprites (default 'o'); the cat uses a dark key so legs do not cage its body */
+  outline?: string;
   poses: Record<string, { L: [Pt, Pt]; R: [Pt, Pt] }>; // [shoulder, hand]
 }
 
@@ -100,6 +172,10 @@ export interface RigDef {
   headCy: number;
   /** half width of the ground shadow */
   shadowW: number;
+  /** optional per-frame touches (tail, loaf, tilt, wings); must be cheap and allocation-light */
+  frame?(c: FrameCtx): RigFrame | null;
+  /** seconds until frame() changes on its own (wag/flick/slow blink); Infinity/absent = static */
+  motion?(c: FrameCtx): number;
 }
 
 export const FEET_Y = 62;
@@ -146,7 +222,7 @@ export function buildArm(spec: ArmSpec, s: Pt, h: Pt, clawVariant = 0): Part {
       b.set(cx, cy, spec.claw);
     }
   }
-  return makePart(b.rows());
+  return makePart(b.rows(), { outlineCh: spec.outline ?? 'o' });
 }
 
 export interface ArmSet {
@@ -350,13 +426,15 @@ function drawEyes(
   dx: number,
   dy: number,
   t: number,
+  brows: BrowKind = 'none',
+  eyeDy: readonly [number, number] = [0, 0],
 ): void {
-  const cy = spec.cy + dy;
   for (const side of [-1, 1] as const) {
     const cx = (side < 0 ? spec.lx : spec.rx) + dx;
+    const cy = spec.cy + dy + (side < 0 ? eyeDy[0] : eyeDy[1]);
     const lx = eyeLookX(kind, lookX, conv, side);
     if (spec.style === 'solid') drawSolidEye(ctx, spec, kind, open, lx, lookY, colors, cx, cy, side, t);
-    else drawScleraEye(ctx, spec, kind, open, lx, lookY, colors, cx, cy, t);
+    else drawScleraEye(ctx, spec, kind, open, lx, lookY, colors, cx, cy, t, side, brows);
   }
 }
 
@@ -401,8 +479,9 @@ function drawSolidEye(
   t: number,
 ): void {
   if (kind === 'closed' || kind === 'happy') {
-    if (kind === 'happy') arc(ctx, cx, spec.hw, cy, C['e']!, true);
-    else closedLid(ctx, cx, cy, spec.hw, C['e']!);
+    const line = C[spec.lineKey ?? 'e']!;
+    if (kind === 'happy') arc(ctx, cx, spec.hw, cy, line, true);
+    else closedLid(ctx, cx, cy, spec.hw, line);
     return;
   }
   if (kind === 'hearts') {
@@ -435,9 +514,12 @@ function drawSolidEye(
   const visible = (clipBot === Infinity ? ecy + ry : clipBot) - clipTop;
   if (visible >= 4 && open > 0.6 && kind !== 'sparkle') {
     // one glossy highlight, upper-left on both eyes (single light source)
+    const gs = spec.glintSize ?? 2;
     const hx = Math.round(ecx - rx * 0.42 - 0.5);
     const hy = Math.round(Math.max(clipTop + 0.6, ecy - ry * 0.62) - 0.5);
-    px(ctx, hx, hy, 2, 2, C['k']!);
+    px(ctx, hx, hy, gs, gs, C['k']!);
+    if (spec.glint2 && visible >= 6)
+      px(ctx, Math.round(ecx + rx * 0.4 - 0.5), Math.round(ecy + ry * 0.4 - 0.5), 1, 1, C['k']!);
   }
   if (kind === 'sparkle') {
     const sx = Math.round(ecx - 0.5);
@@ -461,32 +543,36 @@ function drawScleraEye(
   cx: number,
   cy: number,
   t: number,
+  side: number,
+  brows: BrowKind,
 ): void {
+  const line = C[spec.lineKey ?? 'o']!;
   if (kind === 'hearts') {
     drawSprite(ctx, HEART, Math.round(cx - 3.5), Math.round(cy - 3), C);
     px(ctx, cx - 2, cy - 2, 1, 1, C['W']!);
     return;
   }
   if (kind === 'happy') {
-    arc(ctx, cx, spec.hw, cy, C['o']!, true);
+    arc(ctx, cx, spec.hw, cy, line, true);
     return;
   }
   if (kind === 'closed') {
-    closedLid(ctx, cx, cy, spec.hw, C['o']!);
+    closedLid(ctx, cx, cy, spec.hw, line);
     return;
   }
+  const irisC = C[spec.irisKey ?? 'h']!;
   const wide = kind === 'wide';
   const bigRx = spec.hw + (wide ? 0.6 : 0);
   const bigRy = spec.hh + (wide ? 0.8 : 0);
   // dark ring then sclera
-  fillEllipse(ctx, cx, cy, bigRx + 1, bigRy + 1, C['o']!);
-  fillEllipse(ctx, cx, cy, bigRx, bigRy, C['V']!);
+  fillEllipse(ctx, cx, cy, bigRx + 1, bigRy + 1, C[spec.ringKey ?? 'o']!);
+  fillEllipse(ctx, cx, cy, bigRx, bigRy, C[spec.scleraKey ?? 'V']!);
   if (kind === 'spiral') {
-    drawSpiral(ctx, cx, cy, C['h']!, t);
+    drawSpiral(ctx, cx, cy, irisC, t);
     return;
   }
   if (kind === 'dizzy') {
-    drawCross(ctx, cx, cy, C['h']!);
+    drawCross(ctx, cx, cy, irisC);
     return;
   }
   const [tx, ty] = eyeTravel(spec);
@@ -496,14 +582,15 @@ function drawScleraEye(
   // iris clipped to the sclera so the pupil can never leave the eye white
   const inSclera = (x: number, y: number): boolean =>
     ((x - cx) * (x - cx)) / (bigRx * bigRx) + ((y - cy) * (y - cy)) / (bigRy * bigRy) <= 1;
-  fillRotEllipse(ctx, ix, iy, irisR, irisR + (kind === 'sparkle' ? 0.3 : 0), 0, C['h']!, -Infinity, Infinity, inSclera);
+  fillRotEllipse(ctx, ix, iy, irisR, irisR + (kind === 'sparkle' ? 0.3 : 0), 0, irisC, -Infinity, Infinity, inSclera);
   // dark pupil (1px, 2x2 for big irises) + glint
   const pr = irisR >= 2.4 ? 2 : 1;
   const ppx = Math.round(ix - pr / 2);
   const ppy = Math.round(iy - pr / 2);
-  for (let j = 0; j < pr; j++)
-    for (let i = 0; i < pr; i++) if (inSclera(ppx + i + 0.5, ppy + j + 0.5)) px(ctx, ppx + i, ppy + j, 1, 1, C['N']!);
-  if (inSclera(ppx - 0.5, ppy - 0.5)) px(ctx, ppx - 1, ppy - 1, 1, 1, C['k']!);
+  if (spec.pupil !== false)
+    for (let j = 0; j < pr; j++)
+      for (let i = 0; i < pr; i++) if (inSclera(ppx + i + 0.5, ppy + j + 0.5)) px(ctx, ppx + i, ppy + j, 1, 1, C['N']!);
+  if (spec.glint !== false && inSclera(ppx - 0.5, ppy - 0.5)) px(ctx, ppx - 1, ppy - 1, 1, 1, C['k']!);
   if (kind === 'sparkle' && inSclera(ix + 1, iy - 0.5)) px(ctx, Math.round(ix), Math.round(iy - 1), 1, 1, C['W']!);
   // eyelids (body-coloured) from the top; blink adds more
   const top = cy - bigRy - 1;
@@ -514,21 +601,52 @@ function drawScleraEye(
   else if (kind === 'sleepy') lidFrac = 0.66;
   else if (kind === 'squint') lidFrac = 0.4;
   else if (kind === 'sparkle' || kind === 'wide') lidFrac = spec.baseLid / total / 2;
+  const over = spec.kindLid?.[kind];
+  if (over !== undefined) lidFrac = over;
   lidFrac = Math.min(1, lidFrac + (1 - open) * (1 - lidFrac));
-  const lidRows = Math.round(lidFrac * total);
   const lx0 = Math.round(cx - bigRx - 1);
   const lw = Math.ceil(bigRx * 2 + 2);
-  if (lidRows > 0) {
-    const yTop = Math.round(top);
-    ctx.fillStyle = C['b']!;
-    ctx.fillRect(lx0, yTop, lw, lidRows);
-    px(ctx, lx0, yTop + lidRows, lw, 1, C['o']!); // lid edge
+  const yTop = Math.round(top);
+  const lidC = C[spec.lidKey ?? 'b']!;
+  const edgeC = C[spec.lidEdgeKey ?? 'o']!;
+  const edge = spec.lidEdge ?? 1;
+  const shut = lidFrac >= 0.999;
+  let outerEdgeY = -1;
+  for (let x = lx0; x < lx0 + lw; x++) {
+    let off = 0;
+    if (spec.lidBrows && !shut) {
+      // -1 at the outer corner .. +1 at the inner corner (towards the nose)
+      const inner = ((x + 0.5 - cx) / (bigRx + 1)) * (side < 0 ? 1 : -1);
+      if (brows === 'angry') off = inner * 1.9 + 0.4;
+      else if (brows === 'furrowed') off = inner * 1.1 + 0.4;
+      else if (brows === 'worried') off = -inner * 1.6;
+      else if (brows === 'raised') off = -1;
+    }
+    const rows = Math.max(0, Math.min(total, Math.round(lidFrac * total + off)));
+    if (rows <= 0) continue;
+    let y0 = yTop;
+    let y1 = yTop + rows + edge; // exclusive, incl. the edge
+    if (spec.lidClip) {
+      const ux = (x + 0.5 - cx) / (bigRx + 1);
+      if (Math.abs(ux) >= 1) continue;
+      const hh = (bigRy + 1) * Math.sqrt(1 - ux * ux);
+      y0 = Math.max(y0, Math.ceil(cy - hh - 0.5));
+      y1 = Math.min(y1, Math.floor(cy + hh - 0.5) + 1);
+    }
+    const ye = yTop + rows;
+    ctx.fillStyle = lidC;
+    if (Math.min(ye, y1) > y0) ctx.fillRect(x, y0, 1, Math.min(ye, y1) - y0);
+    ctx.fillStyle = edgeC;
+    if (y1 > Math.max(ye, y0)) ctx.fillRect(x, Math.max(ye, y0), 1, y1 - Math.max(ye, y0)); // lid edge
+    const isOuter = side < 0 ? x === lx0 : x === lx0 + lw - 1;
+    if (isOuter) outerEdgeY = yTop + rows;
   }
+  if (spec.lash && outerEdgeY >= 0) px(ctx, side < 0 ? lx0 - 1 : lx0 + lw, outerEdgeY - 1, 1, 1, edgeC);
   if (kind === 'squint') {
     const bl = Math.round(total * 0.28);
-    ctx.fillStyle = C['b']!;
+    ctx.fillStyle = lidC;
     ctx.fillRect(lx0, Math.round(top + total - bl), lw, bl);
-    px(ctx, lx0, top + total - bl - 1, lw, 1, C['o']!);
+    px(ctx, lx0, top + total - bl - 1, lw, 1, edgeC);
   }
 }
 
@@ -660,32 +778,44 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       palette = p;
       cache.setColors(paletteColors(p));
     },
+    nextChange(st: PoseState, t: number): number {
+      if (!def.motion) return Infinity;
+      const ex = resolveExpression(def.id, st.expression);
+      return def.motion({ st, ex, name: typeof st.expression === 'string' ? st.expression : null, t });
+    },
     draw(ctx, st: PoseState, t: number) {
       const C = cache.colors;
       const ex = resolveExpression(def.id, st.expression);
-      const mouth = st.mouth ?? ex.mouth;
+      const fr = def.frame?.({ st, ex, name: typeof st.expression === 'string' ? st.expression : null, t }) ?? null;
+      const mouth = st.mouth ?? fr?.mouth ?? ex.mouth;
       const pp = def.poses[st.pose];
       const br = breathFrame(st.pose, t);
       const bodyDy = pp.bodyDy + (st.pose === 'sleep' ? Math.min(br, 1) : 0);
-      const headDy = pp.headDy + (br > 0 ? 1 : 0) + (st.pose === 'sleep' && br > 1 ? 0 : 0);
-      const hdx = pp.headDx;
+      const headDy = pp.headDy + (br > 0 ? 1 : 0) + (fr?.head?.dy ?? 0);
+      const hdx = pp.headDx + (fr?.head?.dx ?? 0);
+      const layer = (l: Layer): void =>
+        blit(l.part, (l.dx ?? 0) + (l.at === 'head' ? hdx : 0), (l.dy ?? 0) + (l.at === 'head' ? headDy : l.at === 'fixed' ? 0 : bodyDy));
 
       sctx.clearRect(0, 0, 64, 64);
 
+      if (fr?.back) for (const l of fr.back) layer(l);
+
       // ears (behind head), follow the head
       // raised arms need clear space: fold the ears back while stretching
-      const earPose = st.paws === 'up' && (ex.ears === 'neutral' || ex.ears === 'perk') ? 'back' : ex.ears;
-      const ear = def.ears[earPose];
-      blit(ear.L, hdx, headDy);
-      blit(ear.R, hdx, headDy);
+      const fold = (e: EarPose): EarPose => (st.paws === 'up' && (e === 'neutral' || e === 'perk') ? 'back' : e);
+      const earL = fold(fr?.ears?.L ?? ex.ears);
+      const earR = fold(fr?.ears?.R ?? ex.ears);
+      blit(def.ears[earL].L, hdx, headDy);
+      blit(def.ears[earR].R, hdx, headDy);
 
       // cane stands behind the hand
       const autoCane =
         def.props.cane && !st.prop && def.autoProp === 'cane' && st.paws === 'down' && (st.pose === 'sit' || st.pose === 'alert');
       if (def.props.cane && (st.prop === 'cane' || autoCane)) blit(def.props.cane, 0, bodyDy);
 
-      blit(def.body, 0, bodyDy);
-      if (def.feet) blit(def.feet, 0, 0);
+      blit(fr?.body ?? def.body, 0, bodyDy);
+      const feet = fr && fr.feet !== undefined ? fr.feet : def.feet;
+      if (feet) blit(feet, 0, 0);
 
       const armKey = (side: 'L' | 'R'): string => {
         const name = st.paws === 'wave' ? `wave${Math.floor(t * 4) % 2}` : st.paws;
@@ -694,6 +824,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       const armDy = st.paws === 'chin' ? headDy : bodyDy;
       const armsBehind = st.paws === 'up';
       const drawArms = (): void => {
+        if (fr?.arms === false) return;
         for (const side of ['L', 'R'] as const) {
           const part = arms.get(armKey(side)) ?? arms.get(`down:${side}`)!;
           blit(part, 0, armDy);
@@ -705,10 +836,25 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       if (def.hair) blit(def.hair, hdx, headDy);
 
       // face
-      const eyeOpen = st.pose === 'sleep' ? 0 : st.eyes.open;
+      const eyeOpen = st.pose === 'sleep' ? 0 : st.eyes.open * (fr?.eyeOpen ?? 1);
       const kind: EyeKind = st.pose === 'sleep' && ex.eyes !== 'dizzy' && ex.eyes !== 'spiral' ? 'closed' : ex.eyes;
-      drawEyes(sctx, def.eye, kind, eyeOpen, st.eyes.lookX, st.eyes.lookY, st.eyes.conv ?? 0, C, hdx, headDy, t);
-      drawBrows(sctx, def.eye, ex.brows, C, hdx, headDy);
+      drawEyes(
+        sctx,
+        def.eye,
+        kind,
+        eyeOpen,
+        st.eyes.lookX,
+        st.eyes.lookY,
+        st.eyes.conv ?? 0,
+        C,
+        hdx,
+        headDy,
+        t,
+        ex.brows,
+        fr?.eyeDy,
+      );
+      // lid-brow characters (the cat) show brows through the lid slant instead
+      if (!def.eye.lidBrows) drawBrows(sctx, def.eye, ex.brows, C, hdx, headDy);
       blit(def.mouths[mouth], hdx, headDy);
       drawExtras(sctx, def, ex.extras, C, t, hdx, headDy);
 
@@ -726,6 +872,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       }
 
       if (!armsBehind) drawArms();
+      if (fr?.front) for (const l of fr.front) layer(l);
 
       if (st.tint && st.tint.amount > 0) {
         sctx.globalCompositeOperation = 'source-atop';

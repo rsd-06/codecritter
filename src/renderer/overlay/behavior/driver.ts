@@ -83,6 +83,9 @@ export class OverlayDriver implements Tickable {
     this.stage.render(this.brain.t());
   }
   nextDelay(): number {
-    return this.brain.nextDelay();
+    const d = this.brain.nextDelay();
+    // character touches (tail wag/flick, slow blink) wake the scheduler only when their frame changes
+    const own = this.stage.char.nextChange?.(this.stage.pose, this.brain.t()) ?? Infinity;
+    return own < d ? Math.max(1 / 12, own + 0.01) : d;
   }
 }

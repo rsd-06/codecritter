@@ -145,6 +145,11 @@ export interface Character {
   readonly metrics: CharMetrics;
   /** Face anchors for this pose (box coords). */
   anchors(pose: PoseState): CharAnchors;
+  /**
+   * Seconds until this character's own touches (tail wag, flick, slow blink) change what is drawn
+   * for this pose; Infinity when static. The driver folds it into the scheduler's next wake-up.
+   */
+  nextChange?(pose: PoseState, t: number): number;
 }
 
 export function defaultPoseState(): PoseState {
