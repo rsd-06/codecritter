@@ -376,7 +376,7 @@ body {
 }
 .preview {
   image-rendering: pixelated;
-  background: repeating-conic-gradient(#201c34 0 25%, #1a172b 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(#46405e 0 25%, #3d3854 0 50%) 0 0 / 16px 16px;
   border: 2px solid var(--edge);
   display: block;
 }

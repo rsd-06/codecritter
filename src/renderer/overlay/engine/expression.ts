@@ -91,7 +91,7 @@ export const STYLE_OVERRIDES: Record<CharacterId, Partial<Record<ExpressionName,
     excited: { eyes: 'sparkle', mouth: 'open', ears: 'perk' },
     curious: { eyes: 'open', mouth: 'neutral', ears: 'perk' },
     surprised: { eyes: 'wide', ears: 'perk' },
-    love: { mouth: 'cat-smile', ears: 'neutral' },
+    love: { eyes: 'closed', mouth: 'cat-smile', ears: 'neutral', extras: ['blush'] }, // slow blink
     annoyed: { eyes: 'half', mouth: 'flat', ears: 'flare' },
     dizzy: { ears: 'droop' },
     stressed: { ears: 'flare' },
@@ -132,6 +132,7 @@ export const STYLE_OVERRIDES: Record<CharacterId, Partial<Record<ExpressionName,
     love: { mouth: 'cat-smile' },
     relaxed: { mouth: 'happy' },
     determined: { mouth: 'smirk' },
+    sleepy: { eyes: 'closed' },
   },
 };
 

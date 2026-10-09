@@ -36,6 +36,18 @@ function buildHead(): Part {
   return makePart(b.rows());
 }
 
+/** Light rim: every `from` pixel touching transparency on its left, right or top becomes `to` (reads on dark desktops). */
+function rim(b: GridBuilder, from: string, to: string, sides = true): void {
+  const hits: Array<[number, number]> = [];
+  for (let y = 0; y < b.h; y++)
+    for (let x = 0; x < b.w; x++) {
+      if (b.get(x, y) !== from) continue;
+      const open = (dx: number, dy: number): boolean => b.get(x + dx, y + dy) === '.';
+      if (open(0, -1) || (sides && (open(-1, 0) || open(1, 0)))) hits.push([x, y]);
+    }
+  for (const [x, y] of hits) b.set(x, y, to);
+}
+
 /* ---------- hair: bob cap + spiky bangs + front side locks (drawn over the face) ---- */
 function buildHair(): Part {
   const b = new GridBuilder();
@@ -58,11 +70,28 @@ function buildHair(): Part {
   b.rect(22, 24, 20, 3, 'p');
   // front side locks framing the cheeks down to the jaw
   b.both(() => b.poly([[19.4, 28], [23.4, 28], [22.8, 38], [21.4, 42.6], [19.6, 40]], 'p'));
-  // sheen on the crown
-  b.rect(26, 22, 4, 1, 'g', { over: 'p' }).rect(25, 23, 2, 1, 'g', { over: 'p' });
-  b.set(35, 22, 'g', { over: 'p' }).set(36, 22, 'g', { over: 'p' });
-  // shade the lower ends
+  // shade the lower ends, cool rim around the silhouette
   b.underShade('p', 'q');
+  rim(b, 'p', 'j');
+  // glossy anime shine: short diagonal streaks on the crown, a darker under-line beneath each
+  for (const [x, y] of [
+    [24, 26],
+    [25, 25],
+    [26, 25],
+    [30, 24],
+    [31, 24],
+    [32, 24],
+    [37, 25],
+    [38, 25],
+    [39, 26],
+  ] as const)
+    b.set(x, y, 'm', { over: 'pj' });
+  for (const [x, y] of [
+    [25, 26],
+    [31, 25],
+    [38, 26],
+  ] as const)
+    b.set(x, y, 'j', { over: 'p' });
   return makePart(b.rows());
 }
 
@@ -77,9 +106,11 @@ function buildBody(): Part {
   // skirt folds + hem
   b.both(() => b.poly([[28.6, 52.6], [29.4, 52.6], [28.6, 57.6], [27.6, 57.6]], 'A', { over: 'a' }));
   b.rect(22, 57, 20, 1, 'z', { over: 'a' });
-  // collar
-  b.rect(29, 46, 6, 1, 'A', { over: 'a' });
-  b.set(31, 47, 'z').set(32, 47, 'z');
+  // lighter edge so the dress reads on dark desktops
+  rim(b, 'a', 'A');
+  // wine collar trim
+  b.rect(28, 46, 8, 1, 'r', { over: 'aA' });
+  b.set(31, 47, 'r').set(32, 47, 'r');
   return makePart(b.rows());
 }
 
@@ -119,6 +150,7 @@ function buildEars(): Record<EarPose, { L: Part; R: Part }> {
       }
     });
     b.underShade('p', 'q');
+    rim(b, 'p', 'j');
     out[k] = splitLR(b);
   }
   return out;

@@ -182,8 +182,8 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
     wagB: t('wagB'),
     down: t('down'),
     up: t('up'),
-    tiltDown: { back: [{ part: tails.down }], ears: { L: 'perk', R: 'droop' }, head: { dx: 1 }, eyeDy: [0, 1] } as RigFrame,
-    tilt: { back: [{ part: tails.rest }], ears: { L: 'perk', R: 'droop' }, head: { dx: 1 }, eyeDy: [0, 1] } as RigFrame,
+    tiltDown: { back: [{ part: tails.down }], ears: { L: 'perk', R: 'droop' }, head: { dx: 2, dy: 1 }, eyeDy: [-1, 1] } as RigFrame,
+    tilt: { back: [{ part: tails.rest }], ears: { L: 'perk', R: 'droop' }, head: { dx: 2, dy: 1 }, eyeDy: [-1, 1] } as RigFrame,
     // mid-hop "fetch": ears fly up, tail up
     airA: { back: [{ part: tails.wagA }], ears: { L: 'flare', R: 'flare' } } as RigFrame,
     airB: { back: [{ part: tails.wagB }], ears: { L: 'flare', R: 'flare' } } as RigFrame,

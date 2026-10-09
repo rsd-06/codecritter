@@ -47,10 +47,10 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
     body: '#ece6f2', // pale skin
     bodyShade: '#cbc1db',
     belly: '#c8283c', // stockings (red, striped with the dress colour)
-    earInner: '#1f1c29', // hair
+    earInner: '#2a2440', // hair (cool indigo-black, lighter rim + shine derived)
     eye: '#3b8ee6', // big blue eyes
     pupil: '#ffffff',
-    accent: '#18161f', // dress
+    accent: '#2c2836', // dress (charcoal)
   },
 };
 
