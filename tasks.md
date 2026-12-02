@@ -112,3 +112,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Scroll fix: exact wheel hook (small touchpad deltas), direction-aware paper, speed scaling
 - [x] Sound redesign + autoplay fix, click frenzy, escalating reminders, per-category toggles
 - [x] Release v0.2.1: version bumped; tag and publish the draft so latest.json goes live (maintainer)
+
+## i18n: translate the settings UI (#6) [i18n agent] - owns `src/renderer/i18n/**`, `src/renderer/settings/**`, `src-tauri/src/i18n.rs`
+- [x] Dependency-free typed catalog (`en.json` source of truth, partial locales fall back to English), `t(key, params)` with `{name}` interpolation and plurals, unknown keys fail typecheck
+- [x] `language` setting ("system" or a locale code), validated in `store.rs`, live selector in Settings > General
+- [x] Every settings string extracted (tabs, banners, dialogs, toasts, validation errors) and the tray / context-menu labels (Rust reads the same JSON via `include_str!`)
+- [x] English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese (non-English marked `_reviewed: false`)
+- [x] Catalog completeness, `t()` and language-resolution tests (TS and Rust); CONTRIBUTING "Translations"
+- [ ] Follow-up: speech-bubble lines (`strings.ts`) and Rust agent-installer messages are still English
