@@ -4,6 +4,7 @@ use tauri::Manager;
 
 mod autostart;
 mod commands;
+mod i18n;
 mod state;
 mod store;
 mod tray;
