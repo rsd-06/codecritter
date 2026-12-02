@@ -1,5 +1,6 @@
 // Pure helpers for the settings UI: validation, presets, patch builders. No DOM.
 import { DEFAULT_PALETTES } from '@shared/defaults';
+import type { MessageKey } from '../i18n';
 import type { AgentId, CharacterId, CustomMessage, Palette, Settings } from '@shared/types';
 
 export const NOTE_MAX = 80;
@@ -14,27 +15,31 @@ export const PALETTE_KEYS: readonly (keyof Palette)[] = [
   'pupil',
   'accent',
 ];
-export const PALETTE_LABELS: Record<keyof Palette, string> = {
-  outline: 'Outline',
-  body: 'Body',
-  bodyShade: 'Body shade',
-  belly: 'Belly',
-  earInner: 'Inner ear',
-  eye: 'Eyes',
-  pupil: 'Eye glint',
-  accent: 'Accent',
-};
+/** Message key of each palette swatch label. */
+export const PALETTE_LABEL_KEYS = {
+  outline: 'palette.outline',
+  body: 'palette.body',
+  bodyShade: 'palette.bodyShade',
+  belly: 'palette.belly',
+  earInner: 'palette.earInner',
+  eye: 'palette.eye',
+  pupil: 'palette.pupil',
+  accent: 'palette.accent',
+} as const satisfies Record<keyof Palette, MessageKey>;
 
 export interface PalettePreset {
+  /** Stable English name; also the identity matchPreset() returns. Display text comes from `labelKey`. */
   name: string;
+  labelKey: MessageKey;
   palette: Palette;
 }
 
 export const PRESETS: Record<CharacterId, PalettePreset[]> = {
   stitch: [
-    { name: 'Classic', palette: DEFAULT_PALETTES.stitch },
+    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.stitch },
     {
       name: 'Angel pink',
+      labelKey: 'preset.angelPink',
       palette: {
         outline: '#5c1b45',
         body: '#f08bc4',
@@ -48,6 +53,7 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
     },
     {
       name: 'Experiment 625',
+      labelKey: 'preset.experiment625',
       palette: {
         outline: '#5a4308',
         body: '#f2c53a',
@@ -61,9 +67,10 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
     },
   ],
   yoda: [
-    { name: 'Classic', palette: DEFAULT_PALETTES.yoda },
+    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.yoda },
     {
       name: 'Grogu',
+      labelKey: 'preset.grogu',
       palette: {
         outline: '#3b2f1c',
         body: '#b7c47a',
@@ -77,6 +84,7 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
     },
     {
       name: 'Force ghost',
+      labelKey: 'preset.forceGhost',
       palette: {
         outline: '#1c3a66',
         body: '#7fb6ff',
@@ -109,9 +117,16 @@ export function parseIntIn(text: string, min: number, max: number): number | nul
 
 export const PORT_MIN = 1024;
 export const PORT_MAX = 65535;
-export const validPort = (n: number): boolean => Number.isInteger(n) && n >= PORT_MIN && n <= PORT_MAX;
+export const validPort = (n: number): boolean =>
+  Number.isInteger(n) && n >= PORT_MIN && n <= PORT_MAX;
 
 export type MessageError = 'time' | 'text-empty' | 'text-long';
+/** Message key of each validation error. */
+export const MESSAGE_ERROR_KEYS = {
+  time: 'messages.err.time',
+  'text-empty': 'messages.err.textEmpty',
+  'text-long': 'messages.err.textLong',
+} as const satisfies Record<MessageError, MessageKey>;
 export function validateMessage(m: Pick<CustomMessage, 'time' | 'text'>): MessageError | null {
   if (!isHHMM(m.time)) return 'time';
   if (m.text.trim().length === 0) return 'text-empty';
@@ -133,7 +148,12 @@ export function trimNote(s: string): string {
 // ---- patch builders (always send complete top-level values; never rely on deep merge) ----
 export type Patch = Partial<Settings>;
 
-export function paletteEdit(s: Settings, id: CharacterId, key: keyof Palette, value: string): Patch {
+export function paletteEdit(
+  s: Settings,
+  id: CharacterId,
+  key: keyof Palette,
+  value: string,
+): Patch {
   return { palettes: { ...s.palettes, [id]: { ...s.palettes[id], [key]: value } } };
 }
 export function paletteSet(s: Settings, id: CharacterId, palette: Palette): Patch {
@@ -180,17 +200,37 @@ export function fmtClock(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export const AGENTS: { id: AgentId; name: string; file: string }[] = [
+/** `file` is a real path, or (with `fileKey`) an English description of where the hooks live. */
+export const AGENTS: { id: AgentId; name: string; file: string; fileKey?: MessageKey }[] = [
   { id: 'claude-code', name: 'Claude Code', file: '~/.claude/settings.json' },
   { id: 'codex', name: 'Codex', file: '~/.codex/config.toml' },
   { id: 'cursor', name: 'Cursor', file: '~/.cursor/hooks.json' },
   { id: 'gemini', name: 'Gemini CLI', file: '~/.gemini/settings.json' },
-  { id: 'antigravity', name: 'Antigravity', file: '~/.gemini/settings.json (shared with Gemini CLI)' },
+  {
+    id: 'antigravity',
+    name: 'Antigravity',
+    file: '~/.gemini/settings.json (shared with Gemini CLI)',
+  },
   { id: 'kiro', name: 'Kiro', file: '~/.kiro/hooks/codecritter-*.kiro.hook' },
   { id: 'copilot', name: 'Copilot', file: '~/.copilot/hooks/codecritter.json' },
-  { id: 'opencode', name: 'OpenCode', file: 'the OpenCode plugin folder (a codecritter plugin file)' },
-  { id: 'devin', name: 'Devin', file: 'the Devin hook config in your home folder' },
-  { id: 'generic', name: 'Generic', file: '(nothing to install: use the manual snippet below)' },
+  {
+    id: 'opencode',
+    name: 'OpenCode',
+    file: 'the OpenCode plugin folder (a codecritter plugin file)',
+    fileKey: 'agents.file.opencode',
+  },
+  {
+    id: 'devin',
+    name: 'Devin',
+    file: 'the Devin hook config in your home folder',
+    fileKey: 'agents.file.devin',
+  },
+  {
+    id: 'generic',
+    name: 'Generic',
+    file: '(nothing to install: use the manual snippet below)',
+    fileKey: 'agents.file.generic',
+  },
 ];
 
 export function curlSnippet(port: number): string {

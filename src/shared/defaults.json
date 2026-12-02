@@ -85,5 +85,6 @@
   "updates": {
     "auto": true
   },
-  "syncFolder": null
+  "syncFolder": null,
+  "language": "system"
 }

@@ -57,4 +57,5 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   updates: { auto: true },
   syncFolder: null,
+  language: 'system',
 };

@@ -105,6 +105,8 @@ export interface Settings {
   autostart: boolean;
   updates: { auto: boolean };
   syncFolder: string | null;
+  /** UI language: "system" (follow the OS) or a locale code from src/renderer/i18n/locales (e.g. "de", "pt-BR"). */
+  language: string;
 }
 export interface PomodoroState {
   phase: 'idle' | 'focus' | 'break' | 'longBreak';

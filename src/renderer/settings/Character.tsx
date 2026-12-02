@@ -2,9 +2,10 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type { CharacterId, Palette } from '@shared/types';
 import { createCharacter } from '../overlay/characters';
 import { defaultPoseState, type Character, type ExpressionName } from '../overlay/engine/types';
+import { useT, type MessageKey } from '../i18n';
 import {
   PALETTE_KEYS,
-  PALETTE_LABELS,
+  PALETTE_LABEL_KEYS,
   PRESETS,
   matchPreset,
   paletteEdit,
@@ -14,7 +15,26 @@ import {
 import { ColorField, Section, useCtx, useVisible } from './ui';
 
 const CYCLE: ExpressionName[] = ['happy', 'excited', 'curious', 'love', 'proud', 'sneaky'];
-const STRIP: ExpressionName[] = ['neutral', 'happy', 'excited', 'curious', 'love', 'sleepy', 'surprised', 'annoyed'];
+const STRIP = [
+  'neutral',
+  'happy',
+  'excited',
+  'curious',
+  'love',
+  'sleepy',
+  'surprised',
+  'annoyed',
+] as const satisfies readonly ExpressionName[];
+const EXPR_KEYS = {
+  neutral: 'expr.neutral',
+  happy: 'expr.happy',
+  excited: 'expr.excited',
+  curious: 'expr.curious',
+  love: 'expr.love',
+  sleepy: 'expr.sleepy',
+  surprised: 'expr.surprised',
+  annoyed: 'expr.annoyed',
+} as const satisfies Record<(typeof STRIP)[number], MessageKey>;
 const FPS = 8;
 const NAMES: Record<CharacterId, string> = { stitch: 'Stitch', yoda: 'Yoda' };
 
@@ -43,7 +63,9 @@ export const Preview = memo(function Preview(props: {
     const pose = defaultPoseState();
     const t = tick / FPS;
     const l = live.current;
-    pose.expression = l.cycling ? (CYCLE[Math.floor(tick / 6) % CYCLE.length] ?? 'happy') : l.expression;
+    pose.expression = l.cycling
+      ? (CYCLE[Math.floor(tick / 6) % CYCLE.length] ?? 'happy')
+      : l.expression;
     pose.offsetY = Math.round(Math.sin(t * 2.2));
     pose.eyes.open = tick % 34 === 0 ? 0 : 1;
     const k = c.width / 64;
@@ -95,6 +117,7 @@ const CharacterCard = memo(function CharacterCard(props: {
   selected: boolean;
   onPick: (id: CharacterId) => void;
 }) {
+  const t = useT();
   const [hot, setHot] = useState(false);
   return (
     <button
@@ -112,22 +135,23 @@ const CharacterCard = memo(function CharacterCard(props: {
         palette={props.palette}
         size={3}
         cycling={hot}
-        label={`${NAMES[props.id]} preview`}
+        label={t('character.preview', { name: NAMES[props.id] })}
       />
       <span className="char-name">{NAMES[props.id]}</span>
-      {props.selected && <span className="badge">Active</span>}
+      {props.selected && <span className="badge">{t('character.active')}</span>}
     </button>
   );
 });
 
 export const CharacterTab = memo(function CharacterTab() {
   const { settings, save } = useCtx();
+  const t = useT();
   const id = settings.character;
   const pal = settings.palettes[id];
-  const [expr, setExpr] = useState<ExpressionName>('neutral');
+  const [expr, setExpr] = useState<(typeof STRIP)[number]>('neutral');
   const current = matchPreset(id, pal);
   return (
-    <Section title="Character" intro="Pick your companion, then tune its colours. Hover a card to see it emote.">
+    <Section title={t('character.title')} intro={t('character.intro')}>
       <div className="cards">
         {(['stitch', 'yoda'] as const).map((cid) => (
           <CharacterCard
@@ -140,9 +164,15 @@ export const CharacterTab = memo(function CharacterTab() {
         ))}
       </div>
 
-      <h3>Expressions</h3>
-      <div className="strip" role="group" aria-label="Expression preview">
-        <Preview id={id} palette={pal} size={4} expression={expr} label={`${NAMES[id]} showing ${expr}`} />
+      <h3>{t('character.expressions')}</h3>
+      <div className="strip" role="group" aria-label={t('character.expressionPreview')}>
+        <Preview
+          id={id}
+          palette={pal}
+          size={4}
+          expression={expr}
+          label={t('character.showing', { name: NAMES[id], expression: t(EXPR_KEYS[expr]) })}
+        />
         <div className="chips">
           {STRIP.map((e) => (
             <button
@@ -153,14 +183,14 @@ export const CharacterTab = memo(function CharacterTab() {
               onFocus={() => setExpr(e)}
               onClick={() => setExpr(e)}
             >
-              {e}
+              {t(EXPR_KEYS[e])}
             </button>
           ))}
         </div>
       </div>
 
-      <h3>Presets</h3>
-      <div className="presets" role="group" aria-label="Colour presets">
+      <h3>{t('character.presets')}</h3>
+      <div className="presets" role="group" aria-label={t('character.presetsLabel')}>
         {PRESETS[id].map((p) => (
           <button
             key={p.name}
@@ -174,20 +204,20 @@ export const CharacterTab = memo(function CharacterTab() {
                 <i key={k} style={{ background: p.palette[k] }} />
               ))}
             </span>
-            {p.name}
+            {t(p.labelKey)}
           </button>
         ))}
         <button type="button" className="btn" onClick={() => save((s) => paletteReset(s, id))}>
-          Reset {NAMES[id]}
+          {t('character.reset', { name: NAMES[id] })}
         </button>
       </div>
 
-      <h3>Palette</h3>
+      <h3>{t('character.palette')}</h3>
       <div className="palette-grid">
         {PALETTE_KEYS.map((k) => (
           <ColorField
             key={`${id}-${k}`}
-            label={PALETTE_LABELS[k]}
+            label={t(PALETTE_LABEL_KEYS[k])}
             value={pal[k]}
             onCommit={(hex) => save((s) => paletteEdit(s, id, k, hex))}
           />
