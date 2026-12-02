@@ -73,7 +73,7 @@
       "@id": "%SITE_URL%/#software",
       "name": "CodeCritter",
       "alternateName": "CodeCritter desktop pet",
-      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
+      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. Pick Stitch, Yoda, or an original cat or dog. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
       "url": "%SITE_URL%/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Desktop pet",
@@ -86,7 +86,9 @@
       "image": "%SITE_URL%/media/og.png",
       "screenshot": [
         "%SITE_URL%/media/gallery-yoda.png",
-        "%SITE_URL%/media/gallery-stitch.png"
+        "%SITE_URL%/media/gallery-stitch.png",
+        "%SITE_URL%/media/gallery-cat.png",
+        "%SITE_URL%/media/gallery-dog.png"
       ],
       "license": "https://github.com/rsd-06/codecritter/blob/main/LICENSE",
       "isAccessibleForFree": true,
@@ -101,7 +103,7 @@
         "Follows Claude Code, Codex CLI, Cursor, Gemini CLI and other AI coding agents",
         "Stretch, water and Pomodoro reminders",
         "Peek mode hides it during fullscreen apps and videos",
-        "Stitch and Yoda pixel-art characters with recolouring"
+        "Pixel-art characters with live recolouring: Stitch, Yoda, and an original cat and dog with coat presets"
       ],
       "author": {
         "@id": "%SITE_URL%/#author"
@@ -170,6 +172,8 @@
             <div class="seg" role="group" aria-label="Choose a character">
               <button type="button" data-char-btn="stitch" aria-pressed="false">Stitch</button>
               <button type="button" data-char-btn="yoda" aria-pressed="true">Yoda</button>
+              <button type="button" data-char-btn="cat" aria-pressed="false">Cat</button>
+              <button type="button" data-char-btn="dog" aria-pressed="false">Dog</button>
             </div>
             <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
           </div>
@@ -186,7 +190,7 @@
       <section class="section clips" id="see" aria-labelledby="clips-h">
         <div class="section-head">
           <h2 id="clips-h">Look what it can do</h2>
-          <p>Nine things you will notice in the first hour. Every clip is the real engine, recorded frame by frame.</p>
+          <p>Eleven things you will notice in the first hour. Every clip is the real engine, recorded frame by frame.</p>
         </div>
         <ol class="clip-grid">
           <li class="clip">
@@ -324,6 +328,36 @@
               </figcaption>
             </figure>
           </li>
+          <li class="clip">
+            <figure>
+              <div class="clip-media">
+                <span class="clip-num" aria-hidden="true">10</span>
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/deadpan-cat.webp" width="512" height="512" aria-label="The cat slow-blinks, loafs when bored, kneads while code is typed, then flicks its tail when the build fails">
+                  <source src="/media/clips/deadpan-cat.webm" type="video/webm" />
+                  <source src="/media/clips/deadpan-cat.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <figcaption>
+                <h3>Deadpan cat</h3>
+                <p>Slow blinks, a loaf when it is bored, kneading paws while you type and a tail flick at errors.</p>
+              </figcaption>
+            </figure>
+          </li>
+          <li class="clip">
+            <figure>
+              <div class="clip-media">
+                <span class="clip-num" aria-hidden="true">11</span>
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/good-dog.webp" width="512" height="512" aria-label="The dog tilts its head while the agent waits for an answer, then wags its tail and hops when the agent finishes">
+                  <source src="/media/clips/good-dog.webm" type="video/webm" />
+                  <source src="/media/clips/good-dog.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <figcaption>
+                <h3>Good dog</h3>
+                <p>Tilts its head while it waits for you, then wags and hops "fetch" when your agent finishes.</p>
+              </figcaption>
+            </figure>
+          </li>
         </ol>
       </section>
 
@@ -386,8 +420,10 @@
           <div class="gallery-imgs">
             <img src="/media/gallery-stitch.png" width="1222" height="766" loading="lazy" decoding="async" alt="Stitch shown in 18 different facial expressions, drawn in pixel art" />
             <img src="/media/gallery-yoda.png" width="1222" height="766" loading="lazy" decoding="async" alt="Yoda shown in 18 different facial expressions, drawn in pixel art" />
+            <img src="/media/gallery-cat.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel cat shown in 18 different facial expressions" />
+            <img src="/media/gallery-dog.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel dog shown in 18 different facial expressions" />
           </div>
-          <figcaption>18 expressions per character. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
+          <figcaption>Stitch, Yoda, and an original cat and dog, each with 18 expressions. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
         </figure>
       </section>
 
@@ -508,6 +544,10 @@ npm run dist</code></pre>
           <details class="faq-item">
             <summary>Is CodeCritter free?</summary>
             <p>Yes. CodeCritter is free and open source under the MIT license, with no account, no ads and no paid tier. The MIT license covers the source code only, not the third-party characters it depicts.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Which characters can I pick?</summary>
+            <p>Stitch, Yoda, and an original pixel cat and dog. The cat is deadpan: it slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors. Coats: black, tabby, orange and calico. The dog is an excitable puppy: it wags when your agent finishes, tilts its head while waiting for you and does a "fetch" hop. Coats: golden, black and white, and brown. Every character can also be recoloured live in Settings.</p>
           </details>
           <details class="faq-item">
             <summary>Does CodeCritter record what I type?</summary>
