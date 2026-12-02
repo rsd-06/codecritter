@@ -1,8 +1,9 @@
-//! Per-OS glue that does not belong in the shared modules. Only `macos` exists today (the Linux
-//! port lives in its own branch). The macOS module is always compiled so its pure decision functions
-//! are unit-tested on every OS; only the FFI inside it is `#[cfg(target_os = "macos")]`.
+//! Per-OS glue that does not belong in the shared modules. The macOS module is always compiled so its
+//! pure decision functions are unit-tested on every OS; only the FFI inside it is `#[cfg(target_os = "macos")]`.
 
 pub mod macos;
+#[cfg(target_os = "linux")]
+pub mod linux;
 
 /// State of the permission the global input listener needs: "granted", "denied", or "not-needed"
 /// (Windows / Linux). Cheap; safe to call from any thread.
@@ -28,4 +29,17 @@ pub fn open_input_access_settings() {
 pub fn start(app: &tauri::AppHandle) {
     #[cfg(target_os = "macos")]
     macos::overlay::start(app);
+}
+
+/// True while the optional evdev input backend (Linux, `evdev` feature, opted in) is delivering counts;
+/// the rdev hook then ignores key / button / wheel events so nothing is counted twice.
+pub fn evdev_active() -> bool {
+    #[cfg(all(target_os = "linux", feature = "evdev"))]
+    {
+        linux::evdev::ACTIVE.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    #[cfg(not(all(target_os = "linux", feature = "evdev")))]
+    {
+        false
+    }
 }

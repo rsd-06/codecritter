@@ -132,3 +132,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] CI: .github/workflows/macos-smoke.yml (macos-14 + macos-15-intel), tools/macos-smoke.sh
 - [x] Homebrew cask packaging/homebrew/codecritter.rb, docs/macos.md
 - [ ] Maintainer: Apple Developer account (signing + notarization secrets), create rsd-06/homebrew-tap and publish the cask, test on a real Mac (keystroke reactions, Spaces, fullscreen peek, sound)
+## v0.3 Linux [platform/linux]
+- [x] Wayland strategy: GDK_BACKEND=x11 (XWayland) by default, CRITTER_WAYLAND=1 opt-out (platform/linux/session.rs)
+- [x] X11 fullscreen peek detection (x11rb, EWMH) feeding the pure `peek::decide_x11`, unit-tested
+- [x] XDG autostart .desktop; tray failure no longer aborts startup + one-time hint bubbles (tray host missing, dead input on Wayland)
+- [x] Updater: AppImage self-updates, .deb/AUR show "update available" and open the releases page
+- [x] WebKitGTK autoplay (media without user gesture), deb depends/recommends, rpm depends
+- [x] Optional evdev input backend (feature `evdev`, opt-in `~/.codecritter/evdev` / CRITTER_EVDEV=1, `input` group)
+- [x] CI: linux-smoke.yml (build on ubuntu-22.04; ubuntu 22.04/24.04, debian 12, arch containers under Xvfb; AUR makepkg job); release.yml Linux on ubuntu-22.04
+- [x] AUR PKGBUILD + .SRCINFO + update.sh (packaging/aur), docs/linux.md
+- [ ] WSLg / podman local verification (blocked on apt packages in Ubuntu-24.04)
+- [ ] Publish codecritter-bin to the AUR (maintainer account, steps in docs/linux.md)

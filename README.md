@@ -111,7 +111,7 @@ Grab the latest build for your OS from the [Releases page](https://github.com/rs
 
 - **Windows**: `CodeCritter_*_x64-setup.exe` (installer, per-user, no admin needed; about 2.1 MB) or `CodeCritter_*_x64_en-US.msi`. The installer downloads the Microsoft WebView2 runtime only if your PC lacks it (it ships with Windows 11 and current Windows 10).
 - **macOS**: `CodeCritter_*_universal.dmg` (Apple Silicon + Intel, macOS 13+), or `brew install --cask rsd-06/tap/codecritter` once the tap is published. See [docs/macos.md](docs/macos.md) for the first-run steps (Input Monitoring permission).
-- **Linux**: `.AppImage` (`chmod +x`, run) or `.deb`
+- **Linux** (Ubuntu 22.04/24.04, Debian 12, Arch; X11 and Wayland via XWayland): `.deb` (`sudo apt install ./CodeCritter_*.deb`), `.AppImage` (`chmod +x`, run; `--appimage-extract-and-run` without FUSE) or the AUR package `codecritter-bin`. GNOME needs the AppIndicator extension for the tray. Details, Wayland limits and the optional evdev input mode: [docs/linux.md](docs/linux.md).
 
 > Windows builds are **unsigned** and macOS builds are **ad-hoc signed, not notarized** for now. Windows SmartScreen shows "Windows protected your PC": click **More info > Run anyway**. On macOS right-click the app, choose **Open**, then confirm (or run `xattr -dr com.apple.quarantine /Applications/CodeCritter.app`). CodeCritter is a menu-bar/tray app and has no Dock icon.
 
@@ -179,7 +179,6 @@ Honest note: the WebView2 runtime is shared with Edge and other apps, so the sha
 - More built-in characters and a drop-in character pack loader
 - Per-monitor and per-app behaviour rules
 - Localised strings (the text layer is already i18n-ready)
-- Linux peek detection (fullscreen heuristics) parity with Windows and macOS
 
 ## Contributing
 
