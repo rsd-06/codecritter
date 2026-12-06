@@ -28,12 +28,18 @@ fn icon_bytes(character: &str) -> &'static [u8] {
             }
         }};
     }
-    if character == "yoda" {
-        icons!("yoda")
-    } else {
-        icons!("stitch")
+    match character {
+        "yoda" => icons!("yoda"),
+        "cat" => icons!("cat"),
+        "dog" => icons!("dog"),
+        "mavis" => icons!("mavis"),
+        _ => icons!("stitch"),
     }
 }
+
+/// Character ids and their menu labels (tray order = settings picker order).
+pub const CHARACTERS: [(&str, &str); 5] =
+    [("stitch", "Stitch"), ("yoda", "Yoda"), ("cat", "Cat"), ("dog", "Dog"), ("mavis", "Mavis")];
 
 fn icon_for(app: &AppHandle) -> Option<Image<'static>> {
     let c = store::get_ptr(app, "/character");
@@ -46,9 +52,19 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let character = character.as_str().unwrap_or("stitch");
     let muted = !store::get_ptr(app, "/sound/enabled").as_bool().unwrap_or(true);
 
-    let header = MenuItem::with_id(app, "hdr", tr(app, "tray.character"), false, None::<&str>)?;
-    let stitch = CheckMenuItem::with_id(app, "char:stitch", "Stitch", true, character == "stitch", None::<&str>)?;
-    let yoda = CheckMenuItem::with_id(app, "char:yoda", "Yoda", true, character == "yoda", None::<&str>)?;
+    let mut chars = Vec::with_capacity(CHARACTERS.len());
+    for (id, label) in CHARACTERS {
+        // Stitch / Yoda / Mavis are proper names; Cat and Dog are plain words and come from the catalog.
+        let label = match id {
+            "cat" => tr(app, "tray.cat"),
+            "dog" => tr(app, "tray.dog"),
+            _ => label.to_string(),
+        };
+        chars.push(CheckMenuItem::with_id(app, format!("char:{id}"), label, true, character == id, None::<&str>)?);
+    }
+    let char_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
+        chars.iter().map(|c| c as &dyn tauri::menu::IsMenuItem<Wry>).collect();
+    let char_menu = Submenu::with_items(app, tr(app, "tray.character"), true, &char_refs)?;
     let pomodoro = Submenu::with_items(
         app,
         "Pomodoro",
@@ -72,7 +88,7 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let (s1, s2) = (sep()?, sep()?);
     Menu::with_items(
         app,
-        &[&header, &stitch, &yoda, &s1, &pomodoro, &peek_i, &pause, &mute, &hide, &s2, &settings, &update, &quit],
+        &[&char_menu, &s1, &pomodoro, &peek_i, &pause, &mute, &hide, &s2, &settings, &update, &quit],
     )
 }
 
@@ -83,8 +99,12 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
 /// Executes a tray / context-menu item by id (also driven by the debug self-test).
 pub fn handle_menu_id(app: &AppHandle, id: &str) {
     match id {
-        "char:stitch" => drop(store::update(app, json!({ "character": "stitch" }))),
-        "char:yoda" => drop(store::update(app, json!({ "character": "yoda" }))),
+        id if id.starts_with("char:") => {
+            let c = &id["char:".len()..];
+            if CHARACTERS.iter().any(|(k, _)| *k == c) {
+                drop(store::update(app, json!({ "character": c })));
+            }
+        }
         id if id.starts_with("pomo:") => {
             scheduler::pomodoro_cmd(app, &id["pomo:".len()..]);
         }
@@ -131,7 +151,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     let mut b = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("CodeCritter")
         .menu(&build_menu(app)?)
-        .show_menu_on_left_click(false)
+        // macOS menu-bar items open their menu on a plain click; Windows/Linux keep right-click only.
+        .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::DoubleClick { .. } = event {
                 winmgr::open_settings(tray.app_handle());

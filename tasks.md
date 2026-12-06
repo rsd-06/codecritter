@@ -120,3 +120,34 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese (non-English marked `_reviewed: false`)
 - [x] Catalog completeness, `t()` and language-resolution tests (TS and Rust); CONTRIBUTING "Translations"
 - [ ] Follow-up: speech-bubble lines (`strings.ts`) and Rust agent-installer messages are still English
+
+## v0.3 characters [art agent] - owns overlay/characters, character art, picker, tray character menu, media
+- [x] Kit: per-rig touches (`frame`/`motion` hooks, back/front layers, asymmetric ears, eye offsets, body swap) + `Character.nextChange` folded into the driver's wake-up; sclera-eye options (lid brows, lid clip, keys, lashes); arm outline key
+- [x] Stitch likeness pass: wide flat koala skull + cheeks, bigger notched ears with perk/droop, bigger glossy eyes (2 glints), big oval nose, wider mouths and grins, darker back markings
+- [x] Cat (deadpan black cat): heavy-lid stare, lid-slant brows, slow blink, loaf when bored/relaxed, kneading, tail flick on worried/annoyed, tail up when happy, stretch; coats Black/Tabby/Orange/Calico
+- [x] Dog (original puppy): floppy ears, tongue-out grins, tail wag (happy / agent done), head tilt (curious/thinking/waiting), ears fly on the fetch hop; coats Golden/Black & white/Brown
+- [x] Mavis (fan art): bob with bangs, blue eyes, fangs, black dress, striped stockings, bat wings on hops, sleeping bat; presets Classic/Midnight purple/Daywalker
+- [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
+- [x] Settings picker grid (5 live previews, per-card preset dots, per-character palette labels); tray Character submenu
+- [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
+
+## v0.3 macOS
+- [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)
+- [x] Input: own listen-only CGEventTap (counts only) replaces rdev on macOS; Input Monitoring first-run bubble + Settings banner + auto-start once granted
+- [x] Peek: fullscreen detection via CGWindowList bounds (pure decision fn + tests)
+- [x] Tray template icon + left click opens the menu; Cmd+Option shortcuts; LaunchAgent autostart; hook script in Resources/bin
+- [x] Ad-hoc signing (signingIdentity "-"); release.yml signs + notarizes automatically when APPLE_* secrets exist
+- [x] CI: .github/workflows/macos-smoke.yml (macos-14 + macos-15-intel), tools/macos-smoke.sh
+- [x] Homebrew cask packaging/homebrew/codecritter.rb, docs/macos.md
+- [ ] Maintainer: Apple Developer account (signing + notarization secrets), create rsd-06/homebrew-tap and publish the cask, test on a real Mac (keystroke reactions, Spaces, fullscreen peek, sound)
+## v0.3 Linux [platform/linux]
+- [x] Wayland strategy: GDK_BACKEND=x11 (XWayland) by default, CRITTER_WAYLAND=1 opt-out (platform/linux/session.rs)
+- [x] X11 fullscreen peek detection (x11rb, EWMH) feeding the pure `peek::decide_x11`, unit-tested
+- [x] XDG autostart .desktop; tray failure no longer aborts startup + one-time hint bubbles (tray host missing, dead input on Wayland)
+- [x] Updater: AppImage self-updates, .deb/AUR show "update available" and open the releases page
+- [x] WebKitGTK autoplay (media without user gesture), deb depends/recommends, rpm depends
+- [x] Optional evdev input backend (feature `evdev`, opt-in `~/.codecritter/evdev` / CRITTER_EVDEV=1, `input` group)
+- [x] CI: linux-smoke.yml (build on ubuntu-22.04; ubuntu 22.04/24.04, debian 12, arch containers under Xvfb; AUR makepkg job); release.yml Linux on ubuntu-22.04
+- [x] AUR PKGBUILD + .SRCINFO + update.sh (packaging/aur), docs/linux.md
+- [ ] WSLg / podman local verification (blocked on apt packages in Ubuntu-24.04)
+- [ ] Publish codecritter-bin to the AUR (maintainer account, steps in docs/linux.md)

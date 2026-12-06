@@ -50,12 +50,20 @@
       }
     },
     "macOS": {
-      "minimumSystemVersion": "10.15",
-      "infoPlist": "Info.plist"
+      "minimumSystemVersion": "13.0",
+      "infoPlist": "Info.plist",
+      "signingIdentity": "-"
     },
     "linux": {
       "deb": {
-        "section": "utils"
+        "section": "utils",
+        "priority": "optional",
+        "depends": ["libxtst6", "libx11-6", "libxi6"],
+        "recommends": ["dbus-x11", "xdg-utils", "libxdo3"]
+      },
+      "rpm": {
+        "depends": ["libXtst", "libX11", "libXi"],
+        "recommends": ["libxdo"]
       },
       "appimage": {
         "bundleMediaFramework": false

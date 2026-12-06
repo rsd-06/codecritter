@@ -22,6 +22,36 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
     pupil: '#ffffff',
     accent: '#8a5a2b', // robe
   },
+  cat: {
+    outline: '#6a4434', // warm brown line art
+    body: '#17161c', // black coat
+    bodyShade: '#0c0b10',
+    belly: '#211f28', // chest / muzzle
+    earInner: '#f08ca8',
+    eye: '#16121a', // pupils
+    pupil: '#ffffff',
+    accent: '#1d1b23', // tabby stripes (barely there on the black coat)
+  },
+  dog: {
+    outline: '#4a2c14',
+    body: '#e3aa5c', // golden
+    bodyShade: '#c58a3e',
+    belly: '#f8e6c4', // muzzle, chest, paws
+    earInner: '#f19aa6',
+    eye: '#1a120c',
+    pupil: '#ffffff',
+    accent: '#b5743a', // floppy ears
+  },
+  mavis: {
+    outline: '#1e1628',
+    body: '#ece6f2', // pale skin
+    bodyShade: '#cbc1db',
+    belly: '#c8283c', // stockings (red, striped with the dress colour)
+    earInner: '#2a2440', // hair (cool indigo-black, lighter rim + shine derived)
+    eye: '#3b8ee6', // big blue eyes
+    pupil: '#ffffff',
+    accent: '#2c2836', // dress (charcoal)
+  },
 };
 
 export const DEFAULT_SETTINGS: Settings = {

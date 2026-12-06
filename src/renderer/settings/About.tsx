@@ -15,7 +15,7 @@ export const AboutTab = memo(function AboutTab() {
         <strong>CodeCritter</strong> {t('about.license', { version: VERSION })}
       </p>
       <p>
-        {t('about.source')}{' '}
+        {t('about.upstream')}{' '}
         <a
           href={REPO_URL}
           target="_blank"
@@ -28,6 +28,7 @@ export const AboutTab = memo(function AboutTab() {
           {REPO_URL}
         </a>
       </p>
+      <p className="hint">{t('about.upstream.hint')}</p>
 
       <h3>{t('about.privacy')}</h3>
       <ul className="plain">

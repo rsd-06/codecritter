@@ -20,13 +20,18 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, kneads the air while you type, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
-Two characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see the [disclaimer](#disclaimer)). The character system is pluggable.
+Five characters ship in the box: **Stitch**, **Yoda** and **Mavis** (unofficial fan art, see the [disclaimer](#disclaimer)), plus an original deadpan **Cat** and an original **Dog**. Pick one in Settings → Character or from the tray. The character system is pluggable.
 
 <p align="center">
   <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
   <img src="docs/media/stitch-knead.gif" alt="Stitch typing" width="160">
   <img src="docs/media/yoda-idle.gif" alt="Yoda idling" width="160">
   <img src="docs/media/yoda-sleep.gif" alt="Yoda sleeping" width="160">
+</p>
+<p align="center">
+  <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
+  <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
+  <img src="docs/media/mavis-hop.gif" alt="Mavis hopping" width="160">
 </p>
 
 ## Features
@@ -53,7 +58,7 @@ Two characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see
 | 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through |
 | 19 | Languages | The settings window and tray menu come in English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil) and Simplified Chinese; pick one in Settings > General or follow your system language. Speech-bubble lines are English for now. Translations other than English are machine-generated until a native speaker reviews them: [help us check them](CONTRIBUTING.md#translations) |
 
-Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
+Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
 
 ## Characters
 
@@ -66,6 +71,18 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 **Yoda**
 
 ![Yoda expressions](docs/media/gallery-yoda.png)
+
+**Cat**: a deadpan black cat with heavy, unimpressed lids. Slow blinks when idle, loafs when bored, kneads while you type, flicks its tail at errors and does a big stretch for the stretch reminder. Coats: black, tabby, orange, calico.
+
+![Cat expressions](docs/media/gallery-cat.png)
+
+**Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
+
+![Dog expressions](docs/media/gallery-dog.png)
+
+**Mavis**: chibi Mavis with fangs in her grins, bat wings that flap on hops and a little bat keeping watch while she sleeps.
+
+![Mavis expressions](docs/media/gallery-mavis.png)
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 
@@ -94,10 +111,10 @@ Manual setup, exact file formats, the HTTP API and troubleshooting: [docs/agents
 Grab the latest build for your OS from the [Releases page](https://github.com/rsd-06/codecritter/releases):
 
 - **Windows**: `CodeCritter_*_x64-setup.exe` (installer, per-user, no admin needed; about 2.1 MB) or `CodeCritter_*_x64_en-US.msi`. The installer downloads the Microsoft WebView2 runtime only if your PC lacks it (it ships with Windows 11 and current Windows 10).
-- **macOS**: `CodeCritter_*.dmg` (universal)
-- **Linux**: `.AppImage` (`chmod +x`, run) or `.deb`
+- **macOS**: `CodeCritter_*_universal.dmg` (Apple Silicon + Intel, macOS 13+), or `brew install --cask rsd-06/tap/codecritter` once the tap is published. See [docs/macos.md](docs/macos.md) for the first-run steps (Input Monitoring permission).
+- **Linux** (Ubuntu 22.04/24.04, Debian 12, Arch; X11 and Wayland via XWayland): `.deb` (`sudo apt install ./CodeCritter_*.deb`), `.AppImage` (`chmod +x`, run; `--appimage-extract-and-run` without FUSE) or the AUR package `codecritter-bin`. GNOME needs the AppIndicator extension for the tray. Details, Wayland limits and the optional evdev input mode: [docs/linux.md](docs/linux.md).
 
-> Builds are **unsigned** for now. Windows SmartScreen shows "Windows protected your PC": click **More info > Run anyway**. On macOS right-click the app, choose **Open**, then confirm (or run `xattr -dr com.apple.quarantine /Applications/CodeCritter.app`). CodeCritter is a menu-bar/tray app and has no Dock icon.
+> Windows builds are **unsigned** and macOS builds are **ad-hoc signed, not notarized** for now. Windows SmartScreen shows "Windows protected your PC": click **More info > Run anyway**. On macOS right-click the app, choose **Open**, then confirm (or run `xattr -dr com.apple.quarantine /Applications/CodeCritter.app`). CodeCritter is a menu-bar/tray app and has no Dock icon.
 
 ### Build from source
 
@@ -163,7 +180,6 @@ Honest note: the WebView2 runtime is shared with Edge and other apps, so the sha
 - More built-in characters and a drop-in character pack loader
 - Per-monitor and per-app behaviour rules
 - Localised strings (the text layer is already i18n-ready)
-- macOS/Linux peek detection (fullscreen heuristics) parity with Windows
 
 ## Contributing
 
@@ -175,6 +191,6 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Disclaimer
 
-CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The MIT license covers the source code only, not the third-party characters it depicts.
+CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd. Mavis is a character of and copyright (c) Sony Pictures Animation.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, Sony Pictures Animation, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The Cat and Dog are original designs (the cat is inspired by a deadpan-cat look, not a copy of any specific artwork). The MIT license covers the source code only, not the third-party characters it depicts.
 
 Launch video music: "Happy Beats / Business Moves vol. 9" by [ende.app](https://ende.app/en), CC BY 4.0.

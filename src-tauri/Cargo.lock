@@ -547,6 +547,7 @@ dependencies = [
  "chrono",
  "dirs 5.0.1",
  "notify",
+ "objc2",
  "parking_lot",
  "rand",
  "rdev",
@@ -564,7 +565,9 @@ dependencies = [
  "tauri-plugin-updater",
  "tiny_http",
  "toml_edit 0.22.27",
+ "webkit2gtk",
  "windows 0.61.3",
+ "x11rb",
 ]
 
 [[package]]

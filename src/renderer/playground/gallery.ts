@@ -1,12 +1,12 @@
-// Expression gallery: every preset, both characters, side by side.
+// Expression gallery: every preset, every character, side by side.
 import { DEFAULT_PALETTES } from '@shared/defaults';
 import type { CharacterId } from '@shared/types';
-import { createCharacter } from '../overlay/characters';
+import { CHARACTER_IDS, createCharacter } from '../overlay/characters';
 import { EXPRESSION_NAMES } from '../overlay/engine/expression';
 import { defaultPoseState, type ExpressionName, type PawPose, type PoseName, type PropName } from '../overlay/engine/types';
 
 const only = new URLSearchParams(location.search).get('only') as CharacterId | null;
-const IDS: CharacterId[] = only ? [only] : ['stitch', 'yoda'];
+const IDS: CharacterId[] = only ? [only] : [...CHARACTER_IDS];
 const POSES: PoseName[] = ['sit', 'crouch', 'pounce', 'sleep', 'stretch', 'alert'];
 const PAWS: PawPose[] = ['down', 'knead-L', 'knead-R', 'up', 'hold-cup', 'hold-paper', 'chin', 'wave'];
 

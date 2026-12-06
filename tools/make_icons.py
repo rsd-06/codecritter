@@ -5,7 +5,7 @@
 
 Outputs (all committed):
     build/icon.png (1024) build/icon-512.png build/icon.ico (16-256) build/icon.icns
-    resources/tray/{stitch,yoda}-{16,32}.png + @2x, and {stitch,yoda}Template[@2x].png (macOS template images)
+    resources/tray/<char>-{16,32}.png + @2x, and <char>Template[@2x].png for every character (macOS template images)
     docs/media/*.png (logo, hero, expression galleries) and docs/media/*.gif (idle / knead / hop / sleep)
 
 Scaling policy: upscale with NEAREST only (crisp pixels); downscale with BOX (area average).
@@ -29,10 +29,23 @@ for d in (BUILD, TRAY, MEDIA):
     d.mkdir(parents=True, exist_ok=True)
 
 MANIFEST = json.loads((OUT / "manifest.json").read_text())
-CHARS = ("stitch", "yoda")
+CHARS = ("stitch", "yoda", "cat", "dog", "mavis")
+LOGO_CHARS = ("stitch", "yoda")
 # head crop boxes in the 64x72 frame (left, top, right, bottom); padded to a square later
-HEAD_BOX = {"stitch": (8, 24, 56, 57), "yoda": (0, 27, 64, 53)}
-ICON_BG = {"stitch": (27, 42, 92, 255), "yoda": (43, 58, 23, 255)}
+HEAD_BOX = {
+    "stitch": (6, 21, 58, 56),
+    "yoda": (0, 27, 64, 53),
+    "cat": (16, 24, 48, 53),
+    "dog": (9, 28, 55, 53),
+    "mavis": (13, 26, 51, 54),
+}
+ICON_BG = {
+    "stitch": (27, 42, 92, 255),
+    "yoda": (43, 58, 23, 255),
+    "cat": (74, 62, 104, 255),
+    "dog": (40, 92, 140, 255),
+    "mavis": (96, 26, 44, 255),
+}
 PAGE_BG = (38, 42, 56, 255)
 
 
@@ -158,7 +171,7 @@ def on_bg(im: Image.Image, scale: int, bg=PAGE_BG) -> Image.Image:
 def logo() -> None:
     sheet = Image.new("RGBA", (640, 320), (0, 0, 0, 0))
     sheet.alpha_composite(rounded_bg(640, PAGE_BG, 0.12).crop((0, 0, 640, 320)))
-    for i, c in enumerate(CHARS):
+    for i, c in enumerate(LOGO_CHARS):
         head = fit(square_head(c), 256)
         sheet.alpha_composite(head, (60 + i * 264, 32))
     sheet.save(MEDIA / "logo.png", optimize=True)

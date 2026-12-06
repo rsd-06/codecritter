@@ -1,5 +1,7 @@
 // Stitch: chibi blue alien. Parts are authored procedurally into 64x64 key-grids (see engine/rig.ts).
-// Footprint: ~46 px tall (ear tip y~16 to feet y=62) inside the 64x64 box.
+// Footprint: ~46 px tall (ear tip y~15 to feet y=62) inside the 64x64 box. Head is a wide, flat
+// koala skull with puffy cheeks, much wider than the body; huge glossy black eyes, a big dark oval
+// nose and a very wide mouth.
 import type { Palette } from '@shared/types';
 import { GridBuilder, makePart, type Part } from '../engine/rig';
 import type { EarPose, MouthName } from '../engine/types';
@@ -7,58 +9,57 @@ import { createRigCharacter, defaultPoses, mirrorArm, splitLR, type ArmSpec, typ
 import { buildCup, buildLaptop, buildNote, buildRoll } from './props';
 
 /* ---------- face geometry (shared by head, eyes and anchors) ---- */
-const EYE = { lx: 26.3, rx: 37.7, cy: 35.6, hw: 3.5, hh: 4.8 };
-const HEAD_CY = 36;
+const EYE = { lx: 25.4, rx: 38.6, cy: 34.4, hw: 4.1, hh: 5.1 };
+const HEAD_CY = 35;
 const MOUTH_Y = 43;
 
 /* ---------- head ---- */
 function buildHead(): Part {
   const b = new GridBuilder();
-  // koala-like head: wide cranium + puffy cheeks, wider than the body
-  b.ellipse(32, HEAD_CY, 13.6, 10.2, 'b').ellipse(32, 41, 12.6, 7, 'b');
-  // cheek fluff bumps
-  b.both(() => b.ellipse(19.6, 40.5, 1.6, 2.2, 'b'));
-  // darker eye patches, slanting down and out
-  b.both(() => b.rotEllipse(26.1, 35.9, 4.7, 5.9, 16, 'd', { over: 'b' }));
-  // light-blue crown marking running up from between the eyes
+  // wide, flat koala skull + broad jaw; the cheeks puff out past the skull at the bottom
+  b.ellipse(32, 33.4, 15.4, 9.2, 'b').ellipse(32, 40.2, 14.4, 7, 'b');
+  b.both(() => b.ellipse(18.2, 39.4, 2.8, 3.4, 'b'));
+  b.both(() => b.ellipse(19.8, 42.8, 2.4, 2.2, 'b'));
+  // rim light on top, shade on the jaw (before the features, so they do not get rims)
+  b.underShade('b', 's');
+  b.topLight('b', 'u');
+  // darker crown patch with the three stripes running back from the brow
   b.poly(
     [
-      [30.4, 32.5],
-      [29.6, 29],
-      [32, 25.6],
-      [34.4, 29],
-      [33.6, 32.5],
+      [29.4, 29.4],
+      [30, 24.4],
+      [34, 24.4],
+      [34.6, 29.4],
     ],
-    'w',
-    { over: 'bd' },
+    's',
+    { over: 'b' },
   );
-  // dark crown stripes
-  b.rect(31.5, 25, 1, 3, 's').both(() => b.set(27, 27, 's', { over: 'b' }).set(28, 26, 's', { over: 'b' }));
-  b.both(() => b.set(25, 28, 's', { over: 'b' }));
-  // big wide dark-navy nose with a glint
-  b.ellipse(32, 40.9, 3.6, 2.1, 'o');
-  b.set(30, 40, 'n').set(31, 40, 'n');
-  b.underShade('b', 's');
+  b.rect(31, 24, 2, 4, 'd', { over: 's' });
+  b.both(() => b.set(28, 26, 's', { over: 'b' }).set(27, 27, 's', { over: 'b' }));
+  // big wide dark-navy oval nose with a glint, below and between the eyes
+  b.ellipse(32, 40.2, 4.9, 2.7, 'n');
+  b.rect(29, 38, 3, 1, 'u', { over: 'n' });
+  b.set(28, 39, 'u', { over: 'n' });
   // cheek light
-  b.both(() => b.set(19, 38, 'u', { over: 'b' }).set(20, 37, 'u', { over: 'b' }));
+  b.both(() => b.set(19, 37, 'u', { over: 'b' }).set(18, 38, 'u', { over: 'b' }).set(20, 36, 'u', { over: 'b' }));
   return makePart(b.rows());
 }
 
 /* ---------- body / feet ---- */
 function buildBody(): Part {
   const b = new GridBuilder();
-  b.ellipse(32, 54.6, 8.4, 7, 'b').ellipse(32, 49.5, 6.4, 3.6, 'b');
-  // light-blue chest patch
-  b.ellipse(32, 55.6, 5.2, 5, 'w', { over: 'b' });
+  b.ellipse(32, 54.6, 8.6, 7, 'b').ellipse(32, 49.4, 6.6, 3.6, 'b');
+  // light-blue chest/belly patch
+  b.ellipse(32, 55.4, 5.4, 5.4, 'w', { over: 'b' });
   b.underShade('w', 'l').underShade('b', 's');
-  // darker back/sides
-  b.both(() => b.rect(23.6, 52, 1, 5, 's', { over: 'b' }));
+  // darker back markings on the shoulders and sides
+  b.both(() => b.rect(23.6, 51, 1, 6, 'd', { over: 'b' }).rect(24.6, 49, 1, 2, 'd', { over: 'b' }));
   return makePart(b.rows());
 }
 
 function buildFeet(): Part {
   const b = new GridBuilder();
-  b.both(() => b.ellipse(26.6, 60.6, 3.7, 1.9, 'b'));
+  b.both(() => b.ellipse(26.6, 60.6, 3.8, 1.9, 'b'));
   b.underShade('b', 's');
   // dark toe claws
   b.both(() => b.set(23, 61, 'n').set(25, 61, 'n').set(27, 61, 'n'));
@@ -76,11 +77,11 @@ interface EarGeom {
   deg: number;
 }
 const EAR_GEOM: Record<EarPose, EarGeom> = {
-  neutral: { bx: 23.2, by: 30.5, rx: 6.2, ry: 9.4, deg: -45 },
-  perk: { bx: 23.6, by: 29.5, rx: 6.2, ry: 10, deg: -38 },
-  droop: { bx: 21.6, by: 32.5, rx: 5.4, ry: 8.8, deg: -108 },
-  back: { bx: 23.4, by: 30.5, rx: 5, ry: 7.4, deg: -62 },
-  flare: { bx: 22.6, by: 31, rx: 6.2, ry: 9.4, deg: -64 },
+  neutral: { bx: 21.4, by: 30, rx: 7.4, ry: 10.2, deg: -60 },
+  perk: { bx: 22, by: 28.8, rx: 7.6, ry: 10.4, deg: -42 },
+  droop: { bx: 20.4, by: 32.4, rx: 6, ry: 9.8, deg: -112 },
+  back: { bx: 21.8, by: 30, rx: 5.4, ry: 8, deg: -70 },
+  flare: { bx: 20.8, by: 30.6, rx: 7.2, ry: 11, deg: -78 },
 };
 
 function buildEars(): Record<EarPose, { L: Part; R: Part }> {
@@ -97,14 +98,16 @@ function buildEars(): Record<EarPose, { L: Part; R: Part }> {
     b.both(() => {
       b.rotEllipse(cx, cy, g.rx, g.ry, g.deg, 'b');
       // dark-navy interior, pink-purple inner area towards the base
-      const [nx, ny] = at(-0.06, -0.08);
-      b.rotEllipse(nx, ny, g.rx * 0.62, g.ry * 0.8, g.deg, 'n', { over: 'b' });
-      const [px, py] = at(-0.2, -0.1);
-      b.rotEllipse(px, py, g.rx * 0.36, g.ry * 0.52, g.deg, 'p', { over: 'n' });
+      const [nx, ny] = at(-0.04, -0.06);
+      b.rotEllipse(nx, ny, g.rx * 0.64, g.ry * 0.8, g.deg, 'n', { over: 'b' });
+      const [px, py] = at(-0.18, -0.08);
+      b.rotEllipse(px, py, g.rx * 0.4, g.ry * 0.56, g.deg, 'p', { over: 'n' });
     });
-    // the signature notch near the tip of the left ear only
-    const [qx, qy] = at(0.55, 0.98);
+    // his signature notches: two bites out of the left ear's outer rim
+    const [qx, qy] = at(0.5, 0.98);
     b.ellipse(qx, qy, 1.5, 1.5, '.');
+    const [rx2, ry2] = at(0.1, 1.02);
+    b.ellipse(rx2, ry2, 1.1, 1.1, '.');
     out[pose] = splitLR(b);
   });
   return out;
@@ -112,23 +115,23 @@ function buildEars(): Record<EarPose, { L: Part; R: Part }> {
 
 /* ---------- mouths (very wide) ---- */
 const MOUTH_ROWS: Record<MouthName, string[]> = {
-  neutral: ['o............o', '.oooooooooooo.'],
-  happy: ['oooooooooooooo', 'oWWWWWWWWWWWWo', '.oRRRRTTRRRRo.', '..oooooooooo..'],
-  open: ['.oooooooooooo.', 'oRRRRRRRRRRRRo', 'oRRRTTTTTTRRRo', '.oRTTTTTTTTRo.', '..oooooooooo..'],
+  neutral: ['o..............o', '.oooooooooooooo.'],
+  happy: ['oooooooooooooooo', 'oWWWWWWWWWWWWWWo', '.oRRRRRTTRRRRRo.', '..oooooooooooo..'],
+  open: ['..oooooooooooo..', '.oRRRRRRRRRRRRo.', 'oRRRRTTTTTTRRRRo', '.oRRTTTTTTTTRRo.', '..oooooooooooo..'],
   o: ['.ooo.', 'oRRRo', 'oRTRo', '.ooo.'],
-  flat: ['oooooooooo'],
-  smirk: ['..........oo', '.oooooooooo.', 'oo..........'],
-  'cat-smile': ['o....oo....o', '.oooo..oooo.'],
+  flat: ['oooooooooooo'],
+  smirk: ['............oo', '.oooooooooooo.', 'oo............'],
+  'cat-smile': ['o.....oo.....o', '.ooooo..ooooo.'],
   grin: [
-    'oooooooooooooooo',
-    'oWWWWWWWWWWWWWWo',
-    '.oRRRRRRRRRRRRo.',
-    '..oWWWWWWWWWWo..',
-    '...oooooooooo...',
+    'oooooooooooooooooooo',
+    'oWWWWWWWWWWWWWWWWWWo',
+    '.oRRRRRTTTTTTRRRRRo.',
+    '..ooWWWWWWWWWWWWoo..',
+    '....oooooooooooo....',
   ],
-  wobbly: ['.o..o..o..o.', 'o.oo.oo.oo.o'],
-  tongue: ['oooooooooooo', '.oooooooooo.', '....oTTo....', '....oTTo....', '.....oo.....'],
-  yawn: ['..oooooooo..', '.oRRRRRRRRo.', 'oRRRTTTTRRRo', 'oRRTTTTTTRRo', '.oooooooooo.'],
+  wobbly: ['.o..o..o..o..o.', 'o.oo.oo.oo.oo.o'],
+  tongue: ['oooooooooooooo', '.oooooooooooo.', '.....oTTo.....', '.....oTTo.....', '......oo......'],
+  yawn: ['...oooooooo...', '.ooRRRRRRRRoo.', 'oRRRRTTTTRRRRo', 'oRRRTTTTTTRRRo', '.oooooooooooo.'],
 };
 
 function buildMouths(oy: number): Record<MouthName, Part> {
@@ -147,8 +150,8 @@ const pair = (l: [Pt, Pt]): { L: [Pt, Pt]; R: [Pt, Pt] } => ({ L: l, R: mirrorAr
 
 const ARMS: ArmSpec = {
   hand: 'b',
-  r: 1.7,
-  hr: 2.2,
+  r: 1.8,
+  hr: 2.3,
   claw: 'n',
   clawAt: -0.5,
   clawSpread: 1.2,
@@ -156,7 +159,7 @@ const ARMS: ArmSpec = {
     down: pair(arm([22.5, 56])),
     'knead-L': { L: arm([26.5, 59]), R: mirrorArm(arm([24, 53])) },
     'knead-R': { L: arm([24, 53]), R: mirrorArm(arm([26.5, 59])) },
-    up: pair(arm([18, 24], [24.5, 49])),
+    up: pair(arm([10.5, 30], [24.5, 49])),
     'hold-cup': pair(arm([27.5, 53.5])),
     'hold-paper': pair(arm([25.5, 53.5])),
     chin: { L: arm([22.5, 56]), R: [[39, 50], [36.5, 46.5]] },
@@ -173,12 +176,23 @@ export function createStitchRig(): RigDef {
     feet: buildFeet(),
     ears: buildEars(),
     mouths: buildMouths(MOUTH_Y),
-    eye: { style: 'solid', ...EYE, tilt: 14, baseLid: 0, browDy: 2, browKey: 'u', browW: 4, travel: [1.2, 1] },
+    eye: {
+      style: 'solid',
+      ...EYE,
+      tilt: 16,
+      baseLid: 0,
+      browDy: 2,
+      browKey: 'u',
+      browW: 5,
+      travel: [1.2, 1],
+      glintSize: 2,
+      glint2: true,
+    },
     arms: ARMS,
     poses: defaultPoses(),
     props: { cup: buildCup(), laptop: buildLaptop(), note: buildNote(), roll: buildRoll() },
     sheet: { x: 26, y: 55, w: 12 },
-    face: { blushY: 40, blushDx: 4, sweat: [43, 30], vein: [37, 26], tearY: 39, steam: [16, 16] },
+    face: { blushY: 40, blushDx: 5, sweat: [45, 28], vein: [38, 25], tearY: 39, steam: [17, 16] },
     headCy: HEAD_CY,
     shadowW: 13,
   };

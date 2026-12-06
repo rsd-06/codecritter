@@ -15,17 +15,42 @@ import { VERSION } from './About';
 import { clamp } from './helpers';
 import { Section, Slider, TextField, TimeField, Toggle, useCtx } from './ui';
 
+/** Platform-neutral: the same toggle drives the Windows registry Run key, the macOS LaunchAgent and
+ *  `~/.config/autostart/codecritter.desktop` on Linux, so naming one OS here would be wrong on the others. */
+export const AUTOSTART_LABEL = 'Start at login';
+
 /** One line describing the last update check. */
 export function updateStatusLine(s: UpdateStatus | null, t: TFunction, locale: string): string {
   if (!s) return t('updates.status.never');
   if (s.downloaded && s.version) return t('updates.status.downloaded', { version: s.version });
-  if (s.available && s.version) return t('updates.status.available', { version: s.version });
+  if (s.available && s.version) {
+    return t(s.manualInstall ? 'updates.status.availableManual' : 'updates.status.available', {
+      version: s.version,
+    });
+  }
   if (s.error) return t('updates.status.error');
-  if (s.lastCheckedAt)
+  if (s.lastCheckedAt) {
     return t('updates.status.upToDate', {
       time: new Date(s.lastCheckedAt).toLocaleTimeString(locale),
     });
+  }
   return t('updates.status.never');
+}
+
+/**
+ * Where updates come from, and the one thing that is easy to get wrong: a build made from a fork
+ * consumes the *upstream* project's releases, so a self-install replaces the running binary with that
+ * project's build rather than with a rebuild of this copy. Say so instead of implying otherwise.
+ */
+export function updateSourceLine(s: UpdateStatus | null, t: TFunction): string {
+  if (!s?.source) return '';
+  return t(s.manualInstall ? 'updates.source.manual' : 'updates.source.self', { source: s.source });
+}
+
+/** Label of the install button: a package-managed install can only open the download page. */
+export function installButtonLabel(s: UpdateStatus | null, t: TFunction): string {
+  if (!s?.version) return t('updates.installDefault');
+  return t(s.manualInstall ? 'updates.download' : 'updates.install', { version: s.version });
 }
 
 const SOUND_KEYS = {
@@ -63,7 +88,11 @@ const UpdatesGroup = memo(function UpdatesGroup() {
   const install = (): void => {
     setBusy(true);
     bridge.installUpdate().then(
-      () => setBusy(false),
+      () => {
+        setBusy(false);
+        // A package-managed install only opens the releases page; say so instead of looking like a no-op.
+        if (status?.manualInstall) toast(t('updates.openingReleases'), true);
+      },
       () => {
         setBusy(false);
         toast(t('updates.installFailed'), false);
@@ -85,13 +114,18 @@ const UpdatesGroup = memo(function UpdatesGroup() {
           status: updateStatusLine(status, t, locale),
         })}
       </p>
+      {updateSourceLine(status, t) && (
+        <p className="hint" data-testid="update-source">
+          {updateSourceLine(status, t)}
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="btn" disabled={busy} onClick={check}>
           {t(busy ? 'updates.checking' : 'updates.check')}
         </button>
         {status?.available && status.version && (
           <button type="button" className="btn" disabled={busy} onClick={install}>
-            {t('updates.install', { version: status.version })}
+            {installButtonLabel(status, t)}
           </button>
         )}
       </div>
