@@ -32,14 +32,14 @@ notify = { version = "6", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.61", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_Threading"] }
+windows = { version = "0.61", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# Pure-Rust X11 client for the peek fullscreen probe (EWMH properties only).
-x11rb = "0.13"
+# Pure-Rust X11 client for the peek fullscreen probe (EWMH properties only) and Focus Guard (xtest = Ctrl+W).
+x11rb = { version = "0.13", features = ["xtest"] }
 # Same major as the webkit2gtk that wry uses; lifts the media-without-gesture block so sounds play.
 webkit2gtk = "2"
 

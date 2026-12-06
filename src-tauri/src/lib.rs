@@ -15,6 +15,7 @@ mod selftest;
 
 pub mod agents;
 pub mod cursor;
+pub mod focus;
 pub mod input;
 pub mod peek;
 pub mod platform;
@@ -80,6 +81,10 @@ pub fn run() {
             commands::update_status,
             commands::input_access,
             commands::open_input_access,
+            commands::focus_today,
+            commands::focus_action,
+            commands::focus_pause,
+            commands::focus_caps,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -109,6 +114,7 @@ pub fn run() {
             agents::start(handle.clone());
             scheduler::start(handle.clone());
             updater::start(handle.clone());
+            focus::start(handle.clone());
             sync::start(handle);
             Ok(())
         })

@@ -52,6 +52,7 @@ pub fn start(app: AppHandle) {
             let sample = a.tick(now);
             drop(a);
             if let Some(s) = sample {
+                crate::focus::note_input(s.keys_per_sec); // a count; Focus Guard never escalates while you type
                 if state::is_paused(&app) || state::is_hidden(&app) {
                     continue;
                 }
