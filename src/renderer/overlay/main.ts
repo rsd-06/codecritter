@@ -5,6 +5,7 @@ import { getBridge } from './bridge';
 import { isTauriRuntime } from '../tauri-bridge';
 import { createCharacter } from './characters';
 import { OverlayDriver } from './behavior/driver';
+import { FocusUi } from './engine/focusUi';
 import { Scheduler } from './engine/scheduler';
 import { SoundEngine } from './engine/sound';
 import type { SoundName } from './engine/soundPlan';
@@ -36,6 +37,10 @@ export function startOverlay(
   const driver = new OverlayDriver(stage, sound);
   const scheduler = new Scheduler(driver);
   driver.setWake(() => scheduler.wake());
+  // Focus Guard: buttons / countdown panel on the stage, actions go back to the shell
+  const focusUi = new FocusUi();
+  stage.overlay = focusUi;
+  driver.brain.focus.attach(focusUi, (a) => bridge.focusAction?.(a));
 
   let current: Settings = initial;
   const paletteKey = (s: Settings): string => `${s.character}|${JSON.stringify(s.palettes[s.character])}`;
@@ -72,6 +77,7 @@ export function startOverlay(
       if (tauriHitTest) hitTestFromCursor(c);
     }),
     bridge.onInput((i) => driver.handleInput(i)),
+    bridge.onFocus?.((e) => driver.brain.handleFocus(e)) ?? ((): void => undefined),
     bridge.onAgent((e) => driver.handleAgent(e)),
     bridge.onReminder((r) => driver.handleReminder(r)),
     bridge.onPomodoro((p) => driver.handlePomodoro(p)),
@@ -97,6 +103,11 @@ export function startOverlay(
     const cx = ((c.x - c.winX) * window.innerWidth) / c.winW;
     const cy = ((c.y - c.winY) * window.innerHeight) / c.winH;
     setOver(stage.hitTest(cx, cy));
+    hoverFocus(cx, cy);
+  };
+  const hoverFocus = (clientX: number, clientY: number): void => {
+    const p = stage.stagePoint(clientX, clientY);
+    if (focusUi.hover(p.x, p.y)) scheduler.wake();
   };
 
   const setOver = (v: boolean): void => {
@@ -116,9 +127,16 @@ export function startOverlay(
       return;
     }
     setOver(stage.hitTest(e.clientX, e.clientY));
+    hoverFocus(e.clientX, e.clientY);
   };
   const onDown = (e: PointerEvent): void => {
     if (e.button !== 0 || !stage.hitTest(e.clientX, e.clientY)) return;
+    const sp = stage.stagePoint(e.clientX, e.clientY);
+    const pressed = focusUi.press(sp.x, sp.y);
+    if (pressed) {
+      driver.brain.focus.press(pressed); // a Focus Guard button: never starts a drag
+      return;
+    }
     driver.acknowledge(); // clicking the critter (or its bubble) acknowledges a repeating reminder
     if (!current.reactions.drag || peeking) return;
     dragging = true;

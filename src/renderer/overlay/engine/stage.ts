@@ -1,5 +1,6 @@
 // Pixel stage: 128x112 logical canvas, integer-scaled presentation, layered compositing, hit-test.
 import { BubbleView } from './bubble';
+import type { StageOverlay } from './focusUi';
 import { ParticleSystem } from './particles';
 import { peekPlacement } from './peek';
 import {
@@ -27,6 +28,8 @@ export class Stage {
   readonly bubble = new BubbleView();
   note = '';
   pomodoro: PomodoroView | null = null;
+  /** Optional widget drawn above the head (Focus Guard buttons / countdown); also counts as clickable. */
+  overlay: StageOverlay | null = null;
   scale = 2;
 
   private readonly view: CanvasRenderingContext2D;
@@ -165,19 +168,28 @@ export class Stage {
     const a = this.bubbleAnchor;
     const band = this.pose.peek > 0 ? this.placement() : null;
     this.bubble.draw(b, a.x, a.y, band ? band.maxX + 1 : STAGE_W, band ? band.minX : 1);
+    this.overlay?.draw(b, a.x, a.y);
 
     this.view.imageSmoothingEnabled = false;
     this.view.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.view.drawImage(this.bufCanvas, 0, 0, this.canvas.width, this.canvas.height);
   }
 
-  /** Is this client-space point over an opaque character pixel? */
-  hitTest(clientX: number, clientY: number): boolean {
+  /** Client-space point -> stage px (may be outside 0..STAGE_W/H). */
+  stagePoint(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
-    if (r.width === 0) return false;
-    const x = Math.floor(((clientX - r.left) / r.width) * STAGE_W);
-    const y = Math.floor(((clientY - r.top) / r.height) * STAGE_H);
+    if (r.width === 0) return { x: -1, y: -1 };
+    return {
+      x: Math.floor(((clientX - r.left) / r.width) * STAGE_W),
+      y: Math.floor(((clientY - r.top) / r.height) * STAGE_H),
+    };
+  }
+
+  /** Is this client-space point over an opaque character pixel (or the overlay widget)? */
+  hitTest(clientX: number, clientY: number): boolean {
+    const { x, y } = this.stagePoint(clientX, clientY);
     if (x < 0 || y < 0 || x >= STAGE_W || y >= STAGE_H) return false;
+    if (this.overlay?.hit(x, y)) return true;
     return this.layer.getImageData(x, y, 1, 1).data[3]! > 24;
   }
 }
