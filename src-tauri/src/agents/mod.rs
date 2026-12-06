@@ -119,14 +119,17 @@ fn start_server(app: &AppHandle) {
 /// Start the server if `settings.agents.enabled`; refresh the copied hook script.
 pub fn start(app: AppHandle) {
     *HOOK_SOURCE.lock() = locate_hook_source(&app);
-    std::thread::spawn(|| {
-        // keep the copied hook script in sync with the app version on every launch
-        if let Some(h) = home() {
-            if let Err(e) = hook_cmd_for(&h) {
-                eprintln!("[agents] hook script: {e}");
+    // Keep the copied hook script in sync with the app version on every launch, but only when agent
+    // integration is on: with it off, nothing may be written under ~/.codecritter (issue #3).
+    if settings_enabled_port(&app).0 {
+        std::thread::spawn(|| {
+            if let Some(h) = home() {
+                if let Err(e) = hook_cmd_for(&h) {
+                    eprintln!("[agents] hook script: {e}");
+                }
             }
-        }
-    });
+        });
+    }
     std::thread::spawn(move || {
         let _g = LIFECYCLE.lock();
         start_server(&app);
