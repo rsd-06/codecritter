@@ -7,6 +7,7 @@ export const IPC = {
   pomodoro: 'critter:pomodoro',
   settings: 'critter:settings',
   peek: 'critter:peek',
+  focus: 'critter:focus',
   getSettings: 'critter:get-settings',
   setSettings: 'critter:set-settings',
   setInteractive: 'critter:set-interactive',
