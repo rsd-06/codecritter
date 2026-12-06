@@ -299,7 +299,7 @@ interface Rig {
   mem: Record<string, number>;
 }
 
-const SOUND = { speak() {}, jingle() {}, alert() {}, purr() {}, blip() {} };
+const SOUND = { speak() {}, play() {}, purr() {} };
 
 function winFor(scale: number): { x: number; y: number } {
   return { x: (W - STAGE_W * scale) / 2, y: TASKBAR_Y * K - STAGE_H * scale };
@@ -871,7 +871,98 @@ const makeIt: ClipDef = {
   },
 };
 
-const CLIPS: ClipDef[] = [eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt];
+/* ----- 10 deadpan cat */
+const CAT_CODE = [
+  'const cat = new Cat();',
+  'cat.stare();',
+  'await cat.ignore(you);',
+  'cat.knead(paws);',
+  'cat.nap();',
+];
+const CAT_LEN = CAT_CODE.join('').length;
+const CAT_BASE = CAT_CODE.slice(0, 2).join('').length; // lines 1-2 are always on screen; 3-5 get typed
+const catTyped = (s: number): number => (s < 3.9 ? CAT_BASE : s < 5.3 ? CAT_BASE + ((s - 3.9) / 1.4) * (CAT_LEN - CAT_BASE) : CAT_LEN);
+
+const deadpanCat: ClipDef = {
+  id: 'deadpan-cat',
+  title: 'Deadpan cat',
+  seconds: 10.5,
+  character: 'cat',
+  seed: 1010,
+  poster: 6.6,
+  heartbeat: false,
+  script(rig, s, prev) {
+    rig.cursor.visible = false;
+    // the slow blink repeats every 9 s: at each pass start line its phase up so it lands at 0.3 s of the loop
+    // (the engine renders at rig.t + DT; the blink opens at t % 9 = 3.2)
+    if (crossed(0, s, prev)) rig.t += ((((2.9 - DT - (rig.t % 9)) % 9) + 9) % 9);
+    if (every(0.1, s, prev)) {
+      if (s >= 1.6 && s < 3.0) input(rig, { idleMs: 130_000 }); // long idle: bored, so it loafs
+      else if (s >= 3.0 && s < 3.1) input(rig, { idleMs: 0, mouseSpeed: 300 }); // a nudge wakes it: startled for a second
+      else if (s >= 3.9 && s < 5.3) input(rig, { keysPerSec: 7, keyBurst: true, idleMs: 0 }); // typing: kneads
+      else input(rig, { idleMs: 200 });
+    }
+    if (crossed(5.4, s, prev)) rig.driver.handleAgent({ agent: 'claude-code', type: 'error', message: 'Build failed. Again.', session: 'clip', ts: Date.now() });
+  },
+  back(g, _rig, s) {
+    blit(g, cached('teal', WALLPAPERS.teal));
+    g.setTransform(K, 0, 0, K, 0, 0);
+    editor(g, 'cat.ts', CAT_CODE.length);
+    const n = Math.floor(catTyped(s));
+    const caret = drawCode(g, CAT_CODE, n, 24, 16);
+    if (s >= 3.9 && s < 5.4 && Math.floor(s * 4) % 2 === 0) rect(g, caret.x, caret.y, 2, 5, '#ffffff');
+    if (s >= 5.4 && s < 10.2) {
+      // the build error: red marker in the gutter and a red underline under line 4
+      rect(g, 10, 41, 3, 3, C.red);
+      for (let x = 24; x < 24 + textWidth(CAT_CODE[3]!); x += 2) rect(g, x, 46 + ((x >> 1) & 1), 1, 1, C.red);
+    }
+    blit(g, cached('taskbar', taskbarLayer));
+    clock(g, 9 * 60 + 41);
+  },
+};
+
+/* ----- 11 good dog */
+const DOG_TERM: TermLine[] = [
+  { at: 0, text: '$ claude', color: C.green },
+  { at: 0, text: '> add a retry to fetch()', color: C.text },
+  { at: 0.3, until: 3.0, text: '? Run npm test?  [y/n]', color: C.gold },
+  { at: 3.0, text: '? Run npm test?  y', color: C.gold },
+  { at: 3.4, text: 'Bash(npm test)', color: C.cyan },
+  { at: 4.85, text: '  14 passed', color: C.green },
+];
+
+const goodDog: ClipDef = {
+  id: 'good-dog',
+  title: 'Good dog',
+  seconds: 9.2, // the done bubble (4.2 s) has to be gone before the loop restarts
+  character: 'dog',
+  seed: 1111,
+  poster: 5.5,
+  heartbeat: true,
+  script(rig, s, prev) {
+    rig.cursor.visible = false;
+    const ev = (type: 'attention' | 'done', message: string): void =>
+      rig.driver.handleAgent({ agent: 'claude-code', type, message, session: 'clip', ts: Date.now() });
+    if (crossed(0.3, s, prev)) ev('attention', 'Run npm test?');
+    if (crossed(4.85, s, prev)) ev('done', 'Retry added. 14 tests pass');
+  },
+  back(g, _rig, s) {
+    blit(g, cached('plum', WALLPAPERS.plum));
+    g.setTransform(K, 0, 0, K, 0, 0);
+    windowFrame(g, 8, 4, 112, 68, 'claude - ~/api', '#0b0e1c');
+    let y = 14;
+    const ts = s < 0.3 ? 99 : s; // before the new prompt the screen still shows the previous run (invisible loop seam)
+    for (const l of DOG_TERM) {
+      if (ts < l.at || (l.until !== undefined && ts >= l.until)) continue;
+      drawText(g, l.text, 13, y, l.color);
+      y += 8;
+    }
+    blit(g, cached('taskbar', taskbarLayer));
+    clock(g, 9 * 60 + 41);
+  },
+};
+
+const CLIPS: ClipDef[] = [eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt, deadpanCat, goodDog];
 
 /* ------------------------------------------------------------------ player ---- */
 
