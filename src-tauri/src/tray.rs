@@ -1,6 +1,6 @@
 //! System tray + the shared menu (tray and overlay right-click use the same builder).
 
-use crate::{peek, scheduler, state, store, updater, winmgr};
+use crate::{i18n::tr, peek, scheduler, state, store, updater, winmgr};
 use serde_json::json;
 use tauri::{
     image::Image,
@@ -54,30 +54,36 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
     let mut chars = Vec::with_capacity(CHARACTERS.len());
     for (id, label) in CHARACTERS {
+        // Stitch / Yoda / Mavis are proper names; Cat and Dog are plain words and come from the catalog.
+        let label = match id {
+            "cat" => tr(app, "tray.cat"),
+            "dog" => tr(app, "tray.dog"),
+            _ => label.to_string(),
+        };
         chars.push(CheckMenuItem::with_id(app, format!("char:{id}"), label, true, character == id, None::<&str>)?);
     }
     let char_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
         chars.iter().map(|c| c as &dyn tauri::menu::IsMenuItem<Wry>).collect();
-    let char_menu = Submenu::with_items(app, "Character", true, &char_refs)?;
+    let char_menu = Submenu::with_items(app, tr(app, "tray.character"), true, &char_refs)?;
     let pomodoro = Submenu::with_items(
         app,
         "Pomodoro",
         true,
         &[
-            &MenuItem::with_id(app, "pomo:start", "Start", true, None::<&str>)?,
-            &MenuItem::with_id(app, "pomo:pause", "Pause", true, None::<&str>)?,
-            &MenuItem::with_id(app, "pomo:resume", "Resume", true, None::<&str>)?,
-            &MenuItem::with_id(app, "pomo:skip", "Skip phase", true, None::<&str>)?,
-            &MenuItem::with_id(app, "pomo:stop", "Stop", true, None::<&str>)?,
+            &MenuItem::with_id(app, "pomo:start", tr(app, "tray.start"), true, None::<&str>)?,
+            &MenuItem::with_id(app, "pomo:pause", tr(app, "tray.pause"), true, None::<&str>)?,
+            &MenuItem::with_id(app, "pomo:resume", tr(app, "tray.resume"), true, None::<&str>)?,
+            &MenuItem::with_id(app, "pomo:skip", tr(app, "tray.skip"), true, None::<&str>)?,
+            &MenuItem::with_id(app, "pomo:stop", tr(app, "tray.stop"), true, None::<&str>)?,
         ],
     )?;
-    let peek_i = CheckMenuItem::with_id(app, "peek", "Peek mode", true, state::is_peeking(app), None::<&str>)?;
-    let pause = CheckMenuItem::with_id(app, "pause", "Pause reactions", true, state::is_paused(app), None::<&str>)?;
-    let mute = CheckMenuItem::with_id(app, "mute", "Mute", true, muted, None::<&str>)?;
-    let hide = MenuItem::with_id(app, "hide", "Hide / show companion", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Settings\u{2026}", true, None::<&str>)?;
-    let update = MenuItem::with_id(app, "update", "Check for updates…", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit CodeCritter", true, None::<&str>)?;
+    let peek_i = CheckMenuItem::with_id(app, "peek", tr(app, "tray.peek"), true, state::is_peeking(app), None::<&str>)?;
+    let pause = CheckMenuItem::with_id(app, "pause", tr(app, "tray.pauseReactions"), true, state::is_paused(app), None::<&str>)?;
+    let mute = CheckMenuItem::with_id(app, "mute", tr(app, "tray.mute"), true, muted, None::<&str>)?;
+    let hide = MenuItem::with_id(app, "hide", tr(app, "tray.hide"), true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", tr(app, "tray.settings"), true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", tr(app, "tray.update"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", tr(app, "tray.quit"), true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
     let (s1, s2) = (sep()?, sep()?);
     Menu::with_items(

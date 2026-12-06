@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useT } from '../i18n';
 import { Section } from './ui';
 
 // Injected from package.json by vite.tauri.config.ts (`define`); the fallback is for the playground/tests.
@@ -7,13 +8,14 @@ export const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '
 export const REPO_URL = 'https://github.com/rsd-06/codecritter';
 
 export const AboutTab = memo(function AboutTab() {
+  const t = useT();
   return (
-    <Section title="About">
+    <Section title={t('about.title')}>
       <p className="about-line">
-        <strong>CodeCritter</strong> v{VERSION} &middot; MIT licensed
+        <strong>CodeCritter</strong> {t('about.license', { version: VERSION })}
       </p>
       <p>
-        Upstream project:{' '}
+        {t('about.upstream')}{' '}
         <a
           href={REPO_URL}
           target="_blank"
@@ -26,25 +28,18 @@ export const AboutTab = memo(function AboutTab() {
           {REPO_URL}
         </a>
       </p>
-      <p className="hint">
-        CodeCritter is MIT licensed and developed there. If this copy was built from a fork or from
-        source rather than downloaded from a release, it is not an official build: it checks the
-        upstream project's releases, and installing an update replaces it with that project's build.
-      </p>
+      <p className="hint">{t('about.upstream.hint')}</p>
 
-      <h3>Privacy</h3>
+      <h3>{t('about.privacy')}</h3>
       <ul className="plain">
-        <li>No telemetry and no analytics. The only network request is the update check to GitHub, which you can turn off in General.</li>
-        <li>Only the number of key presses is counted. Which keys you press is never read or stored.</li>
-        <li>The agent server listens on loopback (127.0.0.1) only and requires a local token.</li>
-        <li>Your settings stay on this computer unless you choose a sync folder.</li>
+        <li>{t('about.privacy.network')}</li>
+        <li>{t('about.privacy.keys')}</li>
+        <li>{t('about.privacy.server')}</li>
+        <li>{t('about.privacy.local')}</li>
       </ul>
 
-      <h3>Fan art disclaimer</h3>
-      <p className="hint">
-        Stitch is a trademark and copyright of Disney. Yoda is a trademark and copyright of Lucasfilm. CodeCritter is
-        an unofficial fan project and is not affiliated with, endorsed by, or sponsored by Disney or Lucasfilm.
-      </p>
+      <h3>{t('about.disclaimer')}</h3>
+      <p className="hint">{t('about.disclaimer.body')}</p>
     </Section>
   );
 });

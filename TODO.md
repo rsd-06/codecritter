@@ -30,6 +30,8 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [ ] Left-click the peeking critter to bring it back (#1)
 - [ ] Test the macOS (#2) and Linux (#3) builds on real machines
 - [ ] Multi-monitor testing (#4)
-- [ ] Translate the settings UI (#6)
+- [x] Translate the settings UI and tray menu (#6): English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese. Non-English catalogs are machine-generated and need native-speaker review (see CONTRIBUTING.md "Translations")
+- [ ] Translate the speech-bubble lines (`src/renderer/overlay/behavior/strings.ts`, still English only) and the install/uninstall result messages that come from the Rust agent installers
+- [ ] Add Traditional Chinese (zh-TW/zh-HK currently falls back to English)
 - [ ] Shrink the overlay stage now that characters are smaller (#7)
 - [ ] Code-sign the Windows and macOS builds so SmartScreen/Gatekeeper warnings go away

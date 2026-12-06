@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Settings, SettingsBridge } from '@shared/types';
+import { useT } from '../i18n';
 import type { Patch } from './helpers';
 
 export type Save = (p: Patch | ((s: Settings) => Patch)) => void;
@@ -119,6 +120,7 @@ export const NumberField = memo(function NumberField(props: {
   onCommit: (n: number) => void;
 }) {
   const id = useId();
+  const t = useT();
   const { draft, onChange, onBlur, invalid } = useDraft<number>(
     props.value,
     String,
@@ -135,7 +137,7 @@ export const NumberField = memo(function NumberField(props: {
       <div className="row-text">
         <label htmlFor={id}>{props.label}</label>
         <p className={invalid ? 'hint err' : 'hint'}>
-          {invalid ? `Enter a whole number from ${props.min} to ${props.max}.` : props.hint}
+          {invalid ? t('field.numberError', { min: props.min, max: props.max }) : props.hint}
         </p>
       </div>
       <span className="num-wrap">
@@ -334,6 +336,7 @@ export function ConfirmDialog(props: {
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -347,7 +350,7 @@ export function ConfirmDialog(props: {
       <div className="dialog-body">{props.body}</div>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={props.onCancel} autoFocus>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="btn primary" onClick={props.onConfirm}>
           {props.confirmLabel}

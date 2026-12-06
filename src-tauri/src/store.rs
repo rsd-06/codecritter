@@ -65,6 +65,15 @@ pub fn validate(s: &mut Value) {
             up.insert("auto".into(), json!(true));
         }
     }
+    // language: "system" or a shipped locale code; anything else (junk, a removed locale) goes back to "system".
+    let lang_ok = o
+        .get("language")
+        .and_then(Value::as_str)
+        .map(|l| l == crate::i18n::SYSTEM || crate::i18n::is_supported(l))
+        .unwrap_or(false);
+    if !lang_ok {
+        o.insert("language".into(), json!(crate::i18n::SYSTEM));
+    }
     if let Some(Value::Object(snd)) = o.get_mut("sound") {
         let vol = clamp(num(snd.get("volume"), 0.5), 0.0, 1.0);
         snd.insert("volume".into(), jnum(vol));
@@ -160,7 +169,7 @@ pub fn update(app: &AppHandle, patch: Value) -> Value {
     if prev.get("autostart") != next.get("autostart") {
         crate::autostart::apply(app, next["autostart"].as_bool().unwrap_or(false));
     }
-    if changed(&prev, &next, &["character", "sound"]) {
+    if changed(&prev, &next, &["character", "sound", "language"]) {
         crate::tray::refresh(app);
     }
     let ag = |v: &Value| (v.pointer("/agents/enabled").cloned(), v.pointer("/agents/port").cloned());
@@ -215,6 +224,16 @@ mod tests {
         assert_eq!(load_from(json!({}))["updates"]["auto"], true);
         assert_eq!(load_from(json!({"updates":{"auto":false}}))["updates"]["auto"], false);
         assert_eq!(load_from(json!({"updates":{"auto":"yes"}}))["updates"]["auto"], true);
+    }
+
+    #[test]
+    fn language_defaults_to_system_and_junk_is_repaired() {
+        assert_eq!(load_from(json!({}))["language"], "system");
+        assert_eq!(load_from(json!({"language":"de"}))["language"], "de");
+        assert_eq!(load_from(json!({"language":"pt-BR"}))["language"], "pt-BR");
+        assert_eq!(load_from(json!({"language":"klingon"}))["language"], "system");
+        assert_eq!(load_from(json!({"language":7}))["language"], "system");
+        assert_eq!(load_from(json!({"language":"zh-TW"}))["language"], "system"); // no such catalog (yet)
     }
 
     #[test]

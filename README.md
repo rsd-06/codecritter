@@ -56,6 +56,7 @@ Five characters ship in the box: **Stitch**, **Yoda** and **Mavis** (unofficial 
 | 16 | Your name | Bubbles use your name (Yoda keeps his syntax) |
 | 17 | Settings sync | Export/import settings, or point at a sync folder to share them across machines |
 | 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through |
+| 19 | Languages | The settings window and tray menu come in English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil) and Simplified Chinese; pick one in Settings > General or follow your system language. Speech-bubble lines are English for now. Translations other than English are machine-generated until a native speaker reviews them: [help us check them](CONTRIBUTING.md#translations) |
 
 Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
 
