@@ -664,3 +664,49 @@ a {
 .access-banner p {
   margin: 4px 0 0;
 }
+
+/* ---- Focus Guard tab ---- */
+.focus-privacy {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 2px solid var(--acc);
+  background: var(--panel);
+}
+.focus-privacy p {
+  margin: 6px 0 0;
+  color: var(--dim);
+}
+.focus-h {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  color: var(--acc);
+}
+.focus-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+.focus-table th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--dim);
+  padding: 3px 8px 3px 0;
+}
+.focus-table td {
+  padding: 3px 8px 3px 0;
+}
+.focus-table tr.now th,
+.focus-table tr.now td:first-of-type {
+  color: var(--acc);
+}
+.focus-rule {
+  display: grid;
+  grid-template-columns: auto 11em 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 0;
+}
+.focus-scope {
+  grid-column: 2 / -1;
+  margin: 0;
+}

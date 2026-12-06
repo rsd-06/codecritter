@@ -5,6 +5,7 @@ import { AboutTab } from './About';
 import { AgentsTab } from './Agents';
 import { MessagesTab, PomodoroTab, ReactionsTab, RemindersTab } from './Basics';
 import { CharacterTab } from './Character';
+import { FocusTab } from './Focus';
 import { GeneralTab } from './General';
 import { InputAccessBanner } from './InputAccessBanner';
 import type { Patch } from './helpers';
@@ -17,6 +18,7 @@ const TABS = [
   ['pomodoro', 'Pomodoro', PomodoroTab],
   ['messages', 'Messages', MessagesTab],
   ['agents', 'AI Agents', AgentsTab],
+  ['focus', 'Focus Guard', FocusTab],
   ['general', 'General', GeneralTab],
   ['about', 'About', AboutTab],
 ] as const;
