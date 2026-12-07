@@ -1,4 +1,5 @@
 import { AGENT_PORT } from './constants';
+import { DEFAULT_FOCUS } from './focus';
 import type { CharacterId, Palette, Settings } from './types';
 
 export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
@@ -77,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   updates: { auto: true },
   syncFolder: null,
+  focus: DEFAULT_FOCUS,
   language: 'system',
 };
 

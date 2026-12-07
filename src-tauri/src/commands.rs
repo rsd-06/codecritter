@@ -151,3 +151,29 @@ pub fn input_access() -> &'static str {
 pub fn open_input_access() {
     crate::platform::open_input_access_settings();
 }
+
+/* ---- Focus Guard (src-tauri/src/focus) ---- */
+
+/// Today's per-category minutes and counters for the Settings panel. Counters only, never titles.
+#[tauri::command]
+pub fn focus_today() -> Value {
+    crate::focus::today()
+}
+
+/// A button on the critter: `back` | `snooze` | `cancel`.
+#[tauri::command]
+pub fn focus_action(app: AppHandle, action: String) {
+    crate::focus::user_action(&app, &action);
+}
+
+/// Pause Focus Guard for one hour (`on`) or resume; returns the epoch ms the pause lasts until, or null.
+#[tauri::command]
+pub fn focus_pause(app: AppHandle, on: bool) -> Option<i64> {
+    crate::focus::set_paused(&app, on)
+}
+
+/// What this OS lets Focus Guard see and do (macOS: window titles need Accessibility).
+#[tauri::command]
+pub fn focus_caps() -> Value {
+    crate::focus::caps_json()
+}

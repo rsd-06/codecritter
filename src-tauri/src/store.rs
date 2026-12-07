@@ -184,7 +184,7 @@ pub fn update(app: &AppHandle, patch: Value) -> Value {
     if prev.get("autostart") != next.get("autostart") {
         crate::autostart::apply(app, next["autostart"].as_bool().unwrap_or(false));
     }
-    if changed(&prev, &next, &["character", "sound", "language"]) {
+    if changed(&prev, &next, &["character", "sound", "language", "focus"]) {
         crate::tray::refresh(app);
     }
     let ag = |v: &Value| (v.pointer("/agents/enabled").cloned(), v.pointer("/agents/port").cloned());

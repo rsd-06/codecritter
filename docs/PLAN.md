@@ -244,3 +244,25 @@ Expression = eyes × brows × mouth × ears × extras (blush, sweat, tear, anger
 ## 3b. Efficiency budget
 Total working set < 150 MB, idle CPU < 1%. Overlay renders dirty-flag only (~12 fps max while animating,
 0–2 redraws/s idle). HW acceleration off by default. Settings window destroyed on close. Adaptive cursor polling.
+
+## 7. Focus Guard (v0.3, opt-in)
+
+Notices doomscrolling and steps in, playfully. Rust owns everything that touches titles (`src-tauri/src/focus`); the
+webview only ever sees a category and counters.
+
+- **Contract** (`src/shared/focus.ts`): `settings.focus = { enabled(false), budgets{shortVideo:10, video:30, games:20},
+  dailyTotalMin(0 = off), closeTab(false), rules[] }`; overlay event `critter:focus` (`nudge`, `visit-start`, `arrived`,
+  `close-countdown`, `close-cancelled`, `closed`, `visit-end{reason}`, `home`); commands `focus_today`, `focus_action`
+  (`back|snooze|cancel`), `focus_pause(on)`, `focus_caps`.
+- **Detection** every 2 s (`focus/win.rs`, `mac.rs`, `linux.rs`): Windows `GetForegroundWindow` + `GetWindowTextW` +
+  `QueryFullProcessImageNameW`; macOS `NSWorkspace.frontmostApplication`, title through Accessibility only if already
+  granted (never Screen Recording); Linux X11 `_NET_ACTIVE_WINDOW` -> `_NET_WM_NAME` + `WM_CLASS` (x11rb).
+- **Rules** (`focus/classify.rs`, pure): case-insensitive substring on app name and/or title, `a|b`, `^` / `$` anchors, first
+  match wins; title-only rules apply to browsers only. **Budgets** (`focus/budget.rs`, pure state machine, injected time):
+  streaks bridge short glances, 2 min away resets; DND hours / Pomodoro breaks freeze it; peek mode only nudges.
+- **Escalation**: nudge -> 2 min of dwell -> visit (critter shrinks one pixel-scale step, `focus/travel.rs` walks the overlay
+  to the window's top edge with `winmgr::set_peek_position`, antics, click/pet = Back to work / 5 more minutes) -> optional
+  close: 2 min into the visit a 10 s cancellable countdown, then Ctrl+W / Cmd+W, only if the foreground window is still the
+  same known browser window on a distracting non-game page and the user is not typing.
+- **Privacy**: titles/app names are in memory for one sample, never stored, logged (CRITTER_DEBUG prints the category),
+  synced or sent to the webview; `Fg` has a redacted `Debug`. Only per-category minutes for today are kept (`focus-today.json`).

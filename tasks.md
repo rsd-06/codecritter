@@ -151,3 +151,15 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] AUR PKGBUILD + .SRCINFO + update.sh (packaging/aur), docs/linux.md
 - [ ] WSLg / podman local verification (blocked on apt packages in Ubuntu-24.04)
 - [ ] Publish codecritter-bin to the AUR (maintainer account, steps in docs/linux.md)
+
+## v0.3 Focus Guard [focus agent] - owns src-tauri/src/focus/**, overlay/behavior/focus*.ts, overlay/engine/focusUi.ts, settings/Focus.tsx, shared/focus.ts
+- [x] Pure rule classifier + budget state machine (Rust, 45 unit tests incl. escalation, snooze, DND/break, peek, typing, close safety)
+- [x] Foreground sampling every 2 s: Windows (HWND title + image name), macOS (NSWorkspace + Accessibility title only if already granted), Linux X11 (_NET_ACTIVE_WINDOW + WM_CLASS)
+- [x] Nudge bubble per character voice (Yoda syntax, cat deadpan), soft sound
+- [x] Visit: critter shrinks one step, walks to the window's top edge (set_peek_position trip, never persisted), antics, Back to work / 5 more minutes
+- [x] Optional close-the-tab: 10 s cancellable countdown, Ctrl+W / Cmd+W only to the same known browser window, never games, off by default
+- [x] Guards: DND hours, Pomodoro breaks, typing, peek (nudge only), tray 'Pause Focus Guard for 1 hour'
+- [x] Settings > Focus Guard tab: privacy note, budgets, daily total, close toggle with warning, Today panel, rule editor
+- [x] README / PLAN / TODO / MEMORY updated (privacy wording: the one feature that reads titles, opt-in, local only)
+- [x] Live check on Windows with a local <title>YouTube</title> page: nudge, shrink + walk to the top edge + antics, Back to work, 5 more minutes, close countdown cancel, Ctrl+W closing only the test tab (see MEMORY.md)
+- [ ] Real-machine tests on macOS and Linux (compiled by CI only)

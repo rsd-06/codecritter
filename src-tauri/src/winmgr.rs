@@ -402,6 +402,17 @@ pub fn open_settings(app: &AppHandle) {
     }
 }
 
+/* ---- Focus Guard (focus/travel.rs drives the trip with set_peek_position; this ends it in place) ---- */
+
+/// The user dragged the critter off the window edge it was visiting: forget the "home" it would have
+/// walked back to and keep the overlay where it was dropped (then persist that as its new position).
+pub fn release_travel_here(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    st.peek_restore.lock().take();
+    st.peek_locked.store(false, Ordering::Relaxed);
+    persist_position(app);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

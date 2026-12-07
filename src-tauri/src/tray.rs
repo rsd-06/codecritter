@@ -78,6 +78,15 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let peek_i = CheckMenuItem::with_id(app, "peek", tr(app, "tray.peek"), true, state::is_peeking(app), None::<&str>)?;
     let pause = CheckMenuItem::with_id(app, "pause", tr(app, "tray.pauseReactions"), true, state::is_paused(app), None::<&str>)?;
     let mute = CheckMenuItem::with_id(app, "mute", tr(app, "tray.mute"), true, muted, None::<&str>)?;
+    let focus_on = store::get_ptr(app, "/focus/enabled").as_bool().unwrap_or(false);
+    let focus_pause = CheckMenuItem::with_id(
+        app,
+        "focus-pause",
+        tr(app, "tray.focusPause"),
+        focus_on,
+        crate::focus::is_paused(),
+        None::<&str>,
+    )?;
     let hide = MenuItem::with_id(app, "hide", tr(app, "tray.hide"), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", tr(app, "tray.settings"), true, None::<&str>)?;
     let update = MenuItem::with_id(app, "update", tr(app, "tray.update"), true, None::<&str>)?;
@@ -86,7 +95,7 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let (s1, s2) = (sep()?, sep()?);
     Menu::with_items(
         app,
-        &[&char_menu, &s1, &pomodoro, &peek_i, &pause, &mute, &hide, &s2, &settings, &update, &quit],
+        &[&char_menu, &s1, &pomodoro, &peek_i, &pause, &focus_pause, &mute, &hide, &s2, &settings, &update, &quit],
     )
 }
 
@@ -112,6 +121,7 @@ pub fn handle_menu_id(app: &AppHandle, id: &str) {
             let on = store::get_ptr(app, "/sound/enabled").as_bool().unwrap_or(true);
             store::update(app, json!({ "sound": { "enabled": !on } }));
         }
+        "focus-pause" => crate::focus::toggle_pause(app),
         "hide" => winmgr::toggle_companion_visible(app),
         "settings" => winmgr::open_settings(app),
         "update" => updater::tray_check(app),

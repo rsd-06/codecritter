@@ -6,6 +6,7 @@ import { AboutTab } from './About';
 import { AgentsTab } from './Agents';
 import { MessagesTab, PomodoroTab, ReactionsTab, RemindersTab } from './Basics';
 import { CharacterTab } from './Character';
+import { FocusTab } from './Focus';
 import { GeneralTab } from './General';
 import { InputAccessBanner } from './InputAccessBanner';
 import type { Patch } from './helpers';
@@ -18,6 +19,7 @@ const TABS = [
   ['pomodoro', 'tab.pomodoro', PomodoroTab],
   ['messages', 'tab.messages', MessagesTab],
   ['agents', 'tab.agents', AgentsTab],
+  ['focus', 'tab.focus', FocusTab],
   ['general', 'tab.general', GeneralTab],
   ['about', 'tab.about', AboutTab],
 ] as const satisfies readonly (readonly [string, MessageKey, unknown])[];

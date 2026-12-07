@@ -2,6 +2,7 @@
 // writes a PoseState + effect requests (bubble, particles, sound) through `Sinks`.
 // All time is read from an injectable clock so tests can drive it with a fake one.
 import { DEFAULT_SETTINGS } from '@shared/defaults';
+import type { FocusEvent } from '@shared/focus';
 import type {
   AgentEvent,
   CharacterId,
@@ -31,6 +32,7 @@ import { formatMMSS, type PomodoroView } from '../engine/widgets';
 import { AgentTracker } from './agents';
 import { ReminderNag, WaitingTapper, type SoundName } from '../engine/soundPlan';
 import { ClickFrenzyDetector, PettingDetector, ShakeDetector } from './detectors';
+import { FocusDirector } from './focus';
 import { computeLook, type LookGeom } from './look';
 import { ReminderQueue } from './reminderQueue';
 import { pick, truncate } from './strings';
@@ -67,6 +69,7 @@ export interface Sinks {
     readonly animating: boolean;
     readonly timeToChange: number;
     readonly active: boolean;
+    hide?(): void;
   };
   particles: {
     emit(
@@ -166,6 +169,8 @@ export class Brain {
   readonly i = this.intent;
   readonly blender: ExpressionBlender;
   readonly agents = new AgentTracker();
+  /** Focus Guard (shell events -> nudge / visit behaviour); see focus.ts */
+  readonly focus = new FocusDirector(this);
   readonly shake = new ShakeDetector();
   private readonly petting = new PettingDetector();
   private readonly states: BState[] = createStates();
@@ -309,6 +314,15 @@ export class Brain {
 
   setWake(fn: () => void): void {
     this.wakeFn = fn;
+  }
+
+  /** Ask the scheduler for a tick soon. */
+  wake(): void {
+    this.wakeFn();
+  }
+
+  handleFocus(e: FocusEvent): void {
+    this.focus.handle(e);
   }
 
   /** Extrapolated: main goes quiet when idle, so idleMs keeps growing between samples. */
@@ -507,6 +521,7 @@ export class Brain {
   /** The user reacted to the critter (pet / click / drag): stop any repeating reminder chime. */
   acknowledge(): void {
     this.nag.ack();
+    this.focus.touch();
   }
 
   /** "Agent is waiting for you": a gentle tap, repeated up to 3 times until the user does anything. */
@@ -824,6 +839,7 @@ export class Brain {
     this.select(t);
     resetIntent(this.i);
     this.state.update(dt, this);
+    this.focus.sync(this.state.id === 'focus');
     const i = this.i;
     const rk = this.rank.get(this.state.id)!;
     const low = rk >= this.knead;
