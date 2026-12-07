@@ -349,14 +349,8 @@ export class SoundEngine {
       for (let i = 0; i < n; i++) this.voiceTone(t + i * 0.17, 470, 300, 0.09, 'square', 0.2);
       this.touch(t + n * 0.17 + 0.1);
     } else {
-      // Stitch gibberish; Mavis uses the same chatter, pitched up and a little shorter
-      const k = this.cfg.character === 'mavis' ? 1.3 : 1;
+      // Stitch gibberish
       for (const b of planGibberish(len, Math.random)) {
-        if (k !== 1) {
-          b.freq *= k;
-          b.slideTo *= k;
-          b.dur *= 0.85;
-        }
         this.voiceTone(t, b.freq, b.slideTo, b.dur, b.type, b.type === 'square' ? 0.22 : 0.4);
         t += b.dur + b.gap;
       }

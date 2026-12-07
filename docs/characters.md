@@ -1,8 +1,8 @@
 # Authoring a character
 
-A CodeCritter character is **data**: a handful of small pixel-grid parts, a palette and some geometry numbers. There is no art pipeline and no sprite sheet; the engine composes the parts live, so every pose, expression, blink and palette swap works for free. The reference implementations are `src/renderer/overlay/characters/stitch.ts`, `yoda.ts`, `cat.ts`, `dog.ts` and `mavis.ts`; shared machinery is in `kit.ts`.
+A CodeCritter character is **data**: a handful of small pixel-grid parts, a palette and some geometry numbers. There is no art pipeline and no sprite sheet; the engine composes the parts live, so every pose, expression, blink and palette swap works for free. The reference implementations are `src/renderer/overlay/characters/stitch.ts`, `yoda.ts`, `cat.ts`, and `dog.ts`; shared machinery is in `kit.ts`.
 
-> Only create characters you have the rights to, or originals. Stitch, Yoda and Mavis are unofficial fan art (see the README disclaimer); the cat and dog are originals.
+> Only create characters you have the rights to, or originals. Stitch and Yoda are unofficial fan art (see the README disclaimer); the cat and dog are originals.
 
 ## Concepts
 
@@ -57,9 +57,9 @@ The engine asks your rig for these named variants:
 - **Mouths**: `neutral`, `happy`, `open`, `o`, `flat`, `smirk`, `cat-smile`, `grin`, `wobbly`, `tongue`, `yawn`.
 - **Props**: `cup`, `laptop`, `note`, `roll` (paper roll), and optionally `cane`. Set `autoProp: 'cane'` to show it whenever the paws are down.
 
-## Character touches (tails, loaf, tilt, wings)
+## Character touches (tails, loaf, tilt)
 
-`RigDef.frame(ctx)` is an optional per-frame hook that returns small tweaks (`RigFrame`): asymmetric ears and a head offset (dog head tilt), per-eye vertical offsets, a replacement body with hidden arms/feet (cat loaf), `back` layers drawn behind everything (tails, Mavis's bat wings), `front` layers drawn last (the sleeping bat, the cat's curled tail), a mouth override and an eye-openness multiplier (cat slow blink). `ctx` carries the pose, the resolved expression, the preset name and the time. Return pre-allocated objects: it runs on every redraw.
+`RigDef.frame(ctx)` is an optional per-frame hook that returns small tweaks (`RigFrame`): asymmetric ears and a head offset (dog head tilt), per-eye vertical offsets, a replacement body with hidden arms/feet (cat loaf), `back` layers drawn behind everything (tails), `front` layers drawn last (the cat's curled tail), a mouth override and an eye-openness multiplier (cat slow blink). `ctx` carries the pose, the resolved expression, the preset name and the time. Return pre-allocated objects: it runs on every redraw.
 
 `RigDef.motion(ctx)` returns the seconds until `frame()` changes on its own (tail wag, flick, slow blink), or `Infinity` when static. It becomes `Character.nextChange`, which the overlay driver folds into the scheduler's next wake-up, so a static character costs nothing. Keep idle touches on the breathing cadence (cat tail sway) or rare (slow blink every 9 s).
 

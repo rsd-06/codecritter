@@ -93,25 +93,6 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     left: ['Yay, you left it! Woof!', 'Good job leaving, {name}!', 'Away from it! So proud!'],
     dragged: ['Whoa! Okay okay! 5 min!', 'Wheee! Carry me! Back in 5!', 'Okay! I will go! Woof!'],
   },
-  // playful vampire
-  mavis: {
-    nudge: [
-      "You've been {what} for {min} min!",
-      '{min} min of {what}, {name}! Bat-ty!',
-      'Psst! {min} min of {what}!',
-      'That is a lot of {what}, {name}!',
-    ],
-    nudgeDaily: ['Daily limit hit, {name}!', '{min} min today! Time to stop!', 'Daily total! Fly away from it!'],
-    arrive: ['Boo! Over here, {name}!', 'Surprise! I am on your tab!', 'Peekaboo! It is me!'],
-    nag: ['Still here, {name}! Back to work?', 'Flap flap! Click me, {name}!', 'Hellooo! Time to work!'],
-    hint: ['Click me to stop!', 'Click me, {name}! Hurry!', 'Click to cancel!'],
-    cancelled: ['Phew! Tab saved! Eep!', 'Okay okay! Saved!', 'Cancelled! You win, {name}!'],
-    closed: ['Tab closed! Poof!', 'Gone in a puff! Yay!', 'Closed! Now work, {name}!'],
-    back: ['Yay! Back to work, {name}!', 'That is the spirit!', 'So proud of you, {name}!'],
-    snooze: ['Five more min. Watching you!', 'Okay! 5 min! Flap flap!', 'Five min. Then I come back!'],
-    left: ['You left! Hooray, {name}!', 'Good! Away from it! Yay!', 'Phew! Back to real life!'],
-    dragged: ['Hey! Okay, okay, I fly off!', 'Whoa! Five min, then I return!', 'Fine! See you in 5!'],
-  },
 };
 
 export const WHAT: Record<FocusCategory, string> = { shortVideo: 'scrolling', video: 'watching', games: 'playing' };

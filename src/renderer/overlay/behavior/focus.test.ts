@@ -18,7 +18,7 @@ import { Brain, type Sinks } from './brain';
 import { FOCUS_STRINGS, WHAT, formatFocus, type FocusStringKey } from './focusStrings';
 import { shrinkFor } from './focus';
 
-const CHARS: CharacterId[] = ['stitch', 'yoda', 'cat', 'dog', 'mavis'];
+const CHARS: CharacterId[] = ['stitch', 'yoda', 'cat', 'dog'];
 
 function rig(patch: Partial<Settings> = {}) {
   let T = 1000;

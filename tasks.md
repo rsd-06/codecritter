@@ -113,14 +113,22 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Sound redesign + autoplay fix, click frenzy, escalating reminders, per-category toggles
 - [x] Release v0.2.1: version bumped; tag and publish the draft so latest.json goes live (maintainer)
 
+## i18n: translate the settings UI (#6) [i18n agent] - owns `src/renderer/i18n/**`, `src/renderer/settings/**`, `src-tauri/src/i18n.rs`
+- [x] Dependency-free typed catalog (`en.json` source of truth, partial locales fall back to English), `t(key, params)` with `{name}` interpolation and plurals, unknown keys fail typecheck
+- [x] `language` setting ("system" or a locale code), validated in `store.rs`, live selector in Settings > General
+- [x] Every settings string extracted (tabs, banners, dialogs, toasts, validation errors) and the tray / context-menu labels (Rust reads the same JSON via `include_str!`)
+- [x] English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese (non-English marked `_reviewed: false`)
+- [x] Catalog completeness, `t()` and language-resolution tests (TS and Rust); CONTRIBUTING "Translations"
+- [ ] Follow-up: speech-bubble lines (`strings.ts`) and Rust agent-installer messages are still English
+
 ## v0.3 characters [art agent] - owns overlay/characters, character art, picker, tray character menu, media
 - [x] Kit: per-rig touches (`frame`/`motion` hooks, back/front layers, asymmetric ears, eye offsets, body swap) + `Character.nextChange` folded into the driver's wake-up; sclera-eye options (lid brows, lid clip, keys, lashes); arm outline key
 - [x] Stitch likeness pass: wide flat koala skull + cheeks, bigger notched ears with perk/droop, bigger glossy eyes (2 glints), big oval nose, wider mouths and grins, darker back markings
 - [x] Cat (deadpan black cat): heavy-lid stare, lid-slant brows, slow blink, loaf when bored/relaxed, kneading, tail flick on worried/annoyed, tail up when happy, stretch; coats Black/Tabby/Orange/Calico
 - [x] Dog (original puppy): floppy ears, tongue-out grins, tail wag (happy / agent done), head tilt (curious/thinking/waiting), ears fly on the fetch hop; coats Golden/Black & white/Brown
-- [x] Mavis (fan art): bob with bangs, blue eyes, fangs, black dress, striped stockings, bat wings on hops, sleeping bat; presets Classic/Midnight purple/Daywalker
+- [x] Mavis (fan art; REMOVED from the release, kept on branch `worktree-agent-a916e74569547abf8`): bob with bangs, blue eyes, fangs, black dress, striped stockings, bat wings on hops, sleeping bat; presets Classic/Midnight purple/Daywalker
 - [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
-- [x] Settings picker grid (5 live previews, per-card preset dots, per-character palette labels); tray Character submenu
+- [x] Settings picker grid (4 live previews, per-card preset dots, per-character palette labels); tray Character submenu
 - [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
 
 ## v0.3 macOS

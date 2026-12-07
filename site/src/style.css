@@ -1,4 +1,4 @@
-/* CodeCritter site. Tokens re-tint with the chosen character (Stitch blue / Yoda green). */
+/* CodeCritter site. Tokens re-tint with the chosen character (Stitch blue / Yoda green / Cat rose / Dog gold). */
 :root {
   --bg: #f5f8ff;
   --surface: #ffffff;
@@ -24,6 +24,23 @@
   --glow: #8db85a;
   --tint: #e7f1d3;
 }
+:root[data-char='cat'] {
+  --bg: #faf6f8;
+  --ink: #26202e;
+  --muted: #5d5069;
+  --accent: #a8365f;
+  --glow: #f08ca8;
+  --tint: #f5e4ea;
+  --hot: #a8365f;
+}
+:root[data-char='dog'] {
+  --bg: #fdf8ee;
+  --ink: #3a2410;
+  --muted: #6b5236;
+  --accent: #9a5a14;
+  --glow: #e3aa5c;
+  --tint: #f8ecd2;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -44,6 +61,27 @@
     --accent: #a9d275;
     --glow: #8db85a;
     --tint: #223316;
+  }
+  :root[data-char='cat'] {
+    --bg: #14111a;
+    --surface: #1e1a27;
+    --ink: #f1eaf4;
+    --muted: #c0b4ca;
+    --accent: #f08ca8;
+    --on-accent: #14111a;
+    --glow: #f08ca8;
+    --tint: #2c2236;
+    --hot: #f08ca8;
+  }
+  :root[data-char='dog'] {
+    --bg: #1a1208;
+    --surface: #271b0c;
+    --ink: #fbf1dc;
+    --muted: #d1bf9a;
+    --accent: #e3aa5c;
+    --on-accent: #1a1208;
+    --glow: #e3aa5c;
+    --tint: #3a2a12;
   }
 }
 

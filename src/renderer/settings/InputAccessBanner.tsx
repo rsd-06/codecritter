@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { InputAccess, SettingsBridge } from '@shared/types';
+import { useT } from '../i18n';
 
 /** Whether the banner is shown: only when the OS reports that input access is missing. */
 export function bannerVisible(state: InputAccess | null): boolean {
@@ -12,6 +13,7 @@ export function bannerVisible(state: InputAccess | null): boolean {
  */
 export function InputAccessBanner(props: { bridge: SettingsBridge }) {
   const { bridge } = props;
+  const t = useT();
   const [state, setState] = useState<InputAccess | null>(null);
   const refresh = useCallback(() => {
     bridge.inputAccess?.().then(setState, () => undefined);
@@ -31,15 +33,11 @@ export function InputAccessBanner(props: { bridge: SettingsBridge }) {
   return (
     <div className="access-banner" role="alert" data-testid="input-access-banner">
       <div>
-        <strong>CodeCritter can&apos;t see your typing yet.</strong>
-        <p className="hint">
-          macOS needs your OK before any app may watch the keyboard and mouse. CodeCritter only counts keystrokes
-          and clicks, never which keys. Turn on CodeCritter under Privacy &amp; Security &gt; Input Monitoring;
-          the reactions start by themselves a moment later. Until then only mouse movement is noticed.
-        </p>
+        <strong>{t('access.title')}</strong>
+        <p className="hint">{t('access.body')}</p>
       </div>
       <button type="button" className="btn primary" onClick={() => void bridge.openInputAccess?.()}>
-        Open System Settings
+        {t('access.open')}
       </button>
     </div>
   );

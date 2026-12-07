@@ -56,7 +56,7 @@ describe('validation', () => {
 
 describe('presets', () => {
   it('3+ presets per character, valid hex, the first preset = defaults', () => {
-    for (const id of ['stitch', 'yoda', 'cat', 'dog', 'mavis'] as const) {
+    for (const id of ['stitch', 'yoda', 'cat', 'dog'] as const) {
       expect(PRESETS[id].length).toBeGreaterThanOrEqual(3);
       for (const p of PRESETS[id]) for (const k of PALETTE_KEYS) expect(isHex(p.palette[k])).toBe(true);
       expect(matchPreset(id, DEFAULT_SETTINGS.palettes[id])).toBe(PRESETS[id][0]!.name);

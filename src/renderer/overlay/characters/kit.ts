@@ -73,16 +73,12 @@ export interface EyeSpec {
   lidBrows?: boolean;
   /** colour key for closed / happy eye lines (default 'o' for sclera, 'e' for solid) */
   lineKey?: string;
-  /** sclera eyes: one lash pixel at the outer top corner (Mavis) */
-  lash?: boolean;
-  /** sclera eyes: clip the lids to the eye ring (lid colour differs from what surrounds the eye, e.g. bangs) */
-  lidClip?: boolean;
   /** solid eyes: highlight size (default 2) and an extra 1px glint at the lower inner side */
   glintSize?: number;
   glint2?: boolean;
 }
 
-/** One extra sprite drawn behind (tail, wings) or in front of (a bat) the character. */
+/** One extra sprite drawn behind (tail) or in front of (a curled tail) the character. */
 export interface Layer {
   part: Part;
   /** what it moves with (default 'body') */
@@ -91,7 +87,7 @@ export interface Layer {
   dy?: number;
 }
 
-/** Per-frame, per-character touches (tail wag, loaf, head tilt, wings). All fields optional. */
+/** Per-frame, per-character touches (tail wag, loaf, head tilt). All fields optional. */
 export interface RigFrame {
   /** asymmetric ears (head tilt) */
   ears?: { L: EarPose; R: EarPose };
@@ -105,7 +101,7 @@ export interface RigFrame {
   arms?: boolean;
   /** replace (Part) or hide (null) the feet */
   feet?: Part | null;
-  /** behind the body (tail, wings) */
+  /** behind the body (tail) */
   back?: Layer[];
   /** on top of everything (props, bats) */
   front?: Layer[];
@@ -172,7 +168,7 @@ export interface RigDef {
   headCy: number;
   /** half width of the ground shadow */
   shadowW: number;
-  /** optional per-frame touches (tail, loaf, tilt, wings); must be cheap and allocation-light */
+  /** optional per-frame touches (tail, loaf, tilt); must be cheap and allocation-light */
   frame?(c: FrameCtx): RigFrame | null;
   /** seconds until frame() changes on its own (wag/flick/slow blink); Infinity/absent = static */
   motion?(c: FrameCtx): number;
@@ -611,7 +607,6 @@ function drawScleraEye(
   const edgeC = C[spec.lidEdgeKey ?? 'o']!;
   const edge = spec.lidEdge ?? 1;
   const shut = lidFrac >= 0.999;
-  let outerEdgeY = -1;
   for (let x = lx0; x < lx0 + lw; x++) {
     let off = 0;
     if (spec.lidBrows && !shut) {
@@ -624,24 +619,14 @@ function drawScleraEye(
     }
     const rows = Math.max(0, Math.min(total, Math.round(lidFrac * total + off)));
     if (rows <= 0) continue;
-    let y0 = yTop;
-    let y1 = yTop + rows + edge; // exclusive, incl. the edge
-    if (spec.lidClip) {
-      const ux = (x + 0.5 - cx) / (bigRx + 1);
-      if (Math.abs(ux) >= 1) continue;
-      const hh = (bigRy + 1) * Math.sqrt(1 - ux * ux);
-      y0 = Math.max(y0, Math.ceil(cy - hh - 0.5));
-      y1 = Math.min(y1, Math.floor(cy + hh - 0.5) + 1);
-    }
+    const y0 = yTop;
+    const y1 = yTop + rows + edge; // exclusive, incl. the edge
     const ye = yTop + rows;
     ctx.fillStyle = lidC;
     if (Math.min(ye, y1) > y0) ctx.fillRect(x, y0, 1, Math.min(ye, y1) - y0);
     ctx.fillStyle = edgeC;
     if (y1 > Math.max(ye, y0)) ctx.fillRect(x, Math.max(ye, y0), 1, y1 - Math.max(ye, y0)); // lid edge
-    const isOuter = side < 0 ? x === lx0 : x === lx0 + lw - 1;
-    if (isOuter) outerEdgeY = yTop + rows;
   }
-  if (spec.lash && outerEdgeY >= 0) px(ctx, side < 0 ? lx0 - 1 : lx0 + lw, outerEdgeY - 1, 1, 1, edgeC);
   if (kind === 'squint') {
     const bl = Math.round(total * 0.28);
     ctx.fillStyle = lidC;

@@ -3,6 +3,7 @@ import type { Settings } from '@shared/types';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { I18nProvider, createI18n } from '../i18n';
 import { FocusTab } from './Focus';
 import { createMockBridge } from './mock';
 import { SettingsCtx, type Ctx } from './ui';
@@ -14,9 +15,10 @@ import { SettingsCtx, type Ctx } from './ui';
   removeEventListener: () => undefined,
 };
 
-function render(settings: Settings): string {
+function render(settings: Settings, language = 'en'): string {
   const ctx: Ctx = { settings, bridge: createMockBridge(), save: () => undefined, toast: () => undefined };
-  return renderToString(createElement(SettingsCtx.Provider, { value: ctx }, createElement(FocusTab)));
+  const tab = createElement(SettingsCtx.Provider, { value: ctx }, createElement(FocusTab));
+  return renderToString(createElement(I18nProvider, { value: createI18n(language, [language]), children: tab }));
 }
 
 describe('Settings > Focus Guard tab', () => {
@@ -36,6 +38,13 @@ describe('Settings > Focus Guard tab', () => {
     expect(html.match(/data-testid="focus-rule"/g)?.length).toBe(DEFAULT_SETTINGS.focus.rules.length);
     // both switches (enable, close tab) start unchecked; only the rule checkboxes are on
     expect(html.match(/role="switch" class="switch"\/>/g)?.length).toBe(2);
+  });
+
+  it('is translated: German shows German copy and no raw keys leak in any language', () => {
+    expect(render(structuredClone(DEFAULT_SETTINGS), 'de')).toContain('Fokus-Wächter');
+    for (const lang of ['en', 'hi', 'ta', 'es', 'de', 'fr', 'ja', 'pt-BR', 'zh-CN']) {
+      expect(render(structuredClone(DEFAULT_SETTINGS), lang), lang).not.toMatch(/focus\.[a-zA-Z.]+/);
+    }
   });
 
   it('reflects enabled settings', () => {

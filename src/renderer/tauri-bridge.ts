@@ -4,6 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { FocusAction, FocusEvent, FocusToday } from '@shared/focus';
+import { normalizeSettings } from '@shared/defaults';
 import { IPC } from '@shared/ipc';
 import type {
   AgentEvent,
@@ -52,11 +53,11 @@ export class TauriBridge implements OverlayBridge, SettingsBridge {
   onAgent = (cb: (e: AgentEvent) => void) => on(IPC.agent, cb);
   onReminder = (cb: (e: ReminderEvent) => void) => on(IPC.reminder, cb);
   onPomodoro = (cb: (s: PomodoroState) => void) => on(IPC.pomodoro, cb);
-  onSettings = (cb: (s: Settings) => void) => on(IPC.settings, cb);
+  onSettings = (cb: (s: Settings) => void) => on<Settings>(IPC.settings, (s) => cb(normalizeSettings(s)));
   onPeek = (cb: (peeking: boolean) => void) => on(IPC.peek, cb);
   onFocus = (cb: (e: FocusEvent) => void) => on(IPC.focus, cb);
   focusAction = (a: FocusAction): void => fire('focus_action', { action: a });
-  getSettings = (): Promise<Settings> => invoke<Settings>('get_settings');
+  getSettings = (): Promise<Settings> => invoke<Settings>('get_settings').then(normalizeSettings);
   setInteractive = (on_: boolean): void => fire('set_interactive', { on: on_ });
   dragStart = (): void => fire('drag_start');
   dragMove = (dx: number, dy: number): void => fire('drag_move', { dx, dy });

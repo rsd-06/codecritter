@@ -42,16 +42,6 @@
       "eye": "#1a120c",
       "pupil": "#ffffff",
       "accent": "#b5743a"
-    },
-    "mavis": {
-      "outline": "#1e1628",
-      "body": "#ece6f2",
-      "bodyShade": "#cbc1db",
-      "belly": "#c8283c",
-      "earInner": "#2a2440",
-      "eye": "#3b8ee6",
-      "pupil": "#ffffff",
-      "accent": "#2c2836"
     }
   },
   "scale": 2,
@@ -232,5 +222,6 @@
         "enabled": true
       }
     ]
-  }
+  },
+  "language": "system"
 }

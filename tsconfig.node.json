@@ -14,6 +14,7 @@
   },
   "include": [
     "src/shared/**/*",
+    "src/renderer/i18n/files.test.ts",
     "bin/**/*",
     "vite.tauri.config.ts",
     "vite.playground.config.ts",
