@@ -130,6 +130,11 @@ export interface PoseState {
   /** peek amount 0 (not peeking) .. 1 (fully peeking); see engine/peek.ts */
   peek: number;
   peekEdge: 'left' | 'right' | 'bottom';
+  /**
+   * Lean: horizontal shift (logical px) of the head top relative to the feet, applied by the Stage as
+   * whole-pixel row shifts (crisp, works for every character). Optional; 0 when absent.
+   */
+  lean?: number;
 }
 
 export interface Character {
@@ -174,3 +179,5 @@ export const STAGE_H = 112;
 export const BOX = 64;
 export const BOX_X = (STAGE_W - BOX) / 2; // 32
 export const BOX_Y = STAGE_H - BOX; // 48
+/** Feet anchor row inside the 64x64 box (squash/scale pivot). */
+export const FEET_Y = 62;

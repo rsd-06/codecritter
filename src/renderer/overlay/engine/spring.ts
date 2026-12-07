@@ -32,9 +32,13 @@ export class FixedStepper {
   private acc = 0;
   private last = -1;
   constructor(
-    readonly step = 1 / 12,
+    public step = 1 / 12,
     private maxSteps = 4,
   ) {}
+  /** Change the step size (the scheduler switches between its low-power and display-rate cadence). */
+  setStep(step: number): void {
+    this.step = step;
+  }
   /** Returns how many fixed steps to run for the timestamp `now` (seconds). */
   advance(now: number): number {
     if (this.last < 0) this.last = now;

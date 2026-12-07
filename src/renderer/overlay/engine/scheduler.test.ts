@@ -42,6 +42,43 @@ describe('Scheduler', () => {
     s.stop();
   });
 
+  it('runs at display rate only while the target asks for it, then drops back', () => {
+    let fast = true;
+    let now = 0;
+    const t = { updates: 0, renders: 0, dts: [] as number[] };
+    const target: Tickable = {
+      update: (dt) => {
+        t.updates++;
+        t.dts.push(dt);
+      },
+      render: () => t.renders++,
+      nextDelay: () => (fast ? 1 / 60 : 1.0),
+      fps: () => (fast ? 60 : 12),
+    };
+    const frames: (() => void)[] = [];
+    const s = new Scheduler(target, () => now / 1000, () => false, {
+      raf: (cb) => frames.push(cb),
+      caf: () => undefined,
+    });
+    s.start();
+    const pump = (ms: number): void => {
+      for (let i = 0; i < ms; i += 16) {
+        now += 16;
+        vi.advanceTimersByTime(16);
+        const due = frames.splice(0);
+        for (const f of due) f();
+      }
+    };
+    pump(1000);
+    expect(t.renders).toBeGreaterThan(50); // ~60 fps through rAF
+    expect(Math.max(...t.dts)).toBeCloseTo(1 / 60, 6);
+    fast = false;
+    const before = t.renders;
+    pump(3000);
+    expect(t.renders - before).toBeLessThanOrEqual(5); // back to the low-power cadence
+    s.stop();
+  });
+
   it('wake() redraws promptly but not faster than fps cap', () => {
     const { s, t, advance } = make(() => Infinity);
     s.start();

@@ -13,6 +13,7 @@ import {
   type ColorMap,
   type Part,
 } from '../engine/rig';
+import { FEET_Y } from '../engine/types';
 import type {
   BrowKind,
   CharAnchors,
@@ -178,7 +179,7 @@ export interface RigDef {
   motion?(c: FrameCtx): number;
 }
 
-export const FEET_Y = 62;
+export { FEET_Y };
 
 /* ---------------------------------------------------------------- small sprites ---- */
 
