@@ -122,7 +122,7 @@ const lastBubble = (r: ReturnType<typeof rig>): string => r.log.bubbles[r.log.bu
 /* ------------------------------------------------------------------ strings */
 
 describe('strings', () => {
-  const chars = ['stitch', 'yoda', 'cat', 'dog', 'mavis'] as const;
+  const chars = ['stitch', 'yoda', 'cat', 'dog'] as const;
   const keys = Object.keys(STRINGS.stitch) as StringKey[];
 
   it('has 3+ variants for every key and character', () => {
@@ -157,7 +157,6 @@ describe('strings', () => {
     expect(y).toMatch(/you must|you should|you will/i);
     expect(STRINGS.stitch.stretch.join(' ')).toMatch(/Ohana|Stretch time/);
     expect(STRINGS.dog.done.join(' ')).toMatch(/Woof|Yay/);
-    expect(STRINGS.mavis.water.join(' ')).toMatch(/blood|vampire/i);
     expect(STRINGS.cat.done.every((l) => !l.includes('!'))).toBe(true); // deadpan: no exclamation marks
     const p = pick('yoda', 'water', { name: 'Ana' }, () => 0);
     expect(p.text).toBe('Drink water you should, hmm.');

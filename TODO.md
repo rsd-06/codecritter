@@ -21,8 +21,8 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
   - An original pixel cat with the full kit, same as above.
   - Cat-specific touches: slow blink, loaf pose when idle, kneading paws while typing, tail flick on errors, stretch for the stretch reminder.
   - Coat presets (e.g. tabby, black, orange, calico).
-- [x] **New character: Mavis** (Hotel Transylvania fan art): fangs, bat-wing hop, sleeping bat, playful lines.
-- [x] Character picker in Settings and the tray shows all five characters, with previews.
+- [x] ~~New character: Mavis~~ Mavis removed from the release; kept on a branch (`worktree-agent-a916e74569547abf8`).
+- [x] Character picker in Settings and the tray shows all four characters, with previews.
 - [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
 
 ## Later

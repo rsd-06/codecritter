@@ -29,7 +29,7 @@ for d in (BUILD, TRAY, MEDIA):
     d.mkdir(parents=True, exist_ok=True)
 
 MANIFEST = json.loads((OUT / "manifest.json").read_text())
-CHARS = ("stitch", "yoda", "cat", "dog", "mavis")
+CHARS = ("stitch", "yoda", "cat", "dog")
 LOGO_CHARS = ("stitch", "yoda")
 # head crop boxes in the 64x72 frame (left, top, right, bottom); padded to a square later
 HEAD_BOX = {
@@ -37,14 +37,12 @@ HEAD_BOX = {
     "yoda": (0, 27, 64, 53),
     "cat": (16, 24, 48, 53),
     "dog": (9, 28, 55, 53),
-    "mavis": (13, 26, 51, 54),
 }
 ICON_BG = {
     "stitch": (27, 42, 92, 255),
     "yoda": (43, 58, 23, 255),
     "cat": (74, 62, 104, 255),
     "dog": (40, 92, 140, 255),
-    "mavis": (96, 26, 44, 255),
 }
 PAGE_BG = (38, 42, 56, 255)
 

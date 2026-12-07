@@ -1,4 +1,4 @@
-export type CharacterId = 'stitch' | 'yoda' | 'cat' | 'dog' | 'mavis';
+export type CharacterId = 'stitch' | 'yoda' | 'cat' | 'dog';
 export type AgentId =
   | 'claude-code'
   | 'codex'

@@ -74,6 +74,21 @@ pub fn validate(s: &mut Value) {
     if !lang_ok {
         o.insert("language".into(), json!(crate::i18n::SYSTEM));
     }
+    // character: one of the shipped ids (the keys of the default palettes); an unknown or removed id
+    // (a stale settings file) goes back to the default character, and its leftover palette is dropped.
+    let known: Vec<String> = defaults()
+        .get("palettes")
+        .and_then(Value::as_object)
+        .map(|p| p.keys().cloned().collect())
+        .unwrap_or_default();
+    let char_ok = o.get("character").and_then(Value::as_str).map(|c| known.iter().any(|k| k == c)).unwrap_or(false);
+    if !char_ok {
+        let fallback = defaults().get("character").cloned().unwrap_or_else(|| json!("stitch"));
+        o.insert("character".into(), fallback);
+    }
+    if let Some(Value::Object(pal)) = o.get_mut("palettes") {
+        pal.retain(|k, _| known.iter().any(|id| id == k));
+    }
     if let Some(Value::Object(snd)) = o.get_mut("sound") {
         let vol = clamp(num(snd.get("volume"), 0.5), 0.0, 1.0);
         snd.insert("volume".into(), jnum(vol));
@@ -234,6 +249,20 @@ mod tests {
         assert_eq!(load_from(json!({"language":"klingon"}))["language"], "system");
         assert_eq!(load_from(json!({"language":7}))["language"], "system");
         assert_eq!(load_from(json!({"language":"zh-TW"}))["language"], "system"); // no such catalog (yet)
+    }
+
+    #[test]
+    fn unknown_or_removed_character_falls_back_to_default() {
+        assert_eq!(load_from(json!({}))["character"], "stitch");
+        assert_eq!(load_from(json!({"character":"yoda"}))["character"], "yoda");
+        assert_eq!(load_from(json!({"character":"dog"}))["character"], "dog");
+        // Mavis was removed from the release: an old settings file must not break the app.
+        let s = load_from(json!({"character":"mavis","palettes":{"mavis":{"body":"#000000"},"yoda":{"body":"#123456"}}}));
+        assert_eq!(s["character"], "stitch");
+        assert!(s["palettes"].get("mavis").is_none());
+        assert_eq!(s["palettes"]["yoda"]["body"], "#123456");
+        assert_eq!(load_from(json!({"character":7}))["character"], "stitch");
+        assert_eq!(load_from(json!({"character":null}))["character"], "stitch");
     }
 
     #[test]

@@ -36,7 +36,7 @@ const EXPR_KEYS = {
   annoyed: 'expr.annoyed',
 } as const satisfies Record<(typeof STRIP)[number], MessageKey>;
 const FPS = 8;
-/** Stitch, Yoda and Mavis are proper names; Cat and Dog are plain words and get translated. */
+/** Stitch and Yoda are proper names; Cat and Dog are plain words and get translated. */
 const NAME_KEYS = {
   cat: 'character.name.cat',
   dog: 'character.name.dog',

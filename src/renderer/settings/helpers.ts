@@ -173,52 +173,14 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
       },
     },
   ],
-  mavis: [
-    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.mavis },
-    {
-      name: 'Midnight purple',
-      labelKey: 'preset.midnightPurple',
-      palette: {
-        outline: '#1e1430',
-        body: '#ece4f6',
-        bodyShade: '#c9bce0',
-        belly: '#8a3cc8',
-        earInner: '#251a3a',
-        eye: '#8a5cf0',
-        pupil: '#ffffff',
-        accent: '#2a1a44',
-      },
-    },
-    {
-      name: 'Daywalker',
-      labelKey: 'preset.daywalker',
-      palette: {
-        outline: '#1a1a2a',
-        body: '#f4e2d4',
-        bodyShade: '#dcc0ac',
-        belly: '#2f6fd6',
-        earInner: '#2a2230',
-        eye: '#2f9a6a',
-        pupil: '#ffffff',
-        accent: '#22305a',
-      },
-    },
-  ],
 };
 
-/** Per-character names for the palette fields (Mavis's "Inner ear" is her hair, etc.), as message keys. */
+/** Per-character names for the palette fields (the dog's "Inner ear" is its tongue, etc.), as message keys. */
 export function paletteLabelKey(id: CharacterId, key: keyof Palette): MessageKey {
   const over: Partial<Record<CharacterId, Partial<Record<keyof Palette, MessageKey>>>> = {
     yoda: { accent: 'palette.robe' },
     cat: { belly: 'palette.muzzleChest', accent: 'palette.stripes', eye: 'palette.pupils' },
     dog: { belly: 'palette.muzzlePaws', accent: 'palette.ears', earInner: 'palette.tongue' },
-    mavis: {
-      body: 'palette.skin',
-      bodyShade: 'palette.skinShade',
-      belly: 'palette.stockings',
-      earInner: 'palette.hair',
-      accent: 'palette.dress',
-    },
   };
   return over[id]?.[key] ?? PALETTE_LABEL_KEYS[key];
 }

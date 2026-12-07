@@ -42,16 +42,6 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
     pupil: '#ffffff',
     accent: '#b5743a', // floppy ears
   },
-  mavis: {
-    outline: '#1e1628',
-    body: '#ece6f2', // pale skin
-    bodyShade: '#cbc1db',
-    belly: '#c8283c', // stockings (red, striped with the dress colour)
-    earInner: '#2a2440', // hair (cool indigo-black, lighter rim + shine derived)
-    eye: '#3b8ee6', // big blue eyes
-    pupil: '#ffffff',
-    accent: '#2c2836', // dress (charcoal)
-  },
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -89,3 +79,15 @@ export const DEFAULT_SETTINGS: Settings = {
   syncFolder: null,
   language: 'system',
 };
+
+/**
+ * Settings from disk or the shell may name a character that no longer ships (e.g. a removed one).
+ * Fall back to the default character and drop palettes of unknown characters. Pure; returns `s` unchanged when it is fine.
+ */
+export function normalizeSettings(s: Settings): Settings {
+  const known = (id: string): id is CharacterId => Object.hasOwn(DEFAULT_PALETTES, id);
+  const palettesOk = Object.keys(s.palettes).every(known);
+  if (known(s.character) && palettesOk) return s;
+  const palettes = Object.fromEntries(Object.entries(s.palettes).filter(([id]) => known(id))) as Settings['palettes'];
+  return { ...s, character: known(s.character) ? s.character : DEFAULT_SETTINGS.character, palettes };
+}

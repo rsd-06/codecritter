@@ -20,7 +20,7 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, kneads the air while you type, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
-Five characters ship in the box: **Stitch**, **Yoda** and **Mavis** (unofficial fan art, see the [disclaimer](#disclaimer)), plus an original deadpan **Cat** and an original **Dog**. Pick one in Settings → Character or from the tray. The character system is pluggable.
+Four characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see the [disclaimer](#disclaimer)), plus an original deadpan **Cat** and an original **Dog**. Pick one in Settings → Character or from the tray. The character system is pluggable.
 
 <p align="center">
   <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
@@ -31,7 +31,6 @@ Five characters ship in the box: **Stitch**, **Yoda** and **Mavis** (unofficial 
 <p align="center">
   <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
   <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
-  <img src="docs/media/mavis-hop.gif" alt="Mavis hopping" width="160">
 </p>
 
 ## Features
@@ -79,10 +78,6 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 **Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
 
 ![Dog expressions](docs/media/gallery-dog.png)
-
-**Mavis**: chibi Mavis with fangs in her grins, bat wings that flap on hops and a little bat keeping watch while she sleeps.
-
-![Mavis expressions](docs/media/gallery-mavis.png)
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 
@@ -191,6 +186,6 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Disclaimer
 
-CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd. Mavis is a character of and copyright (c) Sony Pictures Animation.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, Sony Pictures Animation, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The Cat and Dog are original designs (the cat is inspired by a deadpan-cat look, not a copy of any specific artwork). The MIT license covers the source code only, not the third-party characters it depicts.
+CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The Cat and Dog are original designs (the cat is inspired by a deadpan-cat look, not a copy of any specific artwork). The MIT license covers the source code only, not the third-party characters it depicts.
 
 Launch video music: "Happy Beats / Business Moves vol. 9" by [ende.app](https://ende.app/en), CC BY 4.0.

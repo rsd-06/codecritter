@@ -62,7 +62,7 @@ const make = (id: (typeof CHARACTER_IDS)[number]): Character => createCharacter(
 
 describe('character registry', () => {
   it('lists five characters with names and default palettes', () => {
-    expect([...CHARACTER_IDS]).toEqual(['stitch', 'yoda', 'cat', 'dog', 'mavis']);
+    expect([...CHARACTER_IDS]).toEqual(['stitch', 'yoda', 'cat', 'dog']);
     for (const id of CHARACTER_IDS) {
       expect(CHARACTER_NAMES[id].length).toBeGreaterThan(2);
       expect(make(id).id).toBe(id);
