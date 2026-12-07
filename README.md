@@ -56,6 +56,7 @@ Five characters ship in the box: **Stitch**, **Yoda** and **Mavis** (unofficial 
 | 16 | Your name | Bubbles use your name (Yoda keeps his syntax) |
 | 17 | Settings sync | Export/import settings, or point at a sync folder to share them across machines |
 | 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through |
+| 19 | Focus Guard | Opt-in. Notices when you have been scrolling, watching or playing too long, nudges you, then shrinks, walks to the top edge of that window and tries to get your attention; optionally closes the distracting browser tab (see Privacy) |
 
 Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
 
@@ -143,7 +144,8 @@ npx tauri icon build/icon.png                             # regenerate src-tauri
 - **Tray / menu-bar icon**: switch character, start/pause/skip/stop Pomodoro, peek mode, pause reactions, mute, hide/show, Settings, Quit. The tray icon follows the selected character.
 - **Right-click the critter** for the same menu. **Drag** it anywhere; its position is remembered per monitor.
 - **Shortcuts** (global): `Ctrl/Cmd+Alt+P` toggle peek, `Ctrl/Cmd+Alt+H` hide/show, `Ctrl/Cmd+Alt+S` open Settings.
-- **Settings window**: character and colours, reactions, reminders, Pomodoro, messages, pinned note, agents, general (name, size, opacity, sound, autostart, do-not-disturb, peek, sync).
+- **Settings window**: character and colours, reactions, reminders, Pomodoro, messages, pinned note, agents, Focus Guard, general (name, size, opacity, sound, autostart, do-not-disturb, peek, sync).
+- **Focus Guard** (Settings > Focus Guard, off by default): per-category budgets (short video & social 10 min, video 30, games 20; optional daily total). Over budget you get a friendly bubble; if you are still there 2 minutes later the critter shrinks a step, walks to the top edge of that window and hops, waves and wiggles until you click or pet it for two buttons (Back to work / 5 more minutes). Optionally, "close it for me" counts down 10 seconds (click the critter to cancel) and sends Ctrl+W / Cmd+W to that same browser window; it is off by default, browsers only, never for games. It never acts while you are typing, pauses during do-not-disturb hours and Pomodoro breaks, only nudges during fullscreen peek, and the tray has "Pause Focus Guard for 1 hour". The rule list (sites and apps) is editable. Windows and Linux (X11) read tab titles; macOS reads them only if you have already granted Accessibility (app-level rules work without).
 - **Config file**: `settings.json` in the app config folder: `%APPDATA%\dev.codecritter.app\settings.json` on Windows, `~/Library/Application Support/dev.codecritter.app/settings.json` on macOS, `~/.config/dev.codecritter.app/settings.json` on Linux. The agent token and port live in `~/.codecritter/`.
 
 ## Privacy
@@ -155,6 +157,7 @@ Privacy is a feature, not a footnote.
 - **Keystrokes are never recorded.** The global input hook is aggregated in the Rust shell into counts and rates (keys per second, scroll delta, mouse speed). Key identities never leave the input hook and are never stored or logged.
 - **Loopback only.** The agent endpoint binds to `127.0.0.1`, requires a random per-install token, rejects browser requests, and is rate limited. Events can only animate the critter.
 - Agent messages (for speech bubbles) are shown and discarded; they are not stored.
+- **Focus Guard is the one feature that reads window titles, and it is opt-in.** Off by default. When you turn it on, every 2 seconds the Rust shell reads the app name and window title of the window in front (Windows: foreground window + process image name; macOS: frontmost app, plus the title only if Accessibility is already granted, never Screen Recording; Linux: X11 active window), in memory, only to match your rules. Titles and app names are never stored, logged (even with `CRITTER_DEBUG` only the category is printed), synced, shown to the webview or sent anywhere. The only thing kept is how many minutes you spent in each category today, in a local file (`focus-today.json`), shown in the Today panel. Closing a tab is a separate opt-in toggle.
 
 See [SECURITY.md](SECURITY.md) for the threat model.
 

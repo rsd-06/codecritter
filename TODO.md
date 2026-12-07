@@ -25,6 +25,13 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [x] Character picker in Settings and the tray shows all five characters, with previews.
 - [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
 
+### Focus Guard
+
+- [x] Opt-in Focus Guard: foreground app/title classifier (Windows, macOS, Linux X11), per-category budgets, nudge, shrink + walk to the window's top edge with antics and Back to work / 5 more minutes buttons, optional close-the-tab (browser only), tray pause, Today panel, rule editor
+- [ ] Test Focus Guard on real macOS (Accessibility title path, Cmd+W) and Linux X11/XWayland machines (compiled in CI only so far)
+- [ ] Focus Guard: per-site Shorts detection needs the URL (tab titles do not say Shorts); consider a browser extension later
+- [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
+
 ## Later
 
 - [ ] Left-click the peeking critter to bring it back (#1)
