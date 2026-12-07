@@ -153,5 +153,5 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Guards: DND hours, Pomodoro breaks, typing, peek (nudge only), tray 'Pause Focus Guard for 1 hour'
 - [x] Settings > Focus Guard tab: privacy note, budgets, daily total, close toggle with warning, Today panel, rule editor
 - [x] README / PLAN / TODO / MEMORY updated (privacy wording: the one feature that reads titles, opt-in, local only)
-- [x] Live check on Windows with a local <title>YouTube</title> page (see MEMORY.md)
+- [x] Live check on Windows with a local <title>YouTube</title> page: nudge, shrink + walk to the top edge + antics, Back to work, 5 more minutes, close countdown cancel, Ctrl+W closing only the test tab (see MEMORY.md)
 - [ ] Real-machine tests on macOS and Linux (compiled by CI only)
