@@ -41,6 +41,24 @@ export interface CursorSample {
   winH: number;
 } // screen coords + overlay bounds
 
+/**
+ * Window motion while the shell moves the overlay (drag follow, release settle). Velocities are in
+ * logical stage px/s. `moving` false = the window has stopped; `land` (0..1 impact) = it just came
+ * to rest after a drag.
+ */
+export interface MotionSample {
+  vx: number;
+  vy: number;
+  moving: boolean;
+  land?: number;
+}
+
+/**
+ * Stretch-reminder takeover, driven by the shell: `travel` (window moving to the screen centre and
+ * growing), `arrived`, `return` (shrinking back after `takeoverEnd()`), `home` (back in its spot).
+ */
+export type TakeoverPhase = 'travel' | 'arrived' | 'return' | 'home';
+
 export type ReminderKind =
   'stretch' | 'water' | 'message' | 'pomodoro-focus' | 'pomodoro-break' | 'pomodoro-done' | 'updated';
 export interface ReminderEvent {
@@ -103,6 +121,8 @@ export interface Settings {
   peek: { auto: boolean; edge: 'left' | 'right' | 'bottom' };
   agents: { enabled: boolean; port: number; token: string };
   autostart: boolean;
+  /** No window travel (stretch takeover plays in place, window moves are instant). */
+  reducedMotion: boolean;
   updates: { auto: boolean };
   syncFolder: string | null;
 }
@@ -123,6 +143,10 @@ export interface OverlayBridge {
   onPomodoro(cb: (s: PomodoroState) => void): () => void;
   onSettings(cb: (s: Settings) => void): () => void;
   onPeek(cb: (peeking: boolean) => void): () => void;
+  onMotion(cb: (m: MotionSample) => void): () => void;
+  onTakeover(cb: (phase: TakeoverPhase) => void): () => void;
+  /** The stretch routine is over (acknowledged or timed out): shrink and go home. */
+  takeoverEnd(): void;
   getSettings(): Promise<Settings>;
   setInteractive(on: boolean): void;
   dragStart(): void;

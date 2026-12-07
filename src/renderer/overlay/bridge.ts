@@ -4,10 +4,12 @@ import type {
   AgentEvent,
   CursorSample,
   InputSample,
+  MotionSample,
   OverlayBridge,
   PomodoroState,
   ReminderEvent,
   Settings,
+  TakeoverPhase,
 } from '@shared/types';
 import { TauriBridge, isTauriRuntime } from '../tauri-bridge';
 
@@ -20,6 +22,7 @@ export interface MockLog {
   dragEnd: number;
   openSettings: number;
   contextMenu: number;
+  takeoverEnd: number;
 }
 
 /** EventTarget-based fake of the Tauri bridge with emit helpers for the playground / tests. */
@@ -33,6 +36,7 @@ export class MockBridge implements OverlayBridge {
     dragEnd: 0,
     openSettings: 0,
     contextMenu: 0,
+    takeoverEnd: 0,
   };
   /** hooks so the playground can move its fake overlay window */
   onDragMove: ((dx: number, dy: number) => void) | null = null;
@@ -54,6 +58,8 @@ export class MockBridge implements OverlayBridge {
   onPomodoro = (cb: Handler<PomodoroState>) => this.on('pomodoro', cb);
   onSettings = (cb: Handler<Settings>) => this.on('settings', cb);
   onPeek = (cb: Handler<boolean>) => this.on('peek', cb);
+  onMotion = (cb: Handler<MotionSample>) => this.on('motion', cb);
+  onTakeover = (cb: Handler<TakeoverPhase>) => this.on('takeover', cb);
 
   getSettings = (): Promise<Settings> => Promise.resolve(structuredClone(this.settings));
   setInteractive = (on: boolean): void => {
@@ -78,6 +84,11 @@ export class MockBridge implements OverlayBridge {
   };
   showContextMenu = (): void => {
     this.log.contextMenu++;
+  };
+  takeoverEnd = (): void => {
+    this.log.takeoverEnd++;
+    this.emitTakeover('return');
+    setTimeout(() => this.emitTakeover('home'), 400);
   };
 
   // ---- emit helpers
@@ -113,6 +124,12 @@ export class MockBridge implements OverlayBridge {
   }
   emitPeek(on: boolean): void {
     this.emit('peek', on);
+  }
+  emitMotion(m: MotionSample): void {
+    this.emit('motion', m);
+  }
+  emitTakeover(phase: TakeoverPhase): void {
+    this.emit('takeover', phase);
   }
   /** Merge a patch into the mock settings and broadcast. */
   emitSettings(patch: Partial<Settings> = {}): Settings {

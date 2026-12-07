@@ -11,12 +11,14 @@ import type {
   CursorSample,
   InputAccess,
   InputSample,
+  MotionSample,
   OverlayBridge,
   PomodoroState,
   ReminderEvent,
   ReminderKind,
   Settings,
   SettingsBridge,
+  TakeoverPhase,
   UpdateInfo,
   UpdateStatus,
 } from '@shared/types';
@@ -52,6 +54,9 @@ export class TauriBridge implements OverlayBridge, SettingsBridge {
   onPomodoro = (cb: (s: PomodoroState) => void) => on(IPC.pomodoro, cb);
   onSettings = (cb: (s: Settings) => void) => on(IPC.settings, cb);
   onPeek = (cb: (peeking: boolean) => void) => on(IPC.peek, cb);
+  onMotion = (cb: (m: MotionSample) => void) => on(IPC.motion, cb);
+  onTakeover = (cb: (phase: TakeoverPhase) => void) => on(IPC.takeover, cb);
+  takeoverEnd = (): void => fire('takeover_end');
   getSettings = (): Promise<Settings> => invoke<Settings>('get_settings');
   setInteractive = (on_: boolean): void => fire('set_interactive', { on: on_ });
   dragStart = (): void => fire('drag_start');

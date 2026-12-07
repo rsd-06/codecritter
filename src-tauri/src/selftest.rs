@@ -83,9 +83,9 @@ pub fn maybe_start(app: AppHandle) {
             if let Ok(c) = app.cursor_position() {
                 winmgr::drag_start(&app);
                 set_cursor((c.x - 120.0) as i32, (c.y - 60.0) as i32);
-                thread::sleep(Duration::from_millis(80));
-                winmgr::drag_move(&app);
+                thread::sleep(Duration::from_millis(300)); // the animator follows the cursor
                 winmgr::drag_end(&app);
+                thread::sleep(Duration::from_millis(900)); // settle + persist
                 let p1 = w.outer_position().unwrap();
                 check("drag moves overlay", p1.x != p0.x || p1.y != p0.y);
                 let saved = store::get_ptr(&app, "/position");

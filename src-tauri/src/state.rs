@@ -1,18 +1,10 @@
 //! Shared runtime state, registered with `app.manage(AppState::default())`.
 //! Access from anywhere with `app.state::<AppState>()`.
 
-use parking_lot::{Mutex, RwLock};
+use parking_lot::{Condvar, Mutex, RwLock};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
-
-#[derive(Clone, Copy, Debug, Default)]
-pub struct DragState {
-    /// Global cursor position (physical px) when the drag began.
-    pub cursor: (f64, f64),
-    /// Overlay outer position (physical px) when the drag began.
-    pub origin: (i32, i32),
-}
 
 #[derive(Default)]
 pub struct AppState {
@@ -26,9 +18,16 @@ pub struct AppState {
     pub hidden: AtomicBool,
     /// While peeking the overlay position must not be clamped or persisted.
     pub peek_locked: AtomicBool,
-    pub drag: Mutex<Option<DragState>>,
+    /// Overlay window motion (drag follow, settle, eased travels); see motion.rs / winmgr.
+    pub motion: Mutex<crate::motion::Motion>,
+    pub motion_cv: Condvar,
+    /// The animator thread has been spawned.
+    pub animator: AtomicBool,
+    /// Stretch takeover in progress (home pose to return to).
+    pub takeover: Mutex<Option<crate::winmgr::Takeover>>,
+    /// Last click-through state applied to the overlay (true = interactive).
+    pub interactive: AtomicBool,
     /// Pre-peek overlay position (physical px) restored when peek ends.
-    #[allow(dead_code)] // used by winmgr::set_peek_position (T2a)
     pub peek_restore: Mutex<Option<(i32, i32)>>,
 }
 

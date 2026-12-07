@@ -38,6 +38,12 @@ pub fn drag_end(app: AppHandle) {
     winmgr::drag_end(&app);
 }
 
+/// The overlay finished the stretch routine (acknowledged or timed out): shrink and go home.
+#[tauri::command]
+pub fn takeover_end(app: AppHandle) {
+    winmgr::takeover_end(&app);
+}
+
 #[tauri::command]
 pub async fn open_settings(app: AppHandle) {
     winmgr::open_settings(&app);

@@ -203,6 +203,13 @@ export const GeneralTab = memo(function GeneralTab() {
         </div>
       </div>
 
+      <Toggle
+        label="Reduce motion"
+        hint="No travelling across the screen: the stretch reminder plays in place and window moves are instant."
+        checked={settings.reducedMotion}
+        onChange={(on) => save({ reducedMotion: on })}
+      />
+
       <div className="group">
         <Toggle
           label="Peek automatically"

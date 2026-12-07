@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FixedStepper } from '../engine/spring';
 import { defaultPoseState } from '../engine/types';
 import { AgentTracker } from './agents';
-import { Brain, type Sinks } from './brain';
+import { Brain, TAKEOVER_HOLD_S, type Sinks } from './brain';
 import { ClickFrenzyDetector, FRENZY_HOLD_S, PettingDetector, ReversalCounter } from './detectors';
 import { STRINGS, format, pick, stripName, truncate, type StringKey } from './strings';
 
@@ -594,15 +594,81 @@ describe('Brain: drag, shake and dizzy', () => {
     expect(r.brain.stateId).toBe('idle');
   });
 
-  it('squash/stretch values are quantised to whole pixel multiples', () => {
+  it('squash/stretch values are quantised to whole box pixels', () => {
     const r = rig();
     r.brain.dragStart();
     for (let n = 0; n < 8; n++) {
       r.brain.dragMove(10, -14);
+      r.brain.handleMotion({ vx: 300, vy: -900, moving: true });
       r.advance(0.08);
-      expect(Math.round(r.pose.squashY * 32) / 32).toBeCloseTo(r.pose.squashY, 8);
+      expect(Math.round(r.pose.squashY * 64) / 64).toBeCloseTo(r.pose.squashY, 8);
       expect(Math.round(r.pose.scale * 32) / 32).toBeCloseTo(r.pose.scale, 8);
     }
+  });
+});
+
+// Regression (user video): vertical drags turned the sprite into a thin pole / a flat pancake.
+describe('Brain: mochi drag deformation', () => {
+  it('violent drag motion stays volume preserving and within 0.8..1.25', () => {
+    const r = rig();
+    r.brain.dragStart();
+    for (let n = 0; n < 120; n++) {
+      r.brain.dragMove(0, n % 10 < 5 ? 60 : -60);
+      r.brain.handleMotion({ vx: 0, vy: (n % 10 < 5 ? 1 : -1) * 8000, moving: true });
+      r.advance(1 / 60);
+      const p = r.pose;
+      expect(p.squashY).toBeLessThanOrEqual(1.25 + 1e-9);
+      expect(p.squashY).toBeGreaterThanOrEqual(0.8 - 1e-9);
+      expect(p.squashX * p.squashY).toBeGreaterThan(0.95);
+      expect(p.squashX * p.squashY).toBeLessThan(1.05);
+    }
+  });
+
+  it('runs at display rate while dragging and drops back to the low-power cadence after landing', () => {
+    const r = rig();
+    expect(r.brain.fps()).toBe(12);
+    r.brain.dragStart();
+    r.brain.handleMotion({ vx: 900, vy: 0, moving: true });
+    expect(r.brain.fps()).toBe(60);
+    expect(r.brain.nextDelay()).toBeCloseTo(1 / 60, 6);
+    r.brain.dragEnd();
+    r.brain.handleMotion({ vx: 0, vy: 0, moving: false, land: 0.8 });
+    r.advance(3);
+    expect(r.brain.fps()).toBe(12);
+    expect(r.pose.lean ?? 0).toBe(0);
+  });
+});
+
+describe('Brain: stretch takeover', () => {
+  it('travel -> stretch routine -> a click thanks the user and asks the shell to go home', () => {
+    const r = rig();
+    let ends = 0;
+    r.brain.onTakeoverEnd = () => ends++;
+    r.brain.handleTakeover('travel');
+    r.brain.handleReminder({ kind: 'stretch', text: '', durationMs: 7000 });
+    r.advance(0.5);
+    expect(r.brain.stateId).toBe('takeover');
+    r.brain.handleTakeover('arrived');
+    r.advance(1);
+    expect(r.pose.pose).toBe('stretch');
+    expect(r.pose.paws).toBe('up');
+    r.brain.acknowledge();
+    expect(ends).toBe(1);
+    r.brain.acknowledge();
+    expect(ends).toBe(1);
+    r.brain.handleTakeover('home');
+    r.advance(2);
+    expect(r.brain.stateId).not.toBe('takeover');
+  });
+
+  it('goes home on its own after the hold time', () => {
+    const r = rig();
+    let ends = 0;
+    r.brain.onTakeoverEnd = () => ends++;
+    r.brain.handleTakeover('travel');
+    r.brain.handleTakeover('arrived');
+    r.advance(TAKEOVER_HOLD_S + 1);
+    expect(ends).toBe(1);
   });
 });
 
