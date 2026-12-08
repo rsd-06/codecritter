@@ -10,9 +10,7 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 [**Download for Windows**](https://github.com/rsd-06/codecritter/releases/latest) · [Website](https://codecritter.vercel.app) · [AI agents](docs/agents.md) · [Make a character](docs/characters.md) · [Contributing](CONTRIBUTING.md)
 
-<a href="docs/media/launch.mp4"><img src="docs/media/launch-poster.jpg" alt="Watch the 20-second CodeCritter launch video" width="640"></a>
-
-<sub>▶ Watch the 20-second launch video</sub>
+<img src="docs/media/hero.gif" alt="The pixel Cat and Dog idling and hopping side by side" width="420">
 
 </div>
 
@@ -24,13 +22,9 @@ The default character is the original deadpan **Cat**, and there is an original 
 
 <p align="center">
   <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
+  <img src="docs/media/cat-knead.gif" alt="Cat kneading while you type" width="160">
   <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
-</p>
-<p align="center">
-  <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
-  <img src="docs/media/stitch-knead.gif" alt="Stitch typing" width="160">
-  <img src="docs/media/yoda-idle.gif" alt="Yoda idling" width="160">
-  <img src="docs/media/yoda-sleep.gif" alt="Yoda sleeping" width="160">
+  <img src="docs/media/dog-sleep.gif" alt="Dog sleeping" width="160">
 </p>
 
 ## Features
@@ -72,15 +66,7 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 
 ![Dog expressions](docs/media/gallery-dog.png)
 
-**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)). Stitch and Yoda are not the default; switch to them in Settings → Character.
-
-**Stitch**
-
-![Stitch expressions](docs/media/gallery-stitch.png)
-
-**Yoda**
-
-![Yoda expressions](docs/media/gallery-yoda.png)
+**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)), with the same 18 expressions. They are not the default and are not used in the logo or the README media; switch to them in Settings → Character.
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 

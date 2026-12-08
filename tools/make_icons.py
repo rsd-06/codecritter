@@ -33,7 +33,8 @@ MEDIA = ROOT / "docs" / "media"
 for d in (BUILD, TRAY, MEDIA):
     d.mkdir(parents=True, exist_ok=True)
 
-CHARS = ("stitch", "yoda", "cat", "dog")
+# README media shows only the original characters (Stitch / Yoda are fan art: text-only in the README)
+CHARS = ("cat", "dog")
 PAGE_BG = (38, 42, 56, 255)
 
 
@@ -176,11 +177,47 @@ def gifs() -> None:
                     duration=[ms for _, ms in sl], loop=0, disposal=1)
 
 
+def expand(frames: list[tuple[Image.Image, int]], step: int = 20) -> list[Image.Image]:
+    """Time-expand variable-duration frames to a fixed step (so two timelines can be combined)."""
+    out: list[Image.Image] = []
+    for im, ms in frames:
+        out += [im] * max(1, round(ms / step))
+    return out
+
+
+def hero() -> None:
+    """docs/media/hero.gif: the Cat and the Dog side by side, idling twice then hopping (offset so they alternate)."""
+    step = 20
+    a = expand(anim_frames("cat", "idle") * 2 + anim_frames("cat", "hop"), step)
+    b = expand(anim_frames("dog", "hop") + anim_frames("dog", "idle") * 2, step)
+    n = max(len(a), len(b))
+    a += [a[-1]] * (n - len(a))
+    b += [b[-1]] * (n - len(b))
+    m = manifest()
+    w, h = m["frame"]["w"], m["frame"]["h"]
+    frames = []
+    for x, y in zip(a, b):
+        im = Image.new("RGBA", (w * 2 + 8, h), (0, 0, 0, 0))
+        im.alpha_composite(x, (0, 0))
+        im.alpha_composite(y, (w + 8, 0))
+        frames.append(im)
+    # merge consecutive identical frames into longer durations (smaller GIF)
+    seq: list[tuple[Image.Image, int]] = []
+    for f in frames:
+        if seq and seq[-1][0].tobytes() == f.tobytes():
+            seq[-1] = (seq[-1][0], seq[-1][1] + step)
+        else:
+            seq.append((f, step))
+    rgb = [on_bg(f, 4).convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=64) for f, _ in seq]
+    rgb[0].save(MEDIA / "hero.gif", save_all=True, append_images=rgb[1:], duration=[d for _, d in seq], loop=0, disposal=1)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["media"]:
         for c in CHARS:
             gallery(c)
         gifs()
+        hero()
         print("galleries + GIFs written to docs/media/")
     else:
         build_icons()

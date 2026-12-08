@@ -139,6 +139,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] One brand tray set (cat-16/32 + @2x, catTemplate[@2x]); tray.rs no longer switches per character
 - [x] Site header logo (index/download/404), favicons, apple-touch, PWA icons, og.png + og-download.png (Cat + Dog); README top image docs/media/logo-cat.png
 - [x] Retired Stitch/Yoda logo, icons, tray, favicons, OG and README hero moved (git mv) to archive/legacy-media/ (nothing references it)
+- [x] README media only Cat + Dog: new hero.gif (engine-rendered), cat/dog GIF row; Stitch/Yoda text-only; their README GIFs/galleries + launch video/poster archived
+- [ ] Site still shows gallery-stitch/yoda.png and the Stitch launch video (site/public/media); replace when the site section is reworked
 
 ## v0.3 macOS
 - [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)
