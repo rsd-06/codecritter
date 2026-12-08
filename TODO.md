@@ -23,7 +23,9 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
   - Coat presets (e.g. tabby, black, orange, calico).
 - [x] ~~New character: Mavis~~ Mavis removed from the release; kept on a branch (`worktree-agent-a916e74569547abf8`).
 - [x] Character picker in Settings and the tray shows all four characters, with previews.
-- [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
+- [x] Default character is now the original Cat (new installs only; saved choices are kept); order everywhere is Cat, Dog, Stitch, Yoda.
+- [x] Website: hero switcher and an "Available characters" section (Cat and Dog cards with clips and coats; Stitch and Yoda text-only, linked to the disclaimer).
+- [ ] Website: refresh the Open Graph image and download page imagery to lead with the Cat and Dog (the current ones show Stitch and Yoda).
 
 ### Motion
 

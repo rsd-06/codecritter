@@ -130,6 +130,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
 - [x] Settings picker grid (4 live previews, per-card preset dots, per-character palette labels); tray Character submenu
 - [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
+- [x] Default character = Cat (defaults.ts/defaults.json, Rust store fallback + tray icon fallback, tests); order Cat, Dog, Stitch, Yoda in picker, tray, playground
+- [x] Site: hero opens with the Cat, switcher order Cat/Dog/Stitch/Yoda, new "Available characters" section (Stitch/Yoda text-only), copy/FAQ/JSON-LD updated; README and docs/characters.md updated
 
 ## v0.3 macOS
 - [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)

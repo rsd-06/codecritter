@@ -4,6 +4,7 @@ import { DEFAULT_PALETTES, DEFAULT_SETTINGS, normalizeSettings } from './default
 describe('DEFAULT_SETTINGS', () => {
   it('has the expected shape', () => {
     expect(DEFAULT_SETTINGS.version).toBe(1);
+    expect(DEFAULT_SETTINGS.character).toBe('cat');
     expect([1, 2, 3, 4]).toContain(DEFAULT_SETTINGS.scale);
     expect(DEFAULT_SETTINGS.agents.port).toBe(47626);
     expect(DEFAULT_SETTINGS.agents.token).toBe('');
@@ -26,10 +27,10 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings(DEFAULT_SETTINGS)).toBe(DEFAULT_SETTINGS);
   });
 
-  it('falls back to the default character for a removed id (old settings with "mavis")', () => {
+  it('falls back to the cat for a removed id (old settings with "mavis")', () => {
     const old = { ...DEFAULT_SETTINGS, character: 'mavis', palettes: { ...DEFAULT_PALETTES, mavis: DEFAULT_PALETTES.stitch } };
     const s = normalizeSettings(old as unknown as typeof DEFAULT_SETTINGS);
-    expect(s.character).toBe(DEFAULT_SETTINGS.character);
+    expect(s.character).toBe('cat');
     expect(Object.keys(s.palettes).sort()).toEqual(Object.keys(DEFAULT_PALETTES).sort());
   });
 });

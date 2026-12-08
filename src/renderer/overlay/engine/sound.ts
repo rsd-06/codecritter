@@ -58,7 +58,7 @@ export class SoundEngine {
   private cfg: SoundConfig = {
     enabled: true,
     volume: 0.5,
-    character: 'stitch',
+    character: DEFAULT_SETTINGS.character,
     categories: { ...DEFAULT_SETTINGS.sound.categories },
     dnd: { ...DEFAULT_SETTINGS.dnd },
     peeking: false,

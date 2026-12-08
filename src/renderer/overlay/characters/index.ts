@@ -13,7 +13,7 @@ const FACTORIES: Record<CharacterId, (p: Palette) => Character> = {
 };
 
 /** Every character id, in picker / tray order. */
-export const CHARACTER_IDS: readonly CharacterId[] = ['stitch', 'yoda', 'cat', 'dog'];
+export const CHARACTER_IDS: readonly CharacterId[] = ['cat', 'dog', 'stitch', 'yoda'];
 
 /** Display names (picker, gallery, docs). */
 export const CHARACTER_NAMES: Record<CharacterId, string> = {
@@ -24,7 +24,7 @@ export const CHARACTER_NAMES: Record<CharacterId, string> = {
 };
 
 export function createCharacter(id: CharacterId, palette: Palette): Character {
-  return (FACTORIES[id] ?? createStitch)(palette);
+  return (FACTORIES[id] ?? createCat)(palette);
 }
 
 export { createCatRig } from './cat';

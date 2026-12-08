@@ -30,24 +30,24 @@ fn icon_bytes(character: &str) -> &'static [u8] {
     }
     match character {
         "yoda" => icons!("yoda"),
-        "cat" => icons!("cat"),
+        "stitch" => icons!("stitch"),
         "dog" => icons!("dog"),
-        _ => icons!("stitch"),
+        _ => icons!("cat"),
     }
 }
 
 /// Character ids and their menu labels (tray order = settings picker order).
-pub const CHARACTERS: [(&str, &str); 4] = [("stitch", "Stitch"), ("yoda", "Yoda"), ("cat", "Cat"), ("dog", "Dog")];
+pub const CHARACTERS: [(&str, &str); 4] = [("cat", "Cat"), ("dog", "Dog"), ("stitch", "Stitch"), ("yoda", "Yoda")];
 
 fn icon_for(app: &AppHandle) -> Option<Image<'static>> {
     let c = store::get_ptr(app, "/character");
-    Image::from_bytes(icon_bytes(c.as_str().unwrap_or("stitch"))).ok()
+    Image::from_bytes(icon_bytes(c.as_str().unwrap_or("cat"))).ok()
 }
 
 /// Same entries as the Electron tray. Item ids are handled in `on_menu_event`.
 pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let character = store::get_ptr(app, "/character");
-    let character = character.as_str().unwrap_or("stitch");
+    let character = character.as_str().unwrap_or("cat");
     let muted = !store::get_ptr(app, "/sound/enabled").as_bool().unwrap_or(true);
 
     let mut chars = Vec::with_capacity(CHARACTERS.len());
