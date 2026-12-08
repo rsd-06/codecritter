@@ -35,7 +35,13 @@ case "${ID:-}" in
     if [ "$MODE" = deb ]; then
       DEB=$(find "$ART" -name '*.deb' | head -1)
       # shellcheck disable=SC2086
-      apt-get install -y -qq $TOOLS "$DEB" >"$OUT/install-$TAG.log" 2>&1 || { tail -40 "$OUT/install-$TAG.log"; exit 1; }
+      # Ubuntu mirrors can briefly 404 on freshly superseded security updates; refresh the index and retry.
+      OK=""
+      for _ in 1 2 3; do
+        if apt-get install -y -qq $TOOLS "$DEB" >"$OUT/install-$TAG.log" 2>&1; then OK=1; break; fi
+        sleep 15; apt-get update -qq || true
+      done
+      [ -n "$OK" ] || { tail -40 "$OUT/install-$TAG.log"; exit 1; }
       PKG=$(dpkg-deb -f "$DEB" Package)
       BIN=$(dpkg -L "$PKG" | grep '^/usr/bin/' | head -1)
       dpkg-deb -I "$DEB" | sed -n '/Depends/p'
