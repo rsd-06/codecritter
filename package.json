@@ -46,7 +46,8 @@
     "site:dev": "vite --config site/vite.config.ts",
     "site:build": "vite build --config site/vite.config.ts",
     "site:preview": "vite preview --config site/vite.config.ts",
-    "site:clips": "node tools/clips/record.mjs"
+    "site:clips": "node tools/clips/record.mjs",
+    "site:launch": "node tools/clips/launch.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.1",
