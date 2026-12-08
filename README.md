@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/media/hero.gif" alt="Stitch and Yoda idling and hopping" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-cat-dark.png">
+  <img src="docs/media/logo-cat.png" alt="CodeCritter logo: a deadpan pixel black cat next to the CodeCritter wordmark" width="430">
+</picture>
 
 # CodeCritter
 
@@ -14,6 +17,8 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 <sub>▶ Watch the 22-second launch video</sub>
 
+<img src="docs/media/hero.gif" alt="The pixel Cat and Dog idling and hopping side by side" width="420">
+
 </div>
 
 ---
@@ -24,13 +29,9 @@ The default character is the original deadpan **Cat**, and there is an original 
 
 <p align="center">
   <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
+  <img src="docs/media/cat-knead.gif" alt="Cat kneading while you type" width="160">
   <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
-</p>
-<p align="center">
-  <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
-  <img src="docs/media/stitch-knead.gif" alt="Stitch typing" width="160">
-  <img src="docs/media/yoda-idle.gif" alt="Yoda idling" width="160">
-  <img src="docs/media/yoda-sleep.gif" alt="Yoda sleeping" width="160">
+  <img src="docs/media/dog-sleep.gif" alt="Dog sleeping" width="160">
 </p>
 
 ## Features
@@ -72,15 +73,7 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 
 ![Dog expressions](docs/media/gallery-dog.png)
 
-**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)). Stitch and Yoda are not the default; switch to them in Settings → Character.
-
-**Stitch**
-
-![Stitch expressions](docs/media/gallery-stitch.png)
-
-**Yoda**
-
-![Yoda expressions](docs/media/gallery-yoda.png)
+**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)), with the same 18 expressions. They are not the default and are not used in the logo or the README media; switch to them in Settings → Character.
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 
@@ -127,19 +120,22 @@ npm run dist           # tauri build: installers in <target>/release/bundle/ (ns
 npm run test:rust      # Rust unit tests
 ```
 
-Regenerate icons, tray images and README media from the character definitions (needs a Python venv with Pillow):
+Regenerate the brand assets and README media (needs a Python venv with Pillow). The logo, app icon and tray icon are the Cat's head, drawn as hand-tuned 16 and 32 px grids in `tools/logo.py`:
 
 ```sh
 python -m venv .venv
 .venv\Scripts\pip install -r tools\requirements.txt      # Windows (use .venv/bin/pip on macOS/Linux)
 npm run sprites:export                                    # render frames with the real engine
-.venv\Scripts\python.exe tools\make_icons.py              # icons, tray PNGs, docs/media
-npx tauri icon build/icon.png                             # regenerate src-tauri/icons
+.venv\Scripts\python.exe tools\logo.py                    # site logo, favicons, OG images, docs/media/logo-cat.png
+.venv\Scripts\python.exe tools\make_icons.py              # build/icon.*, resources/tray/*
+npx tauri icon build/icon.png                             # regenerate src-tauri/icons (delete its android/ and ios/)
+.venv\Scripts\python.exe tools\make_icons.py              # again: restores the pixel-exact .ico/.icns/32/64 there
+.venv\Scripts\python.exe tools\make_icons.py media        # README expression galleries and GIFs
 ```
 
 ## Usage
 
-- **Tray / menu-bar icon**: switch character, start/pause/skip/stop Pomodoro, peek mode, pause reactions, mute, hide/show, Settings, Quit. The tray icon follows the selected character.
+- **Tray / menu-bar icon**: switch character, start/pause/skip/stop Pomodoro, peek mode, pause reactions, mute, hide/show, Settings, Quit. The tray icon is the CodeCritter cat, whichever character is on screen.
 - **Right-click the critter** for the same menu. **Drag** it anywhere; its position is remembered per monitor.
 - **Shortcuts** (global): `Ctrl/Cmd+Alt+P` toggle peek, `Ctrl/Cmd+Alt+H` hide/show, `Ctrl/Cmd+Alt+S` open Settings.
 - **Settings window**: character and colours, reactions, reminders, Pomodoro, messages, pinned note, agents, Focus Guard, general (name, size, opacity, sound, autostart, do-not-disturb, peek, sync).

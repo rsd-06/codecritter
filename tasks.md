@@ -134,6 +134,15 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Default character = Cat (defaults.ts/defaults.json, Rust store fallback + tray icon fallback, tests); order Cat, Dog, Stitch, Yoda in picker, tray, playground
 - [x] Site: hero opens with the Cat, switcher order Cat/Dog/Stitch/Yoda, new "Available characters" section (Stitch/Yoda text-only), copy/FAQ/JSON-LD updated; README and docs/characters.md updated
 
+## v0.3 branding [brand agent] - owns tools/logo.py, tools/make_icons.py (icons), build/icon.*, src-tauri/icons, resources/tray, site logo/favicons/OG, archive/legacy-media
+- [x] Cat-head mark from cat.ts (hand-tuned 32 + 16 px grids, cream rim for dark backgrounds) + pixel wordmark lockup; explored bare head / rose badge / head + paw, kept the bare head
+- [x] App icon: rose rounded tile + head (build/icon.png 1024, icon-512, .ico 16-256, .icns), src-tauri/icons via `npx tauri icon` with pixel-exact ico/icns/32/64
+- [x] One brand tray set (cat-16/32 + @2x, catTemplate[@2x]); tray.rs no longer switches per character
+- [x] Site header logo (index/download/404), favicons, apple-touch, PWA icons, og.png + og-download.png (Cat + Dog); README top image docs/media/logo-cat.png
+- [x] Retired Stitch/Yoda logo, icons, tray, favicons, OG and README hero moved (git mv) to archive/legacy-media/ (nothing references it)
+- [x] README media only Cat + Dog: new hero.gif (engine-rendered), cat/dog GIF row; Stitch/Yoda text-only; their README GIFs/galleries + launch video/poster archived
+- [ ] Site still shows gallery-stitch/yoda.png (site/public/media) in its character section; the launch video is now Cat + Dog
+
 ## v0.3 macOS
 - [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)
 - [x] Input: own listen-only CGEventTap (counts only) replaces rdev on macOS; Input Monitoring first-run bubble + Settings banner + auto-start once granted
