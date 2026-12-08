@@ -26,7 +26,8 @@ fn prop_bytes(c: &Conn, win: Window, prop: u32, ty: u32, max_words: u32) -> Opti
 
 fn prop32(c: &Conn, win: Window, prop: u32, ty: AtomEnum, max: u32) -> Option<Vec<u32>> {
     let r = c.get_property(false, win, prop, ty, 0, max).ok()?.reply().ok()?;
-    Some(r.value32()?.collect())
+    let v: Vec<u32> = r.value32()?.collect();
+    Some(v)
 }
 
 fn active_window(c: &Conn, root: Window) -> Option<Window> {
