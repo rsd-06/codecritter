@@ -1,5 +1,6 @@
 // Real bridge (Tauri) or a MockBridge for the browser playground.
 import { DEFAULT_SETTINGS } from '@shared/defaults';
+import type { FocusAction, FocusEvent } from '@shared/focus';
 import type {
   AgentEvent,
   CursorSample,
@@ -23,6 +24,7 @@ export interface MockLog {
   openSettings: number;
   contextMenu: number;
   takeoverEnd: number;
+  focusActions: FocusAction[];
 }
 
 /** EventTarget-based fake of the Tauri bridge with emit helpers for the playground / tests. */
@@ -37,6 +39,7 @@ export class MockBridge implements OverlayBridge {
     openSettings: 0,
     contextMenu: 0,
     takeoverEnd: 0,
+    focusActions: [],
   };
   /** hooks so the playground can move its fake overlay window */
   onDragMove: ((dx: number, dy: number) => void) | null = null;
@@ -60,6 +63,13 @@ export class MockBridge implements OverlayBridge {
   onPeek = (cb: Handler<boolean>) => this.on('peek', cb);
   onMotion = (cb: Handler<MotionSample>) => this.on('motion', cb);
   onTakeover = (cb: Handler<TakeoverPhase>) => this.on('takeover', cb);
+  onFocus = (cb: Handler<FocusEvent>) => this.on('focus', cb);
+  /** playground / tests: what to do when a Focus Guard button is pressed (stands in for the shell) */
+  onFocusAction: ((a: FocusAction) => void) | null = null;
+  focusAction = (a: FocusAction): void => {
+    this.log.focusActions.push(a);
+    this.onFocusAction?.(a);
+  };
 
   getSettings = (): Promise<Settings> => Promise.resolve(structuredClone(this.settings));
   setInteractive = (on: boolean): void => {
@@ -121,6 +131,9 @@ export class MockBridge implements OverlayBridge {
       remainingMs: 0,
       ...s,
     });
+  }
+  emitFocus(e: FocusEvent): void {
+    this.emit<FocusEvent>('focus', e);
   }
   emitPeek(on: boolean): void {
     this.emit('peek', on);

@@ -160,36 +160,6 @@ export const STRINGS: Record<CharacterId, Record<StringKey, readonly string[]>> 
     bedtime: ['Sleepy time, {name}! Bed!', 'It is late! Bed? I will come!', 'Go to bed, {name}! Night night!'],
     updated: ['New me! v{version}! Woof!', 'I learned new tricks! v{version}!', 'Updated to v{version}, {name}! Yay!'],
   },
-  // playful vampire
-  mavis: {
-    stretch: [
-      'Stretch your wings, {name}!',
-      'Up, up! Big bat stretch!',
-      '{name}! Stretch time! Flap flap!',
-      'Hang upside down... or just stretch!',
-    ],
-    water: [
-      'Drink up, {name}! Water, not blood!',
-      'Hydrate! Even vampires need it!',
-      'Water time, {name}! Bottoms up!',
-      'Sip sip! Stay fresh, {name}!',
-    ],
-    message: ['Ooh, {name}! A message!', 'Psst! Reminder from the castle!', '{name}! Look, a note!'],
-    pomodoroFocus: ['Focus time, {name}! You got this!', 'Night shift starts now!', 'Locked in! Go, {name}!'],
-    pomodoroBreak: ['Break time! Let us fly!', 'Relax, {name}! Coffin nap?', 'Break! Stretch those wings!'],
-    pomodoroDone: ['All done, {name}! So proud!', 'You did it! Party at the hotel!', 'Woohoo! Great job, {name}!'],
-    done: ['{agent} is done! Yay, {name}!', '{agent} finished! Ta-da!', 'Woohoo! {agent} is done!'],
-    alert: ['{name}! {agent} needs you!', '{agent} is calling, {name}!', 'Hey! {agent} wants you!'],
-    error: ['Yikes! {agent} hit an error!', 'Oh no, {agent} broke something!', 'Uh oh, {name}! {agent} failed!'],
-    thinking: ['{agent} is thinking...', 'Shh... {agent} is brewing...', '{agent} is on it...'],
-    thinkingMany: ['{agents} are thinking...', 'Busy night! {agents} at work...', '{agents} are on it...'],
-    bedtime: [
-      'Sun is coming, {name}! Bed!',
-      'Even I sleep sometime, {name}!',
-      'Late night? Rest, {name}!',
-    ],
-    updated: ['New look! v{version}, {name}!', 'Ooh, updated to v{version}!', 'v{version}! Fresh as a full moon!'],
-  },
 };
 
 export const AGENT_LABEL: Record<AgentId, string> = {

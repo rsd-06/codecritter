@@ -290,7 +290,7 @@ function exportCharacter(id: CharacterId): void {
   for (let i = 0; i < 6; i++)
     emit(id, 'anim', `sleep_${i}`, pose({ pose: 'sleep', expression: 'sleepy', mouth: 'neutral' }), (i * 4.8) / 6 + 0.01, 500);
 
-  // character touches (tail wag / flick, loaf, head tilt, wings, slow blink): two phases each
+  // character touches (tail wag / flick, loaf, head tilt, slow blink): two phases each
   const touches: Array<[string, Partial<PoseState>]> = [
     ['happy', { expression: 'happy' }],
     ['curious', { expression: 'curious' }],

@@ -97,8 +97,6 @@ export function paletteColors(p: Palette): ColorMap {
     h: mix(p.eye, '#8f8a34', 0.62), // iris (eye colour pulled towards green-brown)
     i: mix(p.earInner, '#e98f9c', 0.55), // pink inner (ears)
     n: mix(p.outline, p.bodyShade, 0.22), // nose / deep interior
-    j: mix(p.earInner, '#8f9fd8', 0.38), // ear-inner light (Mavis: cool hair rim)
-    m: mix(p.earInner, '#d8e6ff', 0.66), // ear-inner shine (Mavis: glossy hair highlight)
   };
 }
 

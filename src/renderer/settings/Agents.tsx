@@ -1,7 +1,14 @@
 import { memo, useCallback, useEffect, useState } from 'react';
-import type { AgentEventType, AgentId } from '@shared/types';
+import type { AgentId } from '@shared/types';
+import { useT, type MessageKey } from '../i18n';
 import { AGENTS, PORT_MAX, PORT_MIN, curlSnippet, powershellSnippet } from './helpers';
 import { ConfirmDialog, NumberField, Section, Toggle, useCtx } from './ui';
+
+const TEST_EVENT_KEYS = {
+  thinking: 'agents.test.thinking',
+  done: 'agents.test.done',
+  error: 'agents.test.error',
+} as const satisfies Record<string, MessageKey>;
 
 type Status = Record<string, { installed: boolean; path: string }>;
 interface Pending {
@@ -13,6 +20,7 @@ interface Pending {
 
 export const AgentsTab = memo(function AgentsTab() {
   const { settings, save, bridge, toast } = useCtx();
+  const t = useT();
   const [status, setStatus] = useState<Status>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -20,8 +28,8 @@ export const AgentsTab = memo(function AgentsTab() {
   const port = settings.agents.port;
 
   const refresh = useCallback(() => {
-    bridge.agentStatus().then(setStatus, () => toast('Could not read agent status', false));
-  }, [bridge, toast]);
+    bridge.agentStatus().then(setStatus, () => toast(t('agents.statusFailed'), false));
+  }, [bridge, toast, t]);
   useEffect(refresh, [refresh]);
 
   const run = (p: Pending): void => {
@@ -29,52 +37,58 @@ export const AgentsTab = memo(function AgentsTab() {
     setBusy(p.id);
     const call = p.action === 'install' ? bridge.installAgent(p.id) : bridge.uninstallAgent(p.id);
     const report = (ok: boolean, text: string): void => {
-      setResult({ ok, text: `${p.name}: ${text}` });
+      setResult({ ok, text: t('agents.result', { name: p.name, text }) });
       toast(text, ok);
     };
-    call.then(
-      (r) => report(r.ok, r.message || (r.ok ? 'Done' : 'Failed')),
-      // Tauri rejects with the command's error as a plain string, not an Error.
-      (e: unknown) => report(false, typeof e === 'string' ? e : e instanceof Error ? e.message : 'Failed'),
-    ).finally(() => {
-      setBusy(null);
-      refresh();
-    });
+    call
+      .then(
+        (r) => report(r.ok, r.message || t(r.ok ? 'agents.done' : 'agents.failed')),
+        // Tauri rejects with the command's error as a plain string, not an Error.
+        (e: unknown) =>
+          report(
+            false,
+            typeof e === 'string' ? e : e instanceof Error ? e.message : t('agents.failed'),
+          ),
+      )
+      .finally(() => {
+        setBusy(null);
+        refresh();
+      });
   };
 
-  const sendTest = (t: AgentEventType): void => {
-    bridge.testEvent(t).then(
-      () => toast(`Sent test event: ${t}`),
-      () => toast('Could not send test event', false),
+  const sendTest = (type: 'thinking' | 'done' | 'error'): void => {
+    bridge.testEvent(type).then(
+      () => toast(t('agents.testSent', { type: t(TEST_EVENT_KEYS[type]) })),
+      () => toast(t('agents.testFailed'), false),
     );
   };
 
   return (
-    <Section title="AI Agents" intro="Let coding agents animate your critter (thinking, done, error). Hooks talk to a loopback-only local server.">
+    <Section title={t('agents.title')} intro={t('agents.intro')}>
       <Toggle
-        label="Enable agent events"
-        hint="Runs a local server on 127.0.0.1 that agent hooks post to."
+        label={t('agents.enable')}
+        hint={t('agents.enable.hint')}
         checked={settings.agents.enabled}
         onChange={(on) => save((s) => ({ agents: { ...s.agents, enabled: on } }))}
       />
       <NumberField
-        label="Port"
-        hint="Takes effect after restart. Default 47626."
+        label={t('agents.port')}
+        hint={t('agents.port.hint')}
         value={port}
         min={PORT_MIN}
         max={PORT_MAX}
         onCommit={(n) => save((s) => ({ agents: { ...s.agents, port: n } }))}
       />
 
-      <p className="hint">Install asks for confirmation first, then writes the hook entries.</p>
+      <p className="hint">{t('agents.installHint')}</p>
       <table className="table">
-        <caption className="sr">Supported agents</caption>
+        <caption className="sr">{t('agents.table.caption')}</caption>
         <thead>
           <tr>
-            <th scope="col">Agent</th>
-            <th scope="col">Status</th>
+            <th scope="col">{t('agents.col.agent')}</th>
+            <th scope="col">{t('agents.col.status')}</th>
             <th scope="col">
-              <span className="sr">Action</span>
+              <span className="sr">{t('agents.col.action')}</span>
             </th>
           </tr>
         </thead>
@@ -88,10 +102,10 @@ export const AgentsTab = memo(function AgentsTab() {
                 <th scope="row">{a.name}</th>
                 <td>
                   {isGeneric ? (
-                    <span className="status manual">Manual</span>
+                    <span className="status manual">{t('agents.status.manual')}</span>
                   ) : (
                     <span className={installed ? 'status ok' : 'status'}>
-                      {installed ? 'Installed' : 'Not installed'}
+                      {t(installed ? 'agents.status.installed' : 'agents.status.notInstalled')}
                     </span>
                   )}
                 </td>
@@ -101,17 +115,19 @@ export const AgentsTab = memo(function AgentsTab() {
                       type="button"
                       className={installed ? 'btn' : 'btn primary'}
                       disabled={busy === a.id}
-                      aria-label={`${installed ? 'Uninstall' : 'Install'} ${a.name}`}
+                      aria-label={t(installed ? 'agents.uninstallLabel' : 'agents.installLabel', {
+                        name: a.name,
+                      })}
                       onClick={() =>
                         setPending({
                           id: a.id,
                           name: a.name,
                           action: installed ? 'uninstall' : 'install',
-                          file: st?.path || a.file,
+                          file: st?.path || (a.fileKey ? t(a.fileKey) : a.file),
                         })
                       }
                     >
-                      {installed ? 'Uninstall' : 'Install'}
+                      {t(installed ? 'agents.uninstall' : 'agents.install')}
                     </button>
                   )}
                 </td>
@@ -122,24 +138,28 @@ export const AgentsTab = memo(function AgentsTab() {
       </table>
 
       {result && (
-        <p className={result.ok ? 'status ok' : 'status bad'} role="status" data-testid="agent-result">
+        <p
+          className={result.ok ? 'status ok' : 'status bad'}
+          role="status"
+          data-testid="agent-result"
+        >
           {result.text}
         </p>
       )}
 
-      <h3>Send test event</h3>
+      <h3>{t('agents.testHeading')}</h3>
       <div className="actions">
-        {(['thinking', 'done', 'error'] as const).map((t) => (
-          <button key={t} type="button" className="btn" onClick={() => sendTest(t)}>
-            {t}
+        {(['thinking', 'done', 'error'] as const).map((type) => (
+          <button key={type} type="button" className="btn" onClick={() => sendTest(type)}>
+            {t(TEST_EVENT_KEYS[type])}
           </button>
         ))}
       </div>
 
       <details className="snippet">
-        <summary>Manual setup for other tools</summary>
-        <p className="hint">POST to the local server with the token from ~/.codecritter/token.</p>
-        <h4>curl (bash)</h4>
+        <summary>{t('agents.manual.summary')}</summary>
+        <p className="hint">{t('agents.manual.hint')}</p>
+        <h4>{t('agents.manual.curl')}</h4>
         <pre tabIndex={0}>{curlSnippet(port)}</pre>
         <h4>PowerShell</h4>
         <pre tabIndex={0}>{powershellSnippet(port)}</pre>
@@ -147,17 +167,34 @@ export const AgentsTab = memo(function AgentsTab() {
 
       <ConfirmDialog
         open={pending !== null}
-        title={pending ? `${pending.action === 'install' ? 'Install' : 'Uninstall'} ${pending.name} hooks?` : ''}
-        confirmLabel={pending?.action === 'install' ? 'Install hooks' : 'Remove hooks'}
+        title={
+          pending
+            ? t(
+                pending.action === 'install'
+                  ? 'agents.dialog.installTitle'
+                  : 'agents.dialog.uninstallTitle',
+                {
+                  name: pending.name,
+                },
+              )
+            : ''
+        }
+        confirmLabel={t(
+          pending?.action === 'install'
+            ? 'agents.dialog.installConfirm'
+            : 'agents.dialog.uninstallConfirm',
+        )}
         onCancel={() => setPending(null)}
         onConfirm={() => pending && run(pending)}
         body={
           pending && (
             <>
               <p>
-                {pending.action === 'install'
-                  ? 'CodeCritter will add its hook entries to this file. Your other settings are left untouched.'
-                  : 'CodeCritter will remove only its own hook entries from this file.'}
+                {t(
+                  pending.action === 'install'
+                    ? 'agents.dialog.installBody'
+                    : 'agents.dialog.uninstallBody',
+                )}
               </p>
               <p>
                 <code>{pending.file}</code>

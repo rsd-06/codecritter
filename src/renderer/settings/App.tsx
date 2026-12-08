@@ -1,25 +1,28 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Settings, SettingsBridge } from '@shared/types';
 import { drawText } from '../overlay/engine/font';
+import { I18nProvider, useLanguage, type MessageKey } from '../i18n';
 import { AboutTab } from './About';
 import { AgentsTab } from './Agents';
 import { MessagesTab, PomodoroTab, ReactionsTab, RemindersTab } from './Basics';
 import { CharacterTab } from './Character';
+import { FocusTab } from './Focus';
 import { GeneralTab } from './General';
 import { InputAccessBanner } from './InputAccessBanner';
 import type { Patch } from './helpers';
 import { SettingsCtx, type Ctx } from './ui';
 
 const TABS = [
-  ['character', 'Character', CharacterTab],
-  ['reactions', 'Reactions', ReactionsTab],
-  ['reminders', 'Reminders', RemindersTab],
-  ['pomodoro', 'Pomodoro', PomodoroTab],
-  ['messages', 'Messages', MessagesTab],
-  ['agents', 'AI Agents', AgentsTab],
-  ['general', 'General', GeneralTab],
-  ['about', 'About', AboutTab],
-] as const;
+  ['character', 'tab.character', CharacterTab],
+  ['reactions', 'tab.reactions', ReactionsTab],
+  ['reminders', 'tab.reminders', RemindersTab],
+  ['pomodoro', 'tab.pomodoro', PomodoroTab],
+  ['messages', 'tab.messages', MessagesTab],
+  ['agents', 'tab.agents', AgentsTab],
+  ['focus', 'tab.focus', FocusTab],
+  ['general', 'tab.general', GeneralTab],
+  ['about', 'tab.about', AboutTab],
+] as const satisfies readonly (readonly [string, MessageKey, unknown])[];
 type TabId = (typeof TABS)[number][0];
 
 /** Heading rendered with the engine's own pixel font (no web fonts). */
@@ -33,7 +36,9 @@ const Logo = memo(function Logo() {
     ctx.clearRect(0, 0, c.width, c.height);
     drawText(ctx, 'CODECRITTER', 1, 2, '#ffb347');
   }, []);
-  return <canvas ref={ref} className="logo" width={72} height={10} role="img" aria-label="CodeCritter" />;
+  return (
+    <canvas ref={ref} className="logo" width={72} height={10} role="img" aria-label="CodeCritter" />
+  );
 });
 
 interface Toast {
@@ -53,6 +58,10 @@ export function App(props: { bridge: SettingsBridge; mock?: boolean }) {
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toastId = useRef(0);
   const pending = useRef(0);
+  // Live language: follows settings.language (also before the first load, as "system").
+  const i18n = useLanguage(settings?.language ?? 'system');
+  const tRef = useRef(i18n.t);
+  tRef.current = i18n.t;
 
   useEffect(() => {
     bridge.get().then((s) => {
@@ -97,7 +106,7 @@ export function App(props: { bridge: SettingsBridge; mock?: boolean }) {
         },
         () => {
           pending.current--;
-          toast('Could not save settings', false);
+          toast(tRef.current('toast.saveFailed'), false);
         },
       );
     },
@@ -121,50 +130,52 @@ export function App(props: { bridge: SettingsBridge; mock?: boolean }) {
     document.getElementById(`tab-${id}`)?.focus();
   };
 
-  if (!ctx) return <div className="loading">Loading settings...</div>;
+  if (!ctx) return <div className="loading">{i18n.t('app.loading')}</div>;
   const Active = TABS.find((t) => t[0] === tab)![2];
 
   return (
-    <SettingsCtx.Provider value={ctx}>
-      <div className="shell">
-        <nav className="nav" aria-label="Settings sections">
-          <Logo />
-          <div role="tablist" aria-orientation="vertical" onKeyDown={onNavKey}>
-            {TABS.map(([id, label]) => (
-              <button
-                key={id}
-                id={`tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                aria-controls="panel"
-                tabIndex={tab === id ? 0 : -1}
-                className={tab === id ? 'tab on' : 'tab'}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
+    <I18nProvider value={i18n}>
+      <SettingsCtx.Provider value={ctx}>
+        <div className="shell">
+          <nav className="nav" aria-label={i18n.t('nav.label')}>
+            <Logo />
+            <div role="tablist" aria-orientation="vertical" onKeyDown={onNavKey}>
+              {TABS.map(([id, labelKey]) => (
+                <button
+                  key={id}
+                  id={`tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  aria-controls="panel"
+                  tabIndex={tab === id ? 0 : -1}
+                  className={tab === id ? 'tab on' : 'tab'}
+                  onClick={() => setTab(id)}
+                >
+                  {i18n.t(labelKey)}
+                </button>
+              ))}
+            </div>
+            <div className="nav-foot">
+              <span className={saved ? 'saved on' : 'saved'} role="status" aria-live="polite">
+                {saved ? i18n.t('nav.saved') : ''}
+              </span>
+              {props.mock && <span className="mock">mock bridge</span>}
+            </div>
+          </nav>
+          <main id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="main">
+            <InputAccessBanner bridge={bridge} />
+            <Active />
+          </main>
+          <div className="toasts" role="status" aria-live="polite">
+            {toasts.map((t) => (
+              <div key={t.id} className={t.ok ? 'toast' : 'toast bad'}>
+                {t.msg}
+              </div>
             ))}
           </div>
-          <div className="nav-foot">
-            <span className={saved ? 'saved on' : 'saved'} role="status" aria-live="polite">
-              {saved ? 'Saved' : ''}
-            </span>
-            {props.mock && <span className="mock">mock bridge</span>}
-          </div>
-        </nav>
-        <main id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="main">
-          <InputAccessBanner bridge={bridge} />
-          <Active />
-        </main>
-        <div className="toasts" role="status" aria-live="polite">
-          {toasts.map((t) => (
-            <div key={t.id} className={t.ok ? 'toast' : 'toast bad'}>
-              {t.msg}
-            </div>
-          ))}
         </div>
-      </div>
-    </SettingsCtx.Provider>
+      </SettingsCtx.Provider>
+    </I18nProvider>
   );
 }

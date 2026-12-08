@@ -1,23 +1,69 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { Settings, SoundCategory, UpdateStatus } from '@shared/types';
+import {
+  SYSTEM_LANGUAGE,
+  isLocaleCode,
+  languageOptions,
+  useI18n,
+  useT,
+  type MessageKey,
+  type TFunction,
+} from '../i18n';
 import { SoundEngine } from '../overlay/engine/sound';
-import { CATEGORY_LABEL, SOUND_CATEGORIES, auditionPlan } from '../overlay/engine/soundPlan';
+import { SOUND_CATEGORIES, auditionPlan } from '../overlay/engine/soundPlan';
 import { VERSION } from './About';
 import { clamp } from './helpers';
 import { Section, Slider, TextField, TimeField, Toggle, useCtx } from './ui';
 
+/** Platform-neutral: the same toggle drives the Windows registry Run key, the macOS LaunchAgent and
+ *  `~/.config/autostart/codecritter.desktop` on Linux, so naming one OS here would be wrong on the others. */
+export const AUTOSTART_LABEL = 'Start at login';
+
 /** One line describing the last update check. */
-export function updateStatusLine(s: UpdateStatus | null): string {
-  if (!s) return 'Not checked yet.';
-  if (s.downloaded && s.version) return `v${s.version} is downloaded and installs when you are away (or on quit).`;
-  if (s.available && s.version) return `v${s.version} is available.`;
-  if (s.error) return 'Could not check (offline?). Will retry automatically.';
-  if (s.lastCheckedAt) return `Up to date (checked ${new Date(s.lastCheckedAt).toLocaleTimeString()}).`;
-  return 'Not checked yet.';
+export function updateStatusLine(s: UpdateStatus | null, t: TFunction, locale: string): string {
+  if (!s) return t('updates.status.never');
+  if (s.downloaded && s.version) return t('updates.status.downloaded', { version: s.version });
+  if (s.available && s.version) {
+    return t(s.manualInstall ? 'updates.status.availableManual' : 'updates.status.available', {
+      version: s.version,
+    });
+  }
+  if (s.error) return t('updates.status.error');
+  if (s.lastCheckedAt) {
+    return t('updates.status.upToDate', {
+      time: new Date(s.lastCheckedAt).toLocaleTimeString(locale),
+    });
+  }
+  return t('updates.status.never');
 }
+
+/**
+ * Where updates come from, and the one thing that is easy to get wrong: a build made from a fork
+ * consumes the *upstream* project's releases, so a self-install replaces the running binary with that
+ * project's build rather than with a rebuild of this copy. Say so instead of implying otherwise.
+ */
+export function updateSourceLine(s: UpdateStatus | null, t: TFunction): string {
+  if (!s?.source) return '';
+  return t(s.manualInstall ? 'updates.source.manual' : 'updates.source.self', { source: s.source });
+}
+
+/** Label of the install button: a package-managed install can only open the download page. */
+export function installButtonLabel(s: UpdateStatus | null, t: TFunction): string {
+  if (!s?.version) return t('updates.installDefault');
+  return t(s.manualInstall ? 'updates.download' : 'updates.install', { version: s.version });
+}
+
+const SOUND_KEYS = {
+  typing: ['sound.typing', 'sound.typing.hint'],
+  agents: ['sound.agents', 'sound.agents.hint'],
+  reminders: ['sound.reminders', 'sound.reminders.hint'],
+  pomodoro: ['sound.pomodoro', 'sound.pomodoro.hint'],
+  other: ['sound.other', 'sound.other.hint'],
+} as const satisfies Record<SoundCategory, readonly [MessageKey, MessageKey]>;
 
 const UpdatesGroup = memo(function UpdatesGroup() {
   const { settings, save, bridge, toast } = useCtx();
+  const { t, locale } = useI18n();
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(() => {
@@ -34,7 +80,7 @@ const UpdatesGroup = memo(function UpdatesGroup() {
       },
       () => {
         setBusy(false);
-        toast('Update check failed', false);
+        toast(t('updates.checkFailed'), false);
         refresh();
       },
     );
@@ -42,10 +88,14 @@ const UpdatesGroup = memo(function UpdatesGroup() {
   const install = (): void => {
     setBusy(true);
     bridge.installUpdate().then(
-      () => setBusy(false),
       () => {
         setBusy(false);
-        toast('Update failed', false);
+        // A package-managed install only opens the releases page; say so instead of looking like a no-op.
+        if (status?.manualInstall) toast(t('updates.openingReleases'), true);
+      },
+      () => {
+        setBusy(false);
+        toast(t('updates.installFailed'), false);
       },
     );
   };
@@ -53,21 +103,29 @@ const UpdatesGroup = memo(function UpdatesGroup() {
   return (
     <div className="group">
       <Toggle
-        label="Automatic updates"
-        hint="Download new versions in the background and install them when you are away. The only network request CodeCritter makes."
+        label={t('updates.auto')}
+        hint={t('updates.auto.hint')}
         checked={settings.updates.auto}
         onChange={(on) => save({ updates: { auto: on } })}
       />
       <p className="hint" data-testid="update-status">
-        Version {status?.currentVersion ?? VERSION}. {updateStatusLine(status)}
+        {t('updates.version', {
+          version: status?.currentVersion ?? VERSION,
+          status: updateStatusLine(status, t, locale),
+        })}
       </p>
+      {updateSourceLine(status, t) && (
+        <p className="hint" data-testid="update-source">
+          {updateSourceLine(status, t)}
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="btn" disabled={busy} onClick={check}>
-          {busy ? 'Checking...' : 'Check for updates now'}
+          {t(busy ? 'updates.checking' : 'updates.check')}
         </button>
         {status?.available && status.version && (
           <button type="button" className="btn" disabled={busy} onClick={install}>
-            Install v{status.version} and restart
+            {installButtonLabel(status, t)}
           </button>
         )}
       </div>
@@ -78,6 +136,7 @@ const UpdatesGroup = memo(function UpdatesGroup() {
 /** Per-category sound toggles with an audition button each (plays through this window's own engine). */
 const SoundGroup = memo(function SoundGroup() {
   const { settings, save } = useCtx();
+  const t = useT();
   const engine = useRef<SoundEngine | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
@@ -100,11 +159,13 @@ const SoundGroup = memo(function SoundGroup() {
       {SOUND_CATEGORIES.map((cat) => (
         <div key={cat}>
           <Toggle
-            label={CATEGORY_LABEL[cat].label}
-            hint={CATEGORY_LABEL[cat].hint}
+            label={t(SOUND_KEYS[cat][0])}
+            hint={t(SOUND_KEYS[cat][1])}
             checked={settings.sound.categories[cat]}
             onChange={(on) =>
-              save((s) => ({ sound: { ...s.sound, categories: { ...s.sound.categories, [cat]: on } } }))
+              save((s) => ({
+                sound: { ...s.sound, categories: { ...s.sound.categories, [cat]: on } },
+              }))
             }
           />
           <div className="actions">
@@ -113,9 +174,9 @@ const SoundGroup = memo(function SoundGroup() {
               className="btn"
               disabled={settings.sound.volume <= 0}
               onClick={() => audition(cat)}
-              aria-label={`Play ${CATEGORY_LABEL[cat].label} sounds`}
+              aria-label={t('sound.playLabel', { name: t(SOUND_KEYS[cat][0]) })}
             >
-              Play
+              {t('sound.play')}
             </button>
           </div>
         </div>
@@ -126,40 +187,62 @@ const SoundGroup = memo(function SoundGroup() {
 
 export const GeneralTab = memo(function GeneralTab() {
   const { settings, save, bridge, toast } = useCtx();
+  const t = useT();
   const pct = (n: number): string => `${Math.round(n * 100)}%`;
 
   const doExport = (): void => {
     bridge.exportSettings().then(
-      (p) => p && toast(`Exported to ${p}`),
-      () => toast('Export failed', false),
+      (p) => p && toast(t('sync.exported', { path: p })),
+      () => toast(t('sync.exportFailed'), false),
     );
   };
   const doImport = (): void => {
     bridge.importSettings().then(
-      (ok) => ok && toast('Settings imported'),
-      () => toast('Import failed', false),
+      (ok) => ok && toast(t('sync.imported')),
+      () => toast(t('sync.importFailed'), false),
     );
   };
 
   return (
-    <Section title="General">
+    <Section title={t('general.title')}>
+      <div className="row">
+        <div className="row-text">
+          <label htmlFor="language">{t('general.language')}</label>
+          <p className="hint">{t('general.language.hint')}</p>
+        </div>
+        <select
+          id="language"
+          className="input"
+          value={isLocaleCode(settings.language) ? settings.language : SYSTEM_LANGUAGE}
+          onChange={(e) => save({ language: e.target.value })}
+        >
+          <option value={SYSTEM_LANGUAGE}>{t('general.language.system')}</option>
+          {languageOptions().map((l) => (
+            <option key={l.code} value={l.code} lang={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </div>
       <TextField
-        label="Your name"
-        hint="Used in friendly messages."
+        label={t('general.name')}
+        hint={t('general.name.hint')}
         value={settings.userName}
         maxLength={32}
         onCommit={(s) => save({ userName: s.trim() })}
       />
       <div className="row">
         <div className="row-text">
-          <label htmlFor="scale">Size</label>
-          <p className="hint">Pixel scale of your critter on screen.</p>
+          <label htmlFor="scale">{t('general.size')}</label>
+          <p className="hint">{t('general.size.hint')}</p>
         </div>
         <select
           id="scale"
           className="input"
           value={settings.scale}
-          onChange={(e) => save({ scale: clamp(Number(e.target.value), 1, 4) as Settings['scale'] })}
+          onChange={(e) =>
+            save({ scale: clamp(Number(e.target.value), 1, 4) as Settings['scale'] })
+          }
         >
           {[1, 2, 3, 4].map((n) => (
             <option key={n} value={n}>
@@ -168,16 +251,24 @@ export const GeneralTab = memo(function GeneralTab() {
           ))}
         </select>
       </div>
-      <Slider label="Opacity" value={settings.opacity} min={0.2} max={1} step={0.05} format={pct} onCommit={(n) => save({ opacity: n })} />
+      <Slider
+        label={t('general.opacity')}
+        value={settings.opacity}
+        min={0.2}
+        max={1}
+        step={0.05}
+        format={pct}
+        onCommit={(n) => save({ opacity: n })}
+      />
 
       <Toggle
-        label="Sound effects"
-        hint="Tiny synthesised clacks and chimes. The tray Mute item switches this off too."
+        label={t('general.sound')}
+        hint={t('general.sound.hint')}
         checked={settings.sound.enabled}
         onChange={(on) => save((s) => ({ sound: { ...s.sound, enabled: on } }))}
       />
       <Slider
-        label="Volume"
+        label={t('general.volume')}
         value={settings.sound.volume}
         min={0}
         max={1}
@@ -188,48 +279,65 @@ export const GeneralTab = memo(function GeneralTab() {
 
       <SoundGroup />
 
-      <Toggle label="Start with Windows" hint="Launch CodeCritter when you sign in (installed app only)." checked={settings.autostart} onChange={(on) => save({ autostart: on })} />
+      <Toggle
+        label={t('general.autostart')}
+        hint={t('general.autostart.hint')}
+        checked={settings.autostart}
+        onChange={(on) => save({ autostart: on })}
+      />
 
       <div className="group">
         <Toggle
-          label="Do not disturb"
-          hint="Silence reminders during these hours."
+          label={t('general.dnd')}
+          hint={t('general.dnd.hint')}
           checked={settings.dnd.enabled}
           onChange={(on) => save((s) => ({ dnd: { ...s.dnd, enabled: on } }))}
         />
         <div className="row inline">
-          <TimeField label="From" value={settings.dnd.from} onCommit={(v) => save((s) => ({ dnd: { ...s.dnd, from: v } }))} />
-          <TimeField label="To" value={settings.dnd.to} onCommit={(v) => save((s) => ({ dnd: { ...s.dnd, to: v } }))} />
+          <TimeField
+            label={t('general.dnd.from')}
+            value={settings.dnd.from}
+            onCommit={(v) => save((s) => ({ dnd: { ...s.dnd, from: v } }))}
+          />
+          <TimeField
+            label={t('general.dnd.to')}
+            value={settings.dnd.to}
+            onCommit={(v) => save((s) => ({ dnd: { ...s.dnd, to: v } }))}
+          />
         </div>
       </div>
 
       <Toggle
-        label="Reduce motion"
-        hint="No travelling across the screen: the stretch reminder plays in place and window moves are instant."
+        label={t('general.reduceMotion')}
+        hint={t('general.reduceMotion.hint')}
         checked={settings.reducedMotion}
         onChange={(on) => save({ reducedMotion: on })}
       />
 
       <div className="group">
         <Toggle
-          label="Peek automatically"
-          hint="Tuck away at a screen edge when a fullscreen app is in front."
+          label={t('general.peek')}
+          hint={t('general.peek.hint')}
           checked={settings.peek.auto}
           onChange={(on) => save((s) => ({ peek: { ...s.peek, auto: on } }))}
         />
         <div className="row">
           <div className="row-text">
-            <label htmlFor="edge">Peek edge</label>
+            <label htmlFor="edge">{t('general.peekEdge')}</label>
           </div>
           <select
             id="edge"
             className="input"
             value={settings.peek.edge}
-            onChange={(e) => save((s) => ({ peek: { ...s.peek, edge: e.target.value as Settings['peek']['edge'] } }))}
+            onChange={(e) =>
+              save((s) => ({
+                peek: { ...s.peek, edge: e.target.value as Settings['peek']['edge'] },
+              }))
+            }
           >
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-            <option value="bottom">Bottom</option>
+            <option value="left">{t('edge.left')}</option>
+            <option value="right">{t('edge.right')}</option>
+            <option value="bottom">{t('edge.bottom')}</option>
           </select>
         </div>
       </div>
@@ -238,22 +346,27 @@ export const GeneralTab = memo(function GeneralTab() {
 
       <div className="group">
         <TextField
-          label="Sync folder"
-          hint="Optional folder (e.g. in a cloud drive) to share settings between machines."
+          label={t('sync.folder')}
+          hint={t('sync.folder.hint')}
           value={settings.syncFolder ?? ''}
-          placeholder="Not set"
+          placeholder={t('sync.folder.placeholder')}
           wide
           onCommit={(s) => save({ syncFolder: s.trim() === '' ? null : s.trim() })}
         />
         <div className="actions">
-          <button type="button" className="btn" disabled={!settings.syncFolder} onClick={() => save({ syncFolder: null })}>
-            Clear folder
+          <button
+            type="button"
+            className="btn"
+            disabled={!settings.syncFolder}
+            onClick={() => save({ syncFolder: null })}
+          >
+            {t('sync.clear')}
           </button>
           <button type="button" className="btn" onClick={doExport}>
-            Export settings
+            {t('sync.export')}
           </button>
           <button type="button" className="btn" onClick={doImport}>
-            Import settings
+            {t('sync.import')}
           </button>
         </div>
       </div>

@@ -57,6 +57,7 @@ body {
 .tab {
   font: inherit;
   text-align: left;
+  overflow-wrap: anywhere; /* long labels (German, Tamil) wrap instead of overflowing the 176px nav */
   color: var(--dim);
   background: transparent;
   border: 2px solid transparent;
@@ -151,7 +152,21 @@ body {
   padding: 9px 0;
   border-bottom: 1px solid var(--panel2);
 }
+/* Text takes the remaining width and wraps; controls keep their size, so long translations never push a
+   switch / input / button out of the window. */
+.row-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row > :not(.row-text) {
+  flex: none;
+}
+.row select.input {
+  max-width: 220px;
+}
 .row.inline {
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 24px;
 }
@@ -223,11 +238,13 @@ body {
 .unit {
   color: var(--dim);
   min-width: 52px;
+  white-space: nowrap;
 }
 .time-field {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 .slider-wrap {
   display: inline-flex;
@@ -239,7 +256,8 @@ body {
   accent-color: var(--acc);
 }
 .slider-val {
-  min-width: 64px;
+  min-width: 72px;
+  white-space: nowrap;
   text-align: right;
   color: var(--acc);
 }
@@ -277,6 +295,9 @@ body {
 }
 .btn {
   font: inherit;
+  white-space: normal; /* a long label wraps inside the button instead of being clipped */
+  overflow-wrap: anywhere;
+  max-width: 100%;
   color: var(--ink);
   background: var(--panel2);
   border: 2px solid var(--edge);
@@ -434,7 +455,7 @@ body {
 }
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* 4 across at the default width, fewer when narrow */
   gap: 8px;
 }
 .color-field {
@@ -448,6 +469,8 @@ body {
 .color-field label {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 11px;
   line-height: 1.2;
 }
@@ -510,8 +533,12 @@ body {
 }
 .msg-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.msg-main .input.grow {
+  min-width: 160px;
 }
 .msg .hint {
   margin-top: 6px;
@@ -585,7 +612,7 @@ pre {
   background: var(--panel);
   border: 2px solid var(--acc);
   padding: 16px 18px;
-  max-width: 460px;
+  max-width: min(460px, calc(100vw - 32px));
 }
 .dialog::backdrop {
   background: #000a;
@@ -644,6 +671,23 @@ a {
   border-color: var(--bad);
 }
 
+/* Scripts with taller glyphs / stacked marks need a little more line height. */
+:lang(hi),
+:lang(ta) {
+  line-height: 1.65;
+}
+:lang(ja),
+:lang(zh-CN) {
+  line-height: 1.6;
+}
+/* Pixel-style letter spacing looks wrong between CJK / Indic glyphs. */
+:lang(ja) :is(h2, h3, .pomo-phase),
+:lang(zh-CN) :is(h2, h3, .pomo-phase),
+:lang(hi) :is(h2, h3, .pomo-phase),
+:lang(ta) :is(h2, h3, .pomo-phase) {
+  letter-spacing: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -663,4 +707,50 @@ a {
 }
 .access-banner p {
   margin: 4px 0 0;
+}
+
+/* ---- Focus Guard tab ---- */
+.focus-privacy {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 2px solid var(--acc);
+  background: var(--panel);
+}
+.focus-privacy p {
+  margin: 6px 0 0;
+  color: var(--dim);
+}
+.focus-h {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  color: var(--acc);
+}
+.focus-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+.focus-table th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--dim);
+  padding: 3px 8px 3px 0;
+}
+.focus-table td {
+  padding: 3px 8px 3px 0;
+}
+.focus-table tr.now th,
+.focus-table tr.now td:first-of-type {
+  color: var(--acc);
+}
+.focus-rule {
+  display: grid;
+  grid-template-columns: auto 11em 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 0;
+}
+.focus-scope {
+  grid-column: 2 / -1;
+  margin: 0;
 }

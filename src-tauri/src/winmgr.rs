@@ -476,7 +476,8 @@ fn reset_click_through(app: &AppHandle, w: &WebviewWindow) {
 
 /// Pick-up: the window follows the cursor on a critically damped spring until `drag_end`.
 pub fn drag_start(app: &AppHandle) {
-    if locked(app) || app.state::<AppState>().takeover.lock().is_some() {
+    // peeking: the head must not be dragged off its edge; a Focus Guard visit (also peek_locked) may be
+    if crate::state::is_peeking(app) || takeover_active(app) {
         return;
     }
     let Some(w) = overlay(app) else { return };
@@ -537,7 +538,9 @@ pub fn set_peek_position(app: &AppHandle, pos: Option<(i32, i32)>) {
     let st = app.state::<AppState>();
     match pos {
         Some((x, y)) => {
-            takeover_abort(app);
+            if crate::state::is_peeking(app) {
+                takeover_abort(app); // peek wins over the takeover (a Focus Guard visit never starts during one)
+            }
             if !st.peek_locked.swap(true, Ordering::Relaxed) {
                 *st.peek_restore.lock() = Some((cur.x, cur.y));
             }
@@ -569,7 +572,13 @@ pub struct Takeover {
 /// reduced motion, peeking, hidden, already running, or the window is being dragged.
 pub fn takeover_start(app: &AppHandle) -> bool {
     let st = app.state::<AppState>();
-    if reduced_motion(app) || locked(app) || crate::state::is_hidden(app) || !motion_idle(app) || st.takeover.lock().is_some() {
+    // a Focus Guard visit (peek_locked without peeking) does not block it: the takeover wins, the visit waits
+    if reduced_motion(app)
+        || crate::state::is_peeking(app)
+        || crate::state::is_hidden(app)
+        || user_moving(app)
+        || st.takeover.lock().is_some()
+    {
         return false;
     }
     let Some(w) = overlay(app) else { return false };
@@ -582,7 +591,12 @@ pub fn takeover_start(app: &AppHandle) -> bool {
     let h = STAGE_H * big as f64 * sf;
     let ay = (work.y as f64 + work.h as f64 / 2.0 + h / 2.0).min((work.y + work.h) as f64);
     let to = Pose { ax: work.x as f64 + work.w as f64 / 2.0, ay, scale: big };
-    *st.takeover.lock() = Some(Takeover { home: Pose::of(cur, scale) });
+    // home = the real spot, also when a Focus Guard visit had taken the critter to a window edge
+    let home_rect = match *st.peek_restore.lock() {
+        Some((x, y)) if locked(app) => Rect { x, y, ..cur },
+        _ => cur,
+    };
+    *st.takeover.lock() = Some(Takeover { home: Pose::of(home_rect, scale) });
     emit_overlay(app, "critter:takeover", "travel");
     let dist = (to.ax - cur.x as f64).hypot(to.ay - cur.y as f64) / sf;
     let ms = (motion::tween_ms(dist) + 250).min(1150);
@@ -654,6 +668,49 @@ pub fn open_settings(app: &AppHandle) {
         }
         Err(e) => eprintln!("[windows] settings window: {e}"),
     }
+}
+
+/* ---- Focus Guard (focus/travel.rs drives the trip through these; peek_locked keeps it unpersisted) ---- */
+
+/// The stretch takeover owns the window right now (Focus Guard travel waits).
+pub fn takeover_active(app: &AppHandle) -> bool {
+    app.state::<AppState>().takeover.lock().is_some()
+}
+
+/// The user is dragging the critter (or it is still settling after a drop).
+pub fn user_moving(app: &AppHandle) -> bool {
+    matches!(*app.state::<AppState>().motion.lock(), Motion::Drag { .. } | Motion::Settle { .. })
+}
+
+/// No window motion is running (a visit leg has arrived).
+pub fn motion_is_idle(app: &AppHandle) -> bool {
+    motion_idle(app)
+}
+
+/// Eased walk of the overlay (same size) to top-left pos, through the shared animator.
+pub fn visit_to(app: &AppHandle, pos: (i32, i32)) {
+    let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    travel(app, Pose::of(Rect { x: pos.0, y: pos.1, ..cur }, cur_scale(cur, sf)), After::Nothing);
+}
+
+/// Small correction while perched (the visited window moved a little): placed directly, no tween.
+pub fn visit_follow(app: &AppHandle, pos: (i32, i32)) {
+    let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    if (cur.x, cur.y) != pos {
+        place(app, &w, Rect { x: pos.0, y: pos.1, ..cur }, false);
+    }
+}
+
+/// The user dragged the critter off the window edge it was visiting: forget the "home" it would have
+/// walked back to and keep the overlay where it was dropped (then persist that as its new position).
+pub fn release_travel_here(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    st.peek_restore.lock().take();
+    st.peek_locked.store(false, Ordering::Relaxed);
+    persist_position(app);
 }
 
 #[cfg(test)]

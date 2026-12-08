@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PALETTES, DEFAULT_SETTINGS } from './defaults';
+import { DEFAULT_PALETTES, DEFAULT_SETTINGS, normalizeSettings } from './defaults';
 
 describe('DEFAULT_SETTINGS', () => {
   it('has the expected shape', () => {
@@ -13,10 +13,23 @@ describe('DEFAULT_SETTINGS', () => {
   });
 
   it('has complete hex palettes for each character', () => {
-    for (const id of ['stitch', 'yoda', 'cat', 'dog', 'mavis'] as const) {
+    for (const id of ['stitch', 'yoda', 'cat', 'dog'] as const) {
       const p = DEFAULT_PALETTES[id];
       expect(Object.keys(p)).toHaveLength(8);
       for (const c of Object.values(p)) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
     }
+  });
+});
+
+describe('normalizeSettings', () => {
+  it('leaves valid settings untouched', () => {
+    expect(normalizeSettings(DEFAULT_SETTINGS)).toBe(DEFAULT_SETTINGS);
+  });
+
+  it('falls back to the default character for a removed id (old settings with "mavis")', () => {
+    const old = { ...DEFAULT_SETTINGS, character: 'mavis', palettes: { ...DEFAULT_PALETTES, mavis: DEFAULT_PALETTES.stitch } };
+    const s = normalizeSettings(old as unknown as typeof DEFAULT_SETTINGS);
+    expect(s.character).toBe(DEFAULT_SETTINGS.character);
+    expect(Object.keys(s.palettes).sort()).toEqual(Object.keys(DEFAULT_PALETTES).sort());
   });
 });

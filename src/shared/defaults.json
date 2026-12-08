@@ -42,16 +42,6 @@
       "eye": "#1a120c",
       "pupil": "#ffffff",
       "accent": "#b5743a"
-    },
-    "mavis": {
-      "outline": "#1e1628",
-      "body": "#ece6f2",
-      "bodyShade": "#cbc1db",
-      "belly": "#c8283c",
-      "earInner": "#2a2440",
-      "eye": "#3b8ee6",
-      "pupil": "#ffffff",
-      "accent": "#2c2836"
     }
   },
   "scale": 2,
@@ -116,5 +106,123 @@
   "updates": {
     "auto": true
   },
-  "syncFolder": null
+  "syncFolder": null,
+  "focus": {
+    "enabled": false,
+    "budgets": {
+      "shortVideo": 10,
+      "video": 30,
+      "games": 20
+    },
+    "dailyTotalMin": 0,
+    "closeTab": false,
+    "rules": [
+      {
+        "id": "sv-yt-shorts",
+        "category": "shortVideo",
+        "app": "",
+        "title": "youtube shorts|#shorts",
+        "enabled": true
+      },
+      {
+        "id": "sv-tiktok",
+        "category": "shortVideo",
+        "app": "",
+        "title": "tiktok",
+        "enabled": true
+      },
+      {
+        "id": "sv-instagram",
+        "category": "shortVideo",
+        "app": "",
+        "title": "instagram|reels",
+        "enabled": true
+      },
+      {
+        "id": "sv-facebook",
+        "category": "shortVideo",
+        "app": "",
+        "title": "facebook",
+        "enabled": true
+      },
+      {
+        "id": "sv-x",
+        "category": "shortVideo",
+        "app": "",
+        "title": "twitter|/ x$|on x:",
+        "enabled": true
+      },
+      {
+        "id": "sv-reddit",
+        "category": "shortVideo",
+        "app": "",
+        "title": "reddit",
+        "enabled": true
+      },
+      {
+        "id": "sv-snapchat",
+        "category": "shortVideo",
+        "app": "",
+        "title": "snapchat",
+        "enabled": true
+      },
+      {
+        "id": "sv-apps",
+        "category": "shortVideo",
+        "app": "tiktok|instagram|snapchat|twitter",
+        "title": "",
+        "enabled": true
+      },
+      {
+        "id": "v-youtube",
+        "category": "video",
+        "app": "",
+        "title": "youtube",
+        "enabled": true
+      },
+      {
+        "id": "v-netflix",
+        "category": "video",
+        "app": "",
+        "title": "netflix",
+        "enabled": true
+      },
+      {
+        "id": "v-prime",
+        "category": "video",
+        "app": "",
+        "title": "prime video",
+        "enabled": true
+      },
+      {
+        "id": "v-twitch",
+        "category": "video",
+        "app": "",
+        "title": "twitch",
+        "enabled": true
+      },
+      {
+        "id": "v-apps",
+        "category": "video",
+        "app": "netflix|primevideo|twitch",
+        "title": "",
+        "enabled": true
+      },
+      {
+        "id": "g-chess",
+        "category": "games",
+        "app": "",
+        "title": "chess.com|lichess",
+        "enabled": true
+      },
+      {
+        "id": "g-apps",
+        "category": "games",
+        "app": "steam|epicgameslauncher|valorant|leagueclient|leagueoflegends|riotclient|battle.net|battlenet|minecraft|roblox|fortnite|genshin|csgo|cs2|dota2|eldenring|gta5|overwatch|r5apex|rocketleague|hearthstone",
+        "title": "",
+        "enabled": true
+      }
+    ]
+  },
+  "language": "system"
 }

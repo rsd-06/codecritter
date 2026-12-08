@@ -121,19 +121,6 @@ export const STYLE_OVERRIDES: Record<CharacterId, Partial<Record<ExpressionName,
     sneaky: { mouth: 'smirk', ears: 'back' },
     bored: { ears: 'droop' },
   },
-  // playful: fangs show in grins; the "ears" are the flicks of her bob
-  mavis: {
-    neutral: { mouth: 'neutral' },
-    happy: { mouth: 'grin' },
-    excited: { mouth: 'grin', ears: 'flare' },
-    curious: { mouth: 'smirk', ears: 'perk' },
-    proud: { mouth: 'grin', ears: 'perk' },
-    sneaky: { mouth: 'smirk', ears: 'back' },
-    love: { mouth: 'cat-smile' },
-    relaxed: { mouth: 'happy' },
-    determined: { mouth: 'smirk' },
-    sleepy: { eyes: 'closed' },
-  },
 };
 
 export function resolveExpression(id: CharacterId, e: ExpressionName | Expression): Expression {

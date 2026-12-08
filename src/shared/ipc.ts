@@ -9,6 +9,7 @@ export const IPC = {
   peek: 'critter:peek',
   motion: 'critter:motion',
   takeover: 'critter:takeover',
+  focus: 'critter:focus',
   getSettings: 'critter:get-settings',
   setSettings: 'critter:set-settings',
   setInteractive: 'critter:set-interactive',

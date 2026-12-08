@@ -3,6 +3,7 @@
 // owns springs, particles, bubbles and the PoseState.
 import type { ReminderKind } from '@shared/types';
 import type { Brain } from './brain';
+import { FocusState } from './focusState';
 import { agentLabel, pick, truncate } from './strings';
 
 export type StateId =
@@ -10,6 +11,7 @@ export type StateId =
   | 'drag'
   | 'takeover'
   | 'reminder'
+  | 'focus'
   | 'agentDone'
   | 'agentAlert'
   | 'hunt'
@@ -29,6 +31,7 @@ export const STATE_ORDER: readonly StateId[] = [
   'drag',
   'takeover',
   'reminder',
+  'focus',
   'agentDone',
   'agentAlert',
   'hunt',
@@ -619,6 +622,7 @@ export function createStates(): BState[] {
     drag: new Drag(),
     takeover: new Takeover(),
     reminder: new Reminder(),
+    focus: new FocusState(),
     agentDone: new AgentDone(),
     agentAlert: new AgentAlert(),
     hunt: new Hunt(),
