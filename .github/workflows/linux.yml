@@ -131,7 +131,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [ubuntu:22.04, ubuntu:24.04, debian:12]
+        include:
+          # `slug` is the filename-safe form of `image` (artifact names may not contain ':').
+          - { image: 'ubuntu:22.04', slug: ubuntu-22.04 }
+          - { image: 'ubuntu:24.04', slug: ubuntu-24.04 }
+          - { image: 'debian:12', slug: debian-12 }
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -151,6 +155,8 @@ jobs:
         if: matrix.image == 'ubuntu:22.04'
         run: |
           mkdir -p "$RUNNER_TEMP/smoke-out"
+          # download-artifact drops file modes and the mount below is read-only, so restore +x here.
+          chmod +x src-tauri/target/release/bundle/appimage/*.AppImage
           docker run --rm \
             -e MODE=appimage \
             -v "$PWD/src-tauri/target/release/bundle/appimage:/w/art:ro" \
@@ -161,6 +167,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-smoke-logs-${{ matrix.image }}
+          name: linux-smoke-logs-${{ matrix.slug }}
           path: ${{ runner.temp }}/smoke-out
           if-no-files-found: ignore

@@ -1,6 +1,6 @@
 [package]
 name = "codecritter"
-version = "0.2.1"
+version = "0.3.0"
 description = "Open-source pixel desktop companion (Stitch & Yoda) for developers"
 authors = ["rsd-06"]
 license = "MIT"
