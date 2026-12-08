@@ -83,7 +83,7 @@ pub fn validate(s: &mut Value) {
         .unwrap_or_default();
     let char_ok = o.get("character").and_then(Value::as_str).map(|c| known.iter().any(|k| k == c)).unwrap_or(false);
     if !char_ok {
-        let fallback = defaults().get("character").cloned().unwrap_or_else(|| json!("stitch"));
+        let fallback = defaults().get("character").cloned().unwrap_or_else(|| json!("cat"));
         o.insert("character".into(), fallback);
     }
     if let Some(Value::Object(pal)) = o.get_mut("palettes") {
@@ -209,7 +209,7 @@ mod tests {
         validate(&mut d);
         assert_eq!(d, before);
         assert_eq!(d["scale"], 2);
-        assert_eq!(d["character"], "stitch");
+        assert_eq!(d["character"], "cat");
     }
 
     #[test]
@@ -253,16 +253,16 @@ mod tests {
 
     #[test]
     fn unknown_or_removed_character_falls_back_to_default() {
-        assert_eq!(load_from(json!({}))["character"], "stitch");
+        assert_eq!(load_from(json!({}))["character"], "cat");
         assert_eq!(load_from(json!({"character":"yoda"}))["character"], "yoda");
         assert_eq!(load_from(json!({"character":"dog"}))["character"], "dog");
         // Mavis was removed from the release: an old settings file must not break the app.
         let s = load_from(json!({"character":"mavis","palettes":{"mavis":{"body":"#000000"},"yoda":{"body":"#123456"}}}));
-        assert_eq!(s["character"], "stitch");
+        assert_eq!(s["character"], "cat");
         assert!(s["palettes"].get("mavis").is_none());
         assert_eq!(s["palettes"]["yoda"]["body"], "#123456");
-        assert_eq!(load_from(json!({"character":7}))["character"], "stitch");
-        assert_eq!(load_from(json!({"character":null}))["character"], "stitch");
+        assert_eq!(load_from(json!({"character":7}))["character"], "cat");
+        assert_eq!(load_from(json!({"character":null}))["character"], "cat");
     }
 
     #[test]

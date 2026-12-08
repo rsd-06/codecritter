@@ -3,26 +3,6 @@ import { DEFAULT_FOCUS } from './focus';
 import type { CharacterId, Palette, Settings } from './types';
 
 export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
-  stitch: {
-    outline: '#1b2a5c',
-    body: '#3f7fd9',
-    bodyShade: '#2f62b0',
-    belly: '#a9d3f5',
-    earInner: '#b0468f',
-    eye: '#151521', // dark eye patches
-    pupil: '#ffffff',
-    accent: '#6a3fa0',
-  },
-  yoda: {
-    outline: '#2b3a17',
-    body: '#8db85a',
-    bodyShade: '#6d9640',
-    belly: '#c8dc9a',
-    earInner: '#c9a07a',
-    eye: '#2a1d10',
-    pupil: '#ffffff',
-    accent: '#8a5a2b', // robe
-  },
   cat: {
     outline: '#6a4434', // warm brown line art
     body: '#17161c', // black coat
@@ -43,11 +23,31 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
     pupil: '#ffffff',
     accent: '#b5743a', // floppy ears
   },
+  stitch: {
+    outline: '#1b2a5c',
+    body: '#3f7fd9',
+    bodyShade: '#2f62b0',
+    belly: '#a9d3f5',
+    earInner: '#b0468f',
+    eye: '#151521', // dark eye patches
+    pupil: '#ffffff',
+    accent: '#6a3fa0',
+  },
+  yoda: {
+    outline: '#2b3a17',
+    body: '#8db85a',
+    bodyShade: '#6d9640',
+    belly: '#c8dc9a',
+    earInner: '#c9a07a',
+    eye: '#2a1d10',
+    pupil: '#ffffff',
+    accent: '#8a5a2b', // robe
+  },
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  character: 'stitch',
+  character: 'cat',
   userName: '',
   palettes: DEFAULT_PALETTES,
   scale: 2,

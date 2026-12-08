@@ -130,6 +130,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
 - [x] Settings picker grid (4 live previews, per-card preset dots, per-character palette labels); tray Character submenu
 - [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
+- [x] Default character = Cat (defaults.ts/defaults.json, Rust store fallback + tray icon fallback, tests); order Cat, Dog, Stitch, Yoda in picker, tray, playground
+- [x] Site: hero opens with the Cat, switcher order Cat/Dog/Stitch/Yoda, new "Available characters" section (Stitch/Yoda text-only), copy/FAQ/JSON-LD updated; README and docs/characters.md updated
 
 ## v0.3 branding [brand agent] - owns tools/logo.py, tools/make_icons.py (icons), build/icon.*, src-tauri/icons, resources/tray, site logo/favicons/OG, archive/legacy-media
 - [x] Cat-head mark from cat.ts (hand-tuned 32 + 16 px grids, cream rim for dark backgrounds) + pixel wordmark lockup; explored bare head / rose badge / head + paw, kept the bare head

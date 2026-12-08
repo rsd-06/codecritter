@@ -1,28 +1,8 @@
 {
   "version": 1,
-  "character": "stitch",
+  "character": "cat",
   "userName": "",
   "palettes": {
-    "stitch": {
-      "outline": "#1b2a5c",
-      "body": "#3f7fd9",
-      "bodyShade": "#2f62b0",
-      "belly": "#a9d3f5",
-      "earInner": "#b0468f",
-      "eye": "#151521",
-      "pupil": "#ffffff",
-      "accent": "#6a3fa0"
-    },
-    "yoda": {
-      "outline": "#2b3a17",
-      "body": "#8db85a",
-      "bodyShade": "#6d9640",
-      "belly": "#c8dc9a",
-      "earInner": "#c9a07a",
-      "eye": "#2a1d10",
-      "pupil": "#ffffff",
-      "accent": "#8a5a2b"
-    },
     "cat": {
       "outline": "#6a4434",
       "body": "#17161c",
@@ -42,6 +22,26 @@
       "eye": "#1a120c",
       "pupil": "#ffffff",
       "accent": "#b5743a"
+    },
+    "stitch": {
+      "outline": "#1b2a5c",
+      "body": "#3f7fd9",
+      "bodyShade": "#2f62b0",
+      "belly": "#a9d3f5",
+      "earInner": "#b0468f",
+      "eye": "#151521",
+      "pupil": "#ffffff",
+      "accent": "#6a3fa0"
+    },
+    "yoda": {
+      "outline": "#2b3a17",
+      "body": "#8db85a",
+      "bodyShade": "#6d9640",
+      "belly": "#c8dc9a",
+      "earInner": "#c9a07a",
+      "eye": "#2a1d10",
+      "pupil": "#ffffff",
+      "accent": "#8a5a2b"
     }
   },
   "scale": 2,

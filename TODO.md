@@ -23,7 +23,9 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
   - Coat presets (e.g. tabby, black, orange, calico).
 - [x] ~~New character: Mavis~~ Mavis removed from the release; kept on a branch (`worktree-agent-a916e74569547abf8`).
 - [x] Character picker in Settings and the tray shows all four characters, with previews.
-- [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
+- [x] Default character is now the original Cat (new installs only; saved choices are kept); order everywhere is Cat, Dog, Stitch, Yoda.
+- [x] Website: hero switcher and an "Available characters" section (Cat and Dog cards with clips and coats; Stitch and Yoda text-only, linked to the disclaimer).
+- [ ] Website: refresh the Open Graph image and download page imagery to lead with the Cat and Dog (the current ones show Stitch and Yoda).
 
 ### Branding
 
@@ -41,6 +43,22 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [ ] Test Focus Guard on real macOS (Accessibility title path, Cmd+W) and Linux X11/XWayland machines (compiled in CI only so far)
 - [ ] Focus Guard: per-site Shorts detection needs the URL (tab titles do not say Shorts); consider a browser extension later
 - [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
+
+## Next update (v0.4)
+
+### New original characters
+
+Every new character is an original design with the full kit (18 expressions, poses, typing/overheat, scroll prop, sleep, peek, petting, drag/mochi, eye tracking, stretch takeover, Focus Guard antics), coat or colour presets, voice lines and a gallery image. No look-alikes of studio characters.
+
+- [ ] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
+- [ ] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
+- [ ] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines.
+- [ ] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
+- [ ] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
+
+### Not planned
+
+- Mavis (Hotel Transylvania) is not on the roadmap. Her v0.3 work is kept on the branch `worktree-agent-a916e74569547abf8` and will not ship unless the rights situation changes.
 
 ## Later
 

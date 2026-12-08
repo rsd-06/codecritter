@@ -334,7 +334,7 @@ lnRow.append(lateLabel);
 const look = section('Character & look');
 let paletteTouched = false;
 const charRow = row(look, 'character');
-const charSel = select(charRow, [...CHARACTER_IDS], 'stitch', (c) => {
+const charSel = select(charRow, [...CHARACTER_IDS], 'cat', (c) => {
   bridge.emitSettings({ character: c });
   renderPalette();
 });
