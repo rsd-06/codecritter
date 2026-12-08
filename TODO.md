@@ -40,6 +40,22 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [ ] Focus Guard: per-site Shorts detection needs the URL (tab titles do not say Shorts); consider a browser extension later
 - [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
 
+## Next update (v0.4)
+
+### New original characters
+
+Every new character is an original design with the full kit (18 expressions, poses, typing/overheat, scroll prop, sleep, peek, petting, drag/mochi, eye tracking, stretch takeover, Focus Guard antics), coat or colour presets, voice lines and a gallery image. No look-alikes of studio characters.
+
+- [ ] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
+- [ ] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
+- [ ] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines.
+- [ ] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
+- [ ] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
+
+### Not planned
+
+- Mavis (Hotel Transylvania) is not on the roadmap. Her v0.3 work is kept on the branch `worktree-agent-a916e74569547abf8` and will not ship unless the rights situation changes.
+
 ## Later
 
 - [ ] Left-click the peeking critter to bring it back (#1)
