@@ -105,7 +105,9 @@ jobs:
             echo "$DEPS" | grep -qx "$required" || { echo "missing Depends: $required"; exit 1; }
           done
           dpkg-deb -f "$DEB" Package Version Architecture | sed 's/^/  /'
-          dpkg-deb -c "$DEB" | grep -q '^-rwxr-xr-x.*usr/bin/codecritter$' \
+          # List to a file first: `grep -q` exits on the first match, which breaks the pipe under pipefail.
+          dpkg-deb -c "$DEB" > "$RUNNER_TEMP/deb-contents.txt"
+          grep -q '^-rwxr-xr-x.*usr/bin/codecritter$' "$RUNNER_TEMP/deb-contents.txt" \
             || { echo "the binary must be 0755 in /usr/bin"; exit 1; }
           echo ".deb metadata: OK"
       - uses: actions/upload-artifact@v4
