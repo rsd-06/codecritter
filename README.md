@@ -20,17 +20,17 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, kneads the air while you type, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
-Four characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see the [disclaimer](#disclaimer)), plus an original deadpan **Cat** and an original **Dog**. Pick one in Settings → Character or from the tray. The character system is pluggable.
+The default character is the original deadpan **Cat**, and there is an original **Dog** too. **Stitch** and **Yoda** are optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)) you can switch to. Four characters ship in the box, listed in this order: Cat, Dog, Stitch, Yoda. Pick one in Settings → Character or from the tray; new installs start as the Cat, and existing installs keep the character they already chose. The character system is pluggable.
 
+<p align="center">
+  <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
+  <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
+</p>
 <p align="center">
   <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
   <img src="docs/media/stitch-knead.gif" alt="Stitch typing" width="160">
   <img src="docs/media/yoda-idle.gif" alt="Yoda idling" width="160">
   <img src="docs/media/yoda-sleep.gif" alt="Yoda sleeping" width="160">
-</p>
-<p align="center">
-  <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
-  <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
 </p>
 
 ## Features
@@ -64,6 +64,16 @@ Extras: 18 expression presets per character, sleeps when you go idle, synthesise
 
 Every character is built from small pixel-grid parts and a palette, so colours are fully customisable. 18 expressions each:
 
+**Cat** (the default): a deadpan black cat with heavy, unimpressed lids. Slow blinks when idle, loafs when bored, kneads while you type, flicks its tail at errors and does a big stretch for the stretch reminder. Coats: black, tabby, orange, calico.
+
+![Cat expressions](docs/media/gallery-cat.png)
+
+**Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
+
+![Dog expressions](docs/media/gallery-dog.png)
+
+**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)). Stitch and Yoda are not the default; switch to them in Settings → Character.
+
 **Stitch**
 
 ![Stitch expressions](docs/media/gallery-stitch.png)
@@ -71,14 +81,6 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 **Yoda**
 
 ![Yoda expressions](docs/media/gallery-yoda.png)
-
-**Cat**: a deadpan black cat with heavy, unimpressed lids. Slow blinks when idle, loafs when bored, kneads while you type, flicks its tail at errors and does a big stretch for the stretch reminder. Coats: black, tabby, orange, calico.
-
-![Cat expressions](docs/media/gallery-cat.png)
-
-**Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
-
-![Dog expressions](docs/media/gallery-dog.png)
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 

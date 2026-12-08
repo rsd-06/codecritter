@@ -18,7 +18,7 @@ const bridge = new MockBridge();
 const settings: Settings = structuredClone(DEFAULT_SETTINGS);
 settings.sound = { enabled: false, volume: 0.5 };
 settings.scale = 4;
-settings.character = 'yoda'; // the site leads with Yoda (the logo character)
+settings.character = 'cat'; // the site leads with the original cat (the app's default character)
 bridge.settings = settings;
 const overlay = startOverlay(bridge, { canvas, settings });
 
@@ -263,7 +263,7 @@ void (async () => {
 
 
 /* ------------------------------------------------------------------ feature clips: play only while visible */
-const clipVideos = [...document.querySelectorAll<HTMLVideoElement>('.clip video')];
+const clipVideos = [...document.querySelectorAll<HTMLVideoElement>('.clip video, .char-card video')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const playClip = (v: HTMLVideoElement): void => void v.play().catch(() => undefined);
 if (reduceMotion.matches) {

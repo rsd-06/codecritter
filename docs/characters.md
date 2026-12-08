@@ -3,6 +3,8 @@
 A CodeCritter character is **data**: a handful of small pixel-grid parts, a palette and some geometry numbers. There is no art pipeline and no sprite sheet; the engine composes the parts live, so every pose, expression, blink and palette swap works for free. The reference implementations are `src/renderer/overlay/characters/stitch.ts`, `yoda.ts`, `cat.ts`, and `dog.ts`; shared machinery is in `kit.ts`.
 
 > Only create characters you have the rights to, or originals. Stitch and Yoda are unofficial fan art (see the README disclaimer); the cat and dog are originals.
+>
+> **Default and order.** New installs start as the **Cat**; an existing install keeps whatever character it saved. A settings file naming an unknown or removed character falls back to the Cat (`DEFAULT_SETTINGS.character` in `src/shared/defaults.ts`, mirrored by `store::validate` in Rust, which reads the generated `src/shared/defaults.json`: run `npm run gen:defaults` after changing it). Characters are listed Cat, Dog, Stitch, Yoda in the settings picker, the tray Character submenu and the playground (`CHARACTER_IDS`, tray `CHARACTERS`); put a new character after Dog unless it should be the default.
 
 ## Concepts
 

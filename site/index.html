@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-char="yoda">
+<html lang="en" data-char="cat">
   <head>
     <meta charset="UTF-8" />
     <meta name="google-site-verification" content="m-AXjVdPeojXDGULKfLZL0ZTnHodNjDbcj0BMu2tqhg" />
@@ -73,7 +73,7 @@
       "@id": "%SITE_URL%/#software",
       "name": "CodeCritter",
       "alternateName": "CodeCritter desktop pet",
-      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. Pick Stitch, Yoda, or an original cat or dog. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
+      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. It starts with an original pixel cat, with an original dog and optional fan-art Stitch and Yoda to switch to. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
       "url": "%SITE_URL%/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Desktop pet",
@@ -85,10 +85,10 @@
       "releaseNotes": "https://github.com/rsd-06/codecritter/releases/latest",
       "image": "%SITE_URL%/media/og.png",
       "screenshot": [
-        "%SITE_URL%/media/gallery-yoda.png",
-        "%SITE_URL%/media/gallery-stitch.png",
         "%SITE_URL%/media/gallery-cat.png",
-        "%SITE_URL%/media/gallery-dog.png"
+        "%SITE_URL%/media/gallery-dog.png",
+        "%SITE_URL%/media/gallery-stitch.png",
+        "%SITE_URL%/media/gallery-yoda.png"
       ],
       "license": "https://github.com/rsd-06/codecritter/blob/main/LICENSE",
       "isAccessibleForFree": true,
@@ -103,7 +103,7 @@
         "Follows Claude Code, Codex CLI, Cursor, Gemini CLI and other AI coding agents",
         "Stretch, water and Pomodoro reminders",
         "Peek mode hides it during fullscreen apps and videos",
-        "Pixel-art characters with live recolouring: Stitch, Yoda, and an original cat and dog with coat presets"
+        "Pixel-art characters with live recolouring: an original cat (the default) and dog with coat presets, plus optional fan-art Stitch and Yoda"
       ],
       "author": {
         "@id": "%SITE_URL%/#author"
@@ -130,6 +130,7 @@
       </a>
       <nav aria-label="Primary">
         <a href="/#see">See it</a>
+        <a href="/#characters">Characters</a>
         <a href="/#features">Features</a>
         <a href="/#agents">AI agents</a>
         <a href="/#open-source">Open source</a>
@@ -170,10 +171,10 @@
           </div>
           <div class="stage-controls">
             <div class="seg" role="group" aria-label="Choose a character">
-              <button type="button" data-char-btn="stitch" aria-pressed="false">Stitch</button>
-              <button type="button" data-char-btn="yoda" aria-pressed="true">Yoda</button>
-              <button type="button" data-char-btn="cat" aria-pressed="false">Cat</button>
+              <button type="button" data-char-btn="cat" aria-pressed="true">Cat</button>
               <button type="button" data-char-btn="dog" aria-pressed="false">Dog</button>
+              <button type="button" data-char-btn="stitch" aria-pressed="false">Stitch</button>
+              <button type="button" data-char-btn="yoda" aria-pressed="false">Yoda</button>
             </div>
             <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
           </div>
@@ -361,6 +362,61 @@
         </ol>
       </section>
 
+      <!-- ============================== CHARACTERS ============================== -->
+      <section class="section characters" id="characters" aria-labelledby="characters-h">
+        <div class="section-head">
+          <h2 id="characters-h">Available characters</h2>
+          <p>
+            CodeCritter starts with the original pixel cat. Switch to the dog, or to the optional fan-art characters, from
+            the tray or Settings. Every character can be recoloured live.
+          </p>
+        </div>
+        <ul class="char-grid">
+          <li class="char-card">
+            <div class="clip-media">
+              <video autoplay muted loop playsinline preload="none" poster="/media/clips/deadpan-cat.webp" width="512" height="512" aria-label="The cat slow-blinks, loafs when bored, kneads while code is typed, then flicks its tail when the build fails">
+                <source src="/media/clips/deadpan-cat.webm" type="video/webm" />
+                <source src="/media/clips/deadpan-cat.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="char-body">
+              <h3>Cat <span class="tag">Default</span></h3>
+              <p>Original and deadpan. It slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors.</p>
+              <p class="coats"><b>Coats:</b> black, tabby, orange, calico</p>
+            </div>
+          </li>
+          <li class="char-card">
+            <div class="clip-media">
+              <video autoplay muted loop playsinline preload="none" poster="/media/clips/good-dog.webp" width="512" height="512" aria-label="The dog tilts its head while the agent waits for an answer, then wags its tail and hops when the agent finishes">
+                <source src="/media/clips/good-dog.webm" type="video/webm" />
+                <source src="/media/clips/good-dog.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="char-body">
+              <h3>Dog</h3>
+              <p>Original and excitable. It tilts its head while it waits for you and wags and hops when your agent finishes.</p>
+              <p class="coats"><b>Coats:</b> golden, black and white, brown</p>
+            </div>
+          </li>
+          <li class="char-card char-card-text">
+            <div class="char-body">
+              <h3>Stitch</h3>
+              <p>Fan-art option</p>
+            </div>
+          </li>
+          <li class="char-card char-card-text">
+            <div class="char-body">
+              <h3>Yoda</h3>
+              <p>Fan-art option</p>
+            </div>
+          </li>
+        </ul>
+        <p class="char-note">
+          Stitch and Yoda are unofficial fan art of characters owned by Disney and Lucasfilm. See the
+          <a href="#disclaimer">disclaimer</a>.
+        </p>
+      </section>
+
       <!-- ============================== VIDEO ============================== -->
       <section class="video" id="video" hidden aria-labelledby="video-h">
         <h2 id="video-h">See it on a real desktop</h2>
@@ -418,12 +474,12 @@
 
         <figure class="gallery">
           <div class="gallery-imgs">
-            <img src="/media/gallery-stitch.png" width="1222" height="766" loading="lazy" decoding="async" alt="Stitch shown in 18 different facial expressions, drawn in pixel art" />
-            <img src="/media/gallery-yoda.png" width="1222" height="766" loading="lazy" decoding="async" alt="Yoda shown in 18 different facial expressions, drawn in pixel art" />
             <img src="/media/gallery-cat.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel cat shown in 18 different facial expressions" />
             <img src="/media/gallery-dog.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel dog shown in 18 different facial expressions" />
+            <img src="/media/gallery-stitch.png" width="1222" height="766" loading="lazy" decoding="async" alt="Stitch shown in 18 different facial expressions, drawn in pixel art" />
+            <img src="/media/gallery-yoda.png" width="1222" height="766" loading="lazy" decoding="async" alt="Yoda shown in 18 different facial expressions, drawn in pixel art" />
           </div>
-          <figcaption>Stitch, Yoda, and an original cat and dog, each with 18 expressions. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
+          <figcaption>The original cat and dog, plus the optional fan-art Stitch and Yoda, each with 18 expressions. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
         </figure>
       </section>
 
@@ -547,7 +603,7 @@ npm run dist</code></pre>
           </details>
           <details class="faq-item">
             <summary>Which characters can I pick?</summary>
-            <p>Stitch, Yoda, and an original pixel cat and dog. The cat is deadpan: it slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors. Coats: black, tabby, orange and calico. The dog is an excitable puppy: it wags when your agent finishes, tilts its head while waiting for you and does a "fetch" hop. Coats: golden, black and white, and brown. Every character can also be recoloured live in Settings.</p>
+            <p>The original pixel cat is the default, and there is an original dog too. Stitch and Yoda are optional fan-art characters you can switch to in Settings (see the <a href="#disclaimer">disclaimer</a>). The cat is deadpan: it slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors. Coats: black, tabby, orange and calico. The dog is an excitable puppy: it wags when your agent finishes, tilts its head while waiting for you and does a "fetch" hop. Coats: golden, black and white, and brown. Every character can also be recoloured live in Settings.</p>
           </details>
           <details class="faq-item">
             <summary>Does CodeCritter record what I type?</summary>
@@ -621,7 +677,7 @@ npm run dist</code></pre>
           <li><a href="https://www.instagram.com/rsd_exe/" rel="noopener me">Instagram: @rsd_exe</a></li>
         </ul>
       </div>
-      <p class="disclaimer">
+      <p class="disclaimer" id="disclaimer">
         CodeCritter is an independent, unofficial, non-commercial fan project. Stitch is a character of and copyright
         Disney. Yoda is a character of and copyright Lucasfilm Ltd. All rights belong to their respective owners.
         CodeCritter is not affiliated with, endorsed by or sponsored by Disney, Lucasfilm, or any of the AI-agent or
