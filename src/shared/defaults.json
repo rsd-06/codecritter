@@ -102,6 +102,7 @@
     "token": ""
   },
   "autostart": false,
+  "reducedMotion": false,
   "updates": {
     "auto": true
   },

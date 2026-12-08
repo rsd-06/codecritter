@@ -76,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   peek: { auto: true, edge: 'bottom' },
   agents: { enabled: true, port: AGENT_PORT, token: '' },
   autostart: false,
+  reducedMotion: false,
   updates: { auto: true },
   syncFolder: null,
   focus: DEFAULT_FOCUS,

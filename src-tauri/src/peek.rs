@@ -69,6 +69,18 @@ pub fn peek_position(
     }
 }
 
+/// Pure: the rect (x, y, w, h) whose edge the critter peeks from. Over a fullscreen app that is the whole
+/// monitor; otherwise the WORK AREA. Peeking from the monitor edge put the visible head inside the taskbar
+/// band, and the taskbar (also topmost) covers the overlay as soon as it is clicked or activated, so the
+/// head stayed visible through a transparent taskbar but every click went to whatever was under it.
+pub fn peek_area(monitor: (i32, i32, i32, i32), work: (i32, i32, i32, i32), fullscreen: bool) -> (i32, i32, i32, i32) {
+    if fullscreen || work.2 <= 0 || work.3 <= 0 {
+        monitor
+    } else {
+        work
+    }
+}
+
 /// Pure: what the auto detector should do on a poll. `Some(true)` = start peeking, `Some(false)` =
 /// stop (only if auto caused the peek), `None` = nothing.
 pub fn auto_action(fullscreen: bool, prev_fullscreen: bool, peeking: bool, auto_peeked: bool) -> Option<bool> {
@@ -291,6 +303,11 @@ fn fullscreen_app_active(_app: &AppHandle) -> bool {
     false
 }
 
+/// A fullscreen app is in front on the overlay's monitor (same probe as auto-peek).
+pub fn fullscreen_now(app: &AppHandle) -> bool {
+    fullscreen_app_active(app)
+}
+
 /// Move the overlay for the current peek state (call when peeking or the edge changed).
 fn apply(app: &AppHandle) {
     let Some(w) = winmgr::overlay(app) else { return };
@@ -313,10 +330,16 @@ fn apply(app: &AppHandle) {
         .or_else(|| app.primary_monitor().ok().flatten());
     let Some(m) = mon else { return };
     let (p, s) = (m.position(), m.size());
+    let wa = m.work_area();
+    let area = peek_area(
+        (p.x, p.y, s.width as i32, s.height as i32),
+        (wa.position.x, wa.position.y, wa.size.width as i32, wa.size.height as i32),
+        fullscreen_app_active(app),
+    );
     let edge = Edge::parse(&store::get_ptr(app, "/peek/edge"));
     let pos = peek_position(
         (hx, hy, ww, wh),
-        (p.x, p.y, s.width as i32, s.height as i32),
+        area,
         edge,
         PEEK_VISIBLE_FRACTION,
     );
@@ -526,6 +549,20 @@ mod tests {
         let d2 = (1920, 0, 1920, 1080);
         let (x, _) = peek_position((2000, 100, 256, 224), d2, Edge::Left, 1.0);
         assert_eq!(x, 1920);
+    }
+
+    // Regression (user video, peek + pause): the peeking head sat under the taskbar and was not clickable.
+    #[test]
+    fn manual_peek_uses_the_work_area_so_the_head_clears_the_taskbar() {
+        let monitor = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1032); // 48 px taskbar at the bottom
+        let area = peek_area(monitor, work, false);
+        let (_, y) = peek_position((800, 500, 320, 280), area, Edge::Bottom, PEEK_VISIBLE_FRACTION);
+        let visible_bottom = 1032;
+        assert_eq!(y + (280.0 * PEEK_VISIBLE_FRACTION).round() as i32, visible_bottom);
+        // over a fullscreen app (taskbar hidden) the real screen edge is used
+        assert_eq!(peek_area(monitor, work, true), monitor);
+        assert_eq!(peek_area(monitor, (0, 0, 0, 0), false), monitor);
     }
 
     #[test]

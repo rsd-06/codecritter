@@ -5,10 +5,12 @@ import type {
   AgentEvent,
   CursorSample,
   InputSample,
+  MotionSample,
   OverlayBridge,
   PomodoroState,
   ReminderEvent,
   Settings,
+  TakeoverPhase,
 } from '@shared/types';
 import { TauriBridge, isTauriRuntime } from '../tauri-bridge';
 
@@ -21,6 +23,7 @@ export interface MockLog {
   dragEnd: number;
   openSettings: number;
   contextMenu: number;
+  takeoverEnd: number;
   focusActions: FocusAction[];
 }
 
@@ -35,6 +38,7 @@ export class MockBridge implements OverlayBridge {
     dragEnd: 0,
     openSettings: 0,
     contextMenu: 0,
+    takeoverEnd: 0,
     focusActions: [],
   };
   /** hooks so the playground can move its fake overlay window */
@@ -57,6 +61,8 @@ export class MockBridge implements OverlayBridge {
   onPomodoro = (cb: Handler<PomodoroState>) => this.on('pomodoro', cb);
   onSettings = (cb: Handler<Settings>) => this.on('settings', cb);
   onPeek = (cb: Handler<boolean>) => this.on('peek', cb);
+  onMotion = (cb: Handler<MotionSample>) => this.on('motion', cb);
+  onTakeover = (cb: Handler<TakeoverPhase>) => this.on('takeover', cb);
   onFocus = (cb: Handler<FocusEvent>) => this.on('focus', cb);
   /** playground / tests: what to do when a Focus Guard button is pressed (stands in for the shell) */
   onFocusAction: ((a: FocusAction) => void) | null = null;
@@ -88,6 +94,11 @@ export class MockBridge implements OverlayBridge {
   };
   showContextMenu = (): void => {
     this.log.contextMenu++;
+  };
+  takeoverEnd = (): void => {
+    this.log.takeoverEnd++;
+    this.emitTakeover('return');
+    setTimeout(() => this.emitTakeover('home'), 400);
   };
 
   // ---- emit helpers
@@ -126,6 +137,12 @@ export class MockBridge implements OverlayBridge {
   }
   emitPeek(on: boolean): void {
     this.emit('peek', on);
+  }
+  emitMotion(m: MotionSample): void {
+    this.emit('motion', m);
+  }
+  emitTakeover(phase: TakeoverPhase): void {
+    this.emit('takeover', phase);
   }
   /** Merge a patch into the mock settings and broadcast. */
   emitSettings(patch: Partial<Settings> = {}): Settings {

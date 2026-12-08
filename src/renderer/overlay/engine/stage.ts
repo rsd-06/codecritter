@@ -3,10 +3,12 @@ import { BubbleView } from './bubble';
 import type { StageOverlay } from './focusUi';
 import { ParticleSystem } from './particles';
 import { peekPlacement } from './peek';
+import { shearBands } from './shear';
 import {
   BOX,
   BOX_X,
   BOX_Y,
+  FEET_Y,
   STAGE_H,
   STAGE_W,
   defaultPoseState,
@@ -38,6 +40,18 @@ export class Stage {
   private readonly layer: CanvasRenderingContext2D;
   private readonly layerCanvas: HTMLCanvasElement;
   private dpr = 1;
+  private shearCanvas: HTMLCanvasElement | null = null;
+  private shearC: CanvasRenderingContext2D | null = null;
+
+  /** Scratch layer for the lean, created on first use (most sessions never drag). */
+  private shearCtx(): CanvasRenderingContext2D {
+    if (!this.shearC) {
+      this.shearCanvas = makeCanvas(STAGE_W, STAGE_H);
+      this.shearC = this.shearCanvas.getContext('2d')!;
+      this.shearC.imageSmoothingEnabled = false;
+    }
+    return this.shearC;
+  }
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -151,8 +165,27 @@ export class Stage {
         l.translate(-BOX / 2, -BOX / 2);
       }
     } else l.translate(BOX_X, BOX_Y);
-    this.character.draw(l, this.pose, t);
-    l.restore();
+    const lean = this.pose.peek > 0 ? 0 : Math.round(this.pose.lean ?? 0);
+    if (lean === 0) {
+      this.character.draw(l, this.pose, t);
+      l.restore();
+    } else {
+      // draw upright into a scratch layer, then copy it row band by row band, shifted (crisp lean)
+      const s = this.shearCtx();
+      s.clearRect(0, 0, STAGE_W, STAGE_H);
+      s.save();
+      s.translate(BOX_X, BOX_Y);
+      this.character.draw(s, this.pose, t);
+      s.restore();
+      l.restore();
+      const a = this.character.anchors(this.pose);
+      const top = Math.round(BOX_Y + a.headTop + this.pose.offsetY);
+      const feet = Math.round(BOX_Y + FEET_Y + this.pose.offsetY);
+      for (const band of shearBands(STAGE_H, top, feet, lean)) {
+        const h = band.y1 - band.y0;
+        l.drawImage(this.shearCanvas!, 0, band.y0, STAGE_W, h, band.dx, band.y0, STAGE_W, h);
+      }
+    }
     b.drawImage(this.layerCanvas, 0, 0);
 
     this.particles.draw(b);

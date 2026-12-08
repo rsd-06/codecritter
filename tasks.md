@@ -151,6 +151,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] AUR PKGBUILD + .SRCINFO + update.sh (packaging/aur), docs/linux.md
 - [ ] WSLg / podman local verification (blocked on apt packages in Ubuntu-24.04)
 - [ ] Publish codecritter-bin to the AUR (maintainer account, steps in docs/linux.md)
+## v0.3 motion [motion/v0.3] - owns src-tauri/src/motion.rs, winmgr window motion, overlay engine mochi/shear/scheduler, behavior/hover
+- [x] Click-through gate re-asserts hover state (fixes peek/pause right-click falling through to the app behind); regression test behavior/hover.test.ts
+- [x] Mochi drag: window follows the cursor on a critically damped spring (Rust animator, 60 Hz only while moving); squash/stretch from window velocity, volume preserving, clamped 0.8..1.25; crisp row-shear lean; release settle + floor snap + landing squash
+- [x] One easing vocabulary for window moves (motion.rs: ease_in_out_cubic + tween_ms) for peek in/out, scale changes, takeover; atomic move+resize (SetWindowPos on Windows, one main-thread turn elsewhere)
+- [x] Stretch takeover: travel to the screen centre, grow through whole scales, exaggerated stretch routine until click/pet or 20 s, then home; skipped in DND / fullscreen / peek / hidden / reduced motion; tray "Stretch now"
+- [x] Scheduler: display rate (rAF) only while interacting, 30 fps for the on-screen routine, otherwise the 12 fps / sleep cadence
+- [x] Settings: Reduce motion toggle (`reducedMotion`)
+- [ ] Lead: macOS/Linux CI smoke of the animator (`place` uses run_on_main_thread there; only cargo check on Windows locally)
 
 ## v0.3 Focus Guard [focus agent] - owns src-tauri/src/focus/**, overlay/behavior/focus*.ts, overlay/engine/focusUi.ts, settings/Focus.tsx, shared/focus.ts
 - [x] Pure rule classifier + budget state machine (Rust, 45 unit tests incl. escalation, snooze, DND/break, peek, typing, close safety)

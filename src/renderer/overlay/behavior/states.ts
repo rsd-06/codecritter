@@ -9,6 +9,7 @@ import { agentLabel, pick, truncate } from './strings';
 export type StateId =
   | 'peek'
   | 'drag'
+  | 'takeover'
   | 'reminder'
   | 'focus'
   | 'agentDone'
@@ -28,6 +29,7 @@ export type StateId =
 export const STATE_ORDER: readonly StateId[] = [
   'peek',
   'drag',
+  'takeover',
   'reminder',
   'focus',
   'agentDone',
@@ -129,6 +131,22 @@ class Drag extends Base {
   nextEvent(b: Brain): number {
     const left = b.dizzyUntil - b.t();
     return left > 0 ? Math.max(0.05, left) : Infinity;
+  }
+}
+
+/* ---------------------------------------------------------------- stretch takeover ---- */
+
+/** The critter came to the screen centre for a stretch break (see Brain.handleTakeover). */
+class Takeover extends Base {
+  readonly id = 'takeover';
+  wants(b: Brain): boolean {
+    return b.takeover !== null;
+  }
+  update(_dt: number, b: Brain): void {
+    b.takeoverPose();
+  }
+  animates(): boolean {
+    return true;
   }
 }
 
@@ -602,6 +620,7 @@ export function createStates(): BState[] {
   const all: Record<StateId, BState> = {
     peek: new Peek(),
     drag: new Drag(),
+    takeover: new Takeover(),
     reminder: new Reminder(),
     focus: new FocusState(),
     agentDone: new AgentDone(),

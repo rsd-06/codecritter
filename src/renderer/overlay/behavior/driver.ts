@@ -1,5 +1,14 @@
 // Glue between the pure Brain and the DOM-side Stage + SoundEngine. Implements the scheduler's Tickable.
-import type { AgentEvent, CursorSample, InputSample, PomodoroState, ReminderEvent, Settings } from '@shared/types';
+import type {
+  AgentEvent,
+  CursorSample,
+  InputSample,
+  MotionSample,
+  PomodoroState,
+  ReminderEvent,
+  Settings,
+  TakeoverPhase,
+} from '@shared/types';
 import type { Tickable } from '../engine/scheduler';
 import type { SoundEngine } from '../engine/sound';
 import type { Stage } from '../engine/stage';
@@ -57,6 +66,12 @@ export class OverlayDriver implements Tickable {
   handlePeek(on: boolean): void {
     this.brain.handlePeek(on);
   }
+  handleMotion(m: MotionSample): void {
+    this.brain.handleMotion(m);
+  }
+  handleTakeover(phase: TakeoverPhase): void {
+    this.brain.handleTakeover(phase);
+  }
   acknowledge(): void {
     this.brain.acknowledge();
   }
@@ -78,6 +93,9 @@ export class OverlayDriver implements Tickable {
 
   update(dt: number): void {
     this.brain.update(dt);
+  }
+  fps(): number {
+    return this.brain.fps();
   }
   render(): void {
     this.stage.render(this.brain.t());

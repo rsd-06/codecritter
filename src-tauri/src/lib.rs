@@ -4,6 +4,7 @@ use tauri::Manager;
 
 mod autostart;
 mod commands;
+mod motion;
 mod i18n;
 mod state;
 mod store;
@@ -64,6 +65,7 @@ pub fn run() {
             commands::drag_start,
             commands::drag_move,
             commands::drag_end,
+            commands::takeover_end,
             commands::open_settings,
             commands::show_context_menu,
             commands::pomodoro_cmd,

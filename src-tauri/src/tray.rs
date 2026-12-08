@@ -75,6 +75,7 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &MenuItem::with_id(app, "pomo:stop", tr(app, "tray.stop"), true, None::<&str>)?,
         ],
     )?;
+    let stretch = MenuItem::with_id(app, "stretch", tr(app, "tray.stretchNow"), true, None::<&str>)?;
     let peek_i = CheckMenuItem::with_id(app, "peek", tr(app, "tray.peek"), true, state::is_peeking(app), None::<&str>)?;
     let pause = CheckMenuItem::with_id(app, "pause", tr(app, "tray.pauseReactions"), true, state::is_paused(app), None::<&str>)?;
     let mute = CheckMenuItem::with_id(app, "mute", tr(app, "tray.mute"), true, muted, None::<&str>)?;
@@ -95,7 +96,7 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let (s1, s2) = (sep()?, sep()?);
     Menu::with_items(
         app,
-        &[&char_menu, &s1, &pomodoro, &peek_i, &pause, &focus_pause, &mute, &hide, &s2, &settings, &update, &quit],
+        &[&char_menu, &s1, &pomodoro, &stretch, &peek_i, &pause, &focus_pause, &mute, &hide, &s2, &settings, &update, &quit],
     )
 }
 
@@ -115,6 +116,7 @@ pub fn handle_menu_id(app: &AppHandle, id: &str) {
         id if id.starts_with("pomo:") => {
             scheduler::pomodoro_cmd(app, &id["pomo:".len()..]);
         }
+        "stretch" => scheduler::stretch_now(app),
         "peek" => peek::set_peek(app, !state::is_peeking(app)),
         "pause" => state::set_paused(app, !state::is_paused(app)),
         "mute" => {

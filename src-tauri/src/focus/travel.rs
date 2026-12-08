@@ -1,9 +1,10 @@
 //! The critter's trip to the top edge of the distracting window and back.
 //!
-//! The overlay is moved with `winmgr::set_peek_position` (the same "go somewhere temporarily, never persist,
-//! restore home afterwards" mechanism peek mode uses), so a visit never overwrites the saved position.
-//! Pure geometry + easing live at the top (unit-tested); the thread below only steps them at ~30 fps and
-//! only while a visit is active (it blocks on a channel otherwise: no idle wake-ups).
+//! The trip is locked like peek (`winmgr::set_peek_position`: "go somewhere temporarily, never persist,
+//! restore home afterwards"), so a visit never overwrites the saved position. The legs are eased tweens of the
+//! shared window animator (`winmgr::visit_to`, the same curve as every other window move); the stretch takeover
+//! wins over a visit (the walk waits and resumes). Pure geometry lives at the top (unit-tested); the thread below
+//! only checks progress at ~30 fps while a visit is active (it blocks on a channel otherwise: no idle wake-ups).
 
 use super::sys;
 use crate::{state, winmgr};
@@ -13,7 +14,7 @@ use std::{
         mpsc::{channel, RecvTimeoutError, Sender},
         OnceLock,
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tauri::{AppHandle, Manager};
 
@@ -26,15 +27,6 @@ pub type Rect = (i32, i32, i32, i32);
 const STAGE_H: f64 = 112.0;
 const FEET_Y: f64 = 110.0;
 const HEADROOM: f64 = 56.0;
-
-pub fn ease_in_out(u: f64) -> f64 {
-    let u = u.clamp(0.0, 1.0);
-    if u < 0.5 {
-        4.0 * u * u * u
-    } else {
-        1.0 - (-2.0 * u + 2.0).powi(3) / 2.0
-    }
-}
 
 /// Top-left of the overlay so the critter stands on the top edge of `win` (near the tab strip / title bar),
 /// clear of the caption buttons, never off its monitor. `size` is the overlay's outer size, `sf` the DPI
@@ -52,15 +44,6 @@ pub fn target_position(win: Rect, size: (i32, i32), mon: Rect, sf: f64) -> (i32,
     let y = (feet - feet_off).round() as i32;
     let max_x = (mon.2 - size.0).max(mon.0);
     (x.clamp(mon.0, max_x), y.min((mon.3 - size.1).max(mon.1)))
-}
-
-/// Seconds a trip of `dist` px takes (fast enough to feel purposeful, slow enough to follow).
-pub fn trip_secs(dist: f64) -> f64 {
-    (dist / 1100.0).clamp(0.8, 1.8)
-}
-
-fn lerp(a: (f64, f64), b: (f64, f64), u: f64) -> (f64, f64) {
-    (a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u)
 }
 
 #[derive(Debug)]
@@ -81,38 +64,23 @@ pub fn send(cmd: Cmd) {
     }
 }
 
-struct Anim {
-    from: (f64, f64),
-    to: (f64, f64),
-    t0: Instant,
-    dur: f64,
-}
-
-impl Anim {
-    fn new(from: (f64, f64), to: (f64, f64)) -> Anim {
-        let d = ((to.0 - from.0).powi(2) + (to.1 - from.1).powi(2)).sqrt();
-        Anim { from, to, t0: Instant::now(), dur: trip_secs(d) }
-    }
-    fn at(&self) -> ((f64, f64), bool) {
-        let u = self.t0.elapsed().as_secs_f64() / self.dur;
-        (lerp(self.from, self.to, ease_in_out(u)), u >= 1.0)
-    }
-}
-
 enum Phase {
-    Going(Anim),
+    /// Walking to the window edge (an eased tween in the shared window animator).
+    Going,
     /// Sitting on the edge; follows the window if it moves.
     Hover,
-    Home(Anim),
+    /// Walking back home (eased by `winmgr::set_peek_position(None)`); done when the animator is idle.
+    Home,
 }
 
 struct Trip {
     window: u64,
     phase: Phase,
-    pos: (f64, f64),
-    /// Where we last put the overlay (to notice the user dragging it).
-    last_set: (i32, i32),
+    /// Where the current leg is heading / where the critter sits (to notice the user dragging it).
+    goal: (i32, i32),
     arrived: bool,
+    /// The stretch takeover borrowed the window: resume the walk once it is home again.
+    paused: bool,
 }
 
 fn overlay_pos(app: &AppHandle) -> Option<(i32, i32)> {
@@ -132,11 +100,15 @@ fn aim(app: &AppHandle, window: u64) -> Option<(i32, i32)> {
     Some(target_position(rect, (size.width as i32, size.height as i32), mon, m.scale_factor()))
 }
 
-fn put(app: &AppHandle, trip: &mut Trip, pos: (f64, f64)) {
-    trip.pos = pos;
-    let p = (pos.0.round() as i32, pos.1.round() as i32);
-    trip.last_set = p;
-    winmgr::set_peek_position(app, Some(p));
+fn dist(a: (i32, i32), b: (i32, i32)) -> f64 {
+    ((a.0 - b.0) as f64).hypot((a.1 - b.1) as f64)
+}
+
+/// Start (or re-aim) the walk to the window edge through the shared eased animator.
+fn walk_to(app: &AppHandle, trip: &mut Trip, to: (i32, i32)) {
+    trip.goal = to;
+    trip.phase = Phase::Going;
+    winmgr::visit_to(app, to);
 }
 
 fn emit(app: &AppHandle, ev: serde_json::Value) {
@@ -153,27 +125,40 @@ fn step(app: &AppHandle, trip: &mut Trip) -> bool /* keep going */ {
     if state::is_peeking(app) {
         return false; // peek mode owns the overlay now
     }
+    // the stretch takeover wins: hold still until it has brought the critter home, then walk again
+    if winmgr::takeover_active(app) {
+        trip.paused = true;
+        return true;
+    }
     // the user grabbed the critter and moved it: that is "leave me alone", not a click
-    if app.state::<state::AppState>().drag.lock().is_some() {
+    if winmgr::user_moving(app) {
         if let Some(now) = overlay_pos(app) {
-            if (now.0 - trip.last_set.0).abs() > 10 || (now.1 - trip.last_set.1).abs() > 10 {
+            if dist(now, trip.goal) > 10.0 {
                 dismissed(app);
                 return false;
             }
         }
         return true;
     }
-    match &trip.phase {
-        Phase::Going(a) => {
+    if trip.paused {
+        trip.paused = false;
+        if !matches!(trip.phase, Phase::Home) {
+            match aim(app, trip.window) {
+                Some(to) => walk_to(app, trip, to),
+                None => return go_home(app, trip),
+            }
+            return true;
+        }
+    }
+    match trip.phase {
+        Phase::Going => {
             let Some(target) = aim(app, trip.window) else {
                 return go_home(app, trip);
             };
-            // aim at where the window is NOW, so a window that moves while we walk is still reached
-            let u = a.t0.elapsed().as_secs_f64() / a.dur;
-            let to = (target.0 as f64, target.1 as f64);
-            let p = lerp(a.from, to, ease_in_out(u));
-            put(app, trip, p);
-            if u >= 1.0 {
+            // the window moved while we walk: re-aim so it is still reached
+            if dist(target, trip.goal) > 24.0 {
+                walk_to(app, trip, target);
+            } else if winmgr::motion_is_idle(app) {
                 trip.phase = Phase::Hover;
                 if !trip.arrived {
                     trip.arrived = true;
@@ -186,37 +171,36 @@ fn step(app: &AppHandle, trip: &mut Trip) -> bool /* keep going */ {
             let Some(target) = aim(app, trip.window) else {
                 return go_home(app, trip);
             };
-            let to = (target.0 as f64, target.1 as f64);
-            let d = ((to.0 - trip.pos.0).powi(2) + (to.1 - trip.pos.1).powi(2)).sqrt();
-            if d > 1.0 {
-                let next = if d < 2.0 { to } else { lerp(trip.pos, to, 0.35) };
-                put(app, trip, next);
+            let d = dist(target, trip.goal);
+            if d > 60.0 {
+                walk_to(app, trip, target); // the window jumped: walk there
+            } else if d >= 1.0 && winmgr::motion_is_idle(app) {
+                trip.goal = target;
+                winmgr::visit_follow(app, target); // dragged window: stick to its edge
             }
             true
         }
-        Phase::Home(a) => {
-            let (p, done) = a.at();
-            if done {
-                winmgr::set_peek_position(app, None);
+        Phase::Home => {
+            if winmgr::motion_is_idle(app) {
                 emit(app, json!({ "kind": "home" }));
                 return false;
             }
-            put(app, trip, p);
             true
         }
     }
 }
 
-/// Start the walk back to the pre-visit spot (or finish at once when already there).
+/// Start the walk back to the pre-visit spot (or finish at once when there is none).
 fn go_home(app: &AppHandle, trip: &mut Trip) -> bool {
     let home = *app.state::<state::AppState>().peek_restore.lock();
+    winmgr::set_peek_position(app, None); // eased back through the animator
     match home {
-        Some((x, y)) => {
-            trip.phase = Phase::Home(Anim::new(trip.pos, (x as f64, y as f64)));
+        Some(h) => {
+            trip.goal = h;
+            trip.phase = Phase::Home;
             true
         }
         None => {
-            winmgr::set_peek_position(app, None);
             emit(app, json!({ "kind": "home" }));
             false
         }
@@ -245,36 +229,39 @@ pub fn start(app: AppHandle) {
                 };
                 match cmd {
                     Some(Cmd::Go(window)) => {
-                        // never while peeking (a fullscreen app is in front) or while dragging
+                        // never while peeking (a fullscreen app is in front)
                         if state::is_peeking(&app) {
                             continue;
                         }
                         match trip.as_mut() {
                             Some(t) => {
                                 t.window = window;
-                                let to = aim(&app, window).map(|p| (p.0 as f64, p.1 as f64)).unwrap_or(t.pos);
-                                t.phase = Phase::Going(Anim::new(t.pos, to));
                                 t.arrived = false;
+                                if !winmgr::takeover_active(&app) {
+                                    if let Some(to) = aim(&app, window) {
+                                        walk_to(&app, t, to);
+                                    }
+                                } else {
+                                    t.paused = true;
+                                }
                             }
                             None => {
                                 let Some(cur) = overlay_pos(&app) else { continue };
-                                let from = (cur.0 as f64, cur.1 as f64);
                                 // first call records the pre-visit position as "home" and locks persistence
                                 winmgr::set_peek_position(&app, Some(cur));
-                                let to = aim(&app, window).map(|p| (p.0 as f64, p.1 as f64)).unwrap_or(from);
-                                trip = Some(Trip {
-                                    window,
-                                    phase: Phase::Going(Anim::new(from, to)),
-                                    pos: from,
-                                    last_set: cur,
-                                    arrived: false,
-                                });
+                                let mut t = Trip { window, phase: Phase::Going, goal: cur, arrived: false, paused: false };
+                                if winmgr::takeover_active(&app) {
+                                    t.paused = true; // the takeover wins; walk once it is over
+                                } else if let Some(to) = aim(&app, window) {
+                                    walk_to(&app, &mut t, to);
+                                }
+                                trip = Some(t);
                             }
                         }
                     }
                     Some(Cmd::Return) => {
                         if let Some(t) = trip.as_mut() {
-                            if !matches!(t.phase, Phase::Home(_)) && !go_home(&app, t) {
+                            if !matches!(t.phase, Phase::Home) && !go_home(&app, t) {
                                 trip = None;
                             }
                         } else if app.state::<state::AppState>().peek_locked.load(std::sync::atomic::Ordering::Relaxed)
@@ -308,28 +295,6 @@ mod tests {
 
     const MON: Rect = (0, 0, 1920, 1080);
     const SIZE: (i32, i32) = (256, 224); // scale 2 at 100% DPI
-
-    #[test]
-    fn easing_is_monotonic_and_pinned() {
-        assert_eq!(ease_in_out(0.0), 0.0);
-        assert_eq!(ease_in_out(1.0), 1.0);
-        assert!((ease_in_out(0.5) - 0.5).abs() < 1e-9);
-        let mut prev = 0.0;
-        for i in 0..=100 {
-            let v = ease_in_out(i as f64 / 100.0);
-            assert!(v >= prev);
-            prev = v;
-        }
-        assert_eq!(ease_in_out(-3.0), 0.0);
-        assert_eq!(ease_in_out(9.0), 1.0);
-    }
-
-    #[test]
-    fn trip_time_is_clamped() {
-        assert_eq!(trip_secs(10.0), 0.8);
-        assert_eq!(trip_secs(100_000.0), 1.8);
-        assert!(trip_secs(1100.0) > 0.99 && trip_secs(1100.0) < 1.01);
-    }
 
     #[test]
     fn stands_on_the_top_edge_of_a_floating_window() {

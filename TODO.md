@@ -25,6 +25,12 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [x] Character picker in Settings and the tray shows all four characters, with previews.
 - [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
 
+### Motion
+
+- [x] Soft "mochi" dragging: smooth follow, gentle squash/stretch and lean, a wobble and a soft landing.
+- [x] Stretch reminder comes to the middle of the screen, grows big and stretches with you until you click it.
+- [x] Smooth, consistent window moves (peek, size changes) and a Reduce motion setting.
+- [x] Fixed: in peek mode the visible head could let clicks fall through to the app behind it.
 ### Focus Guard
 
 - [x] Opt-in Focus Guard: foreground app/title classifier (Windows, macOS, Linux X11), per-category budgets, nudge, shrink + walk to the window's top edge with antics and Back to work / 5 more minutes buttons, optional close-the-tab (browser only), tray pause, Today panel, rule editor

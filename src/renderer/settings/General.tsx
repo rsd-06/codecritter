@@ -307,6 +307,13 @@ export const GeneralTab = memo(function GeneralTab() {
         </div>
       </div>
 
+      <Toggle
+        label={t('general.reduceMotion')}
+        hint={t('general.reduceMotion.hint')}
+        checked={settings.reducedMotion}
+        onChange={(on) => save({ reducedMotion: on })}
+      />
+
       <div className="group">
         <Toggle
           label={t('general.peek')}
