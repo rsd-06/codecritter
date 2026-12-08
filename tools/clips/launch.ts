@@ -16,6 +16,8 @@ import { createCharacter } from '../../src/renderer/overlay/characters';
 import { drawText, glyph, textWidth } from '../../src/renderer/overlay/engine/font';
 import { Stage } from '../../src/renderer/overlay/engine/stage';
 import { STAGE_H, STAGE_W } from '../../src/renderer/overlay/engine/types';
+// The new cat logo (mark + wordmark, light-on-dark variant) made by tools/logo.py; served by vite from the repo.
+import logoUrl from '../../docs/media/logo-cat-dark.png?url';
 
 /* ------------------------------------------------------------------ constants & helpers ---- */
 
@@ -687,7 +689,7 @@ const focus: SceneDef = {
 };
 
 /* ----- 5: stretch takeover: the dog grows to the screen centre and stretches */
-const STRETCH_TARGET = { x: W / 2, y: 925, scale: 10 };
+const STRETCH_TARGET = { x: W / 2, y: 960, scale: 10 };
 const stretch: SceneDef = {
   id: 'stretch',
   from: 28,
@@ -724,7 +726,7 @@ const stretch: SceneDef = {
     rect(g, 0, 0, W, H, `rgba(6,8,24,${(0.62 * smooth(s / 0.5)).toFixed(3)})`);
   },
   front(g) {
-    headline(g, ['Stretch reminders', 'take over.'], 90, 64, 9, [C.text, C.gold]);
+    headline(g, ['Stretch reminders', 'take over.'], 90, 48, 8, [C.text, C.gold]);
   },
 };
 
@@ -827,14 +829,19 @@ const end: SceneDef = {
   },
   front(g, _r, s) {
     const u = clamp01(easeOutBack(s / 0.35));
-    const name = 'CodeCritter';
-    const px = 22;
-    const nw = pixW(name, px);
-    const y = Math.round(lerp(120, 0, u));
-    pix(g, name, Math.round(W / 2 - nw / 2), 210 + y, px, C.text, C.ink);
+    // cat logo lockup (mark + wordmark) on a dark plate so the rose "Critter" keeps its contrast on the dusk sky;
+    // 0.75 x 1376x256 puts every logo pixel on the 6 px scene grid
+    const lw = Math.round(logo.naturalWidth * 0.75);
+    const lh = Math.round(logo.naturalHeight * 0.75);
+    const lx = Math.round((W - lw) / 2);
+    const ly = 170 + Math.round(lerp(120, 0, u));
     g.setTransform(1, 0, 0, 1, 0, 0);
-    rect(g, Math.round(W / 2 - nw / 2), 210 + 5 * px + 24 + y, nw, 12, C.gold);
-    if (s > 0.35) pixCentered(g, 'Free & open source', W / 2, 470, 11, C.gold, C.ink);
+    rect(g, lx - 72, ly - 42, lw + 144, lh + 84, C.ink);
+    rect(g, lx - 66, ly - 36, lw + 132, lh + 72, 'rgba(26,32,72,0.97)');
+    rect(g, lx - 66, ly - 36, lw + 132, 6, C.gold);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(logo, lx, ly, lw, lh);
+    if (s > 0.35) pixCentered(g, 'Free & open source', W / 2, 500, 11, C.gold, C.ink);
     if (s > 0.7) {
       pixCentered(g, 'codecritter.vercel.app', W / 2, 640, 10, C.cyan, C.ink);
       pixCentered(g, 'github.com/rsd-06/codecritter', W / 2, 740, 10, C.mint, C.ink);
@@ -857,6 +864,12 @@ snap.width = W;
 snap.height = H;
 const snapG = snap.getContext('2d')!;
 let haveSnap = false;
+
+const logo = new Image();
+const logoReady = (async (): Promise<void> => {
+  logo.src = logoUrl;
+  await logo.decode();
+})();
 
 const FRAMES = Math.round(DURATION * FPS);
 const startOf = (sc: SceneDef): number => sc.from * BEAT;
@@ -934,6 +947,7 @@ const api = {
     beat: BEAT,
     scenes: SCENES.map((sc) => ({ id: sc.id, from: startOf(sc), to: endOf(sc) })),
   }),
+  ready: () => logoReady,
   next: (save = true) => renderFrame(save),
   events: () => events,
 };

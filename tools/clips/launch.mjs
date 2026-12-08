@@ -57,6 +57,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
   await page.goto('http://127.0.0.1:5183/launch.html');
   await page.waitForFunction(() => window.launch);
+  await page.evaluate(() => window.launch.ready());
   meta = await page.evaluate(() => window.launch.meta());
   const want = at ? new Set(at.map((t) => Math.round(t * meta.fps))) : null;
   for (let i = 0; i < meta.frames; i++) {
