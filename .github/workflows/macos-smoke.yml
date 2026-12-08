@@ -1,7 +1,7 @@
 name: macOS smoke
 
 # Builds the universal .app/.dmg once (Apple Silicon runner), then installs and launches it on BOTH an
-# Apple Silicon (macos-14) and an Intel (macos-15-intel; GitHub retired macos-13) runner, checks the ad-hoc
+# Apple Silicon (macos-15) and an Intel (macos-15-intel; GitHub retired macos-13) runner, checks the ad-hoc
 # signature / LSUIElement / health endpoint / overlay window, and uploads screenshots + logs as artifacts.
 # CI runners have no Accessibility / Input Monitoring grant: the app must still run (input disabled).
 on:
@@ -12,7 +12,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             arch: arm64
           - os: macos-15-intel
             arch: x86_64
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15-intel]
+        os: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
