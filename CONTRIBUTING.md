@@ -36,7 +36,7 @@ Disk tip: Rust build output is large (several GB with debug + release). Keep it 
 | `npm run dist` | `tauri build`: release exe + installers (NSIS and MSI on Windows) under `$CARGO_TARGET_DIR/release/bundle` |
 | `npm run gen:defaults` | Regenerate `src/shared/defaults.json` (embedded by Rust) from `defaults.ts`; a test fails if it is stale |
 | `npm run sprites:export` | Render every character frame to `tools/out/` using the real engine (Node, no browser) |
-| `python tools/make_icons.py` | From the export: icons, tray PNGs, README gallery and GIFs (use `.venv`, needs Pillow) |
+| `python tools/make_icons.py` | Brand app icon + tray PNGs; `media`: README gallery and GIFs from the export (use `.venv`, needs Pillow) |
 
 Before opening a PR run `npm run typecheck && npm test && npm run lint && npm run build && npm run test:rust`. `cargo test` needs the built front end (`dist-tauri/`), so run `npm run build` first.
 
@@ -51,7 +51,7 @@ The binding contracts live in [docs/PLAN.md](docs/PLAN.md) (section 4 is the con
 - `src/renderer/settings` - the React settings UI.
 - `src/shared` - the TypeScript contract (types, IPC names, defaults).
 - `bin/critter-hook.mjs` - the zero-dependency CLI that agent hooks call (bundled as a Tauri resource).
-- `tools/` - asset pipeline (`sprite-export.ts`, `make_icons.py`, `gen-defaults.mjs`).
+- `tools/` - asset pipeline (`sprite-export.ts`, `logo.py`, `make_icons.py`, `gen-defaults.mjs`).
 
 Rules of the road:
 

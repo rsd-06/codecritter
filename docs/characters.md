@@ -84,14 +84,14 @@ Brow and eye knobs live in `EyeSpec` (`style: 'solid' | 'sclera'`, eye centres a
 
 1. Add the id to `CharacterId` in `src/shared/types.ts` and a default palette to `DEFAULT_PALETTES` in `src/shared/defaults.ts` (a settings migration is not needed for new keys that have defaults, but check `src/shared/defaults.test.ts`).
 2. Export `createMyCharRig()` and `createMyChar = (p) => createRigCharacter(createMyCharRig(), p)`; add it to `createCharacter` in `characters/index.ts`.
-3. Register it in `characters/index.ts` (`FACTORIES`, `CHARACTER_IDS`, `CHARACTER_NAMES`): the settings picker, playground, gallery and sprite export read that list. Add its voice in `engine/sound.ts`, its personalised lines in `behavior/strings.ts` (3+ variants per key), and an entry in `CHARACTERS` in `src-tauri/src/tray.rs` (plus its tray PNGs, which `include_bytes!` needs at compile time).
-4. Add colour presets (`PRESETS`, first = defaults) and optional per-character palette labels (`paletteLabel`) in `src/renderer/settings/helpers.ts`, and `CHARS`/`HEAD_BOX`/`ICON_BG` in `tools/make_icons.py`. `characters/characters.test.ts` checks metrics, anchors, eye tracking, peek and that every expression/pose/paw/prop draws.
+3. Register it in `characters/index.ts` (`FACTORIES`, `CHARACTER_IDS`, `CHARACTER_NAMES`): the settings picker, playground, gallery and sprite export read that list. Add its voice in `engine/sound.ts`, its personalised lines in `behavior/strings.ts` (3+ variants per key), and an entry in `CHARACTERS` in `src-tauri/src/tray.rs` (the tray icon itself is the brand cat for every character).
+4. Add colour presets (`PRESETS`, first = defaults) and optional per-character palette labels (`paletteLabel`) in `src/renderer/settings/helpers.ts`, and `CHARS` in `tools/make_icons.py`. `characters/characters.test.ts` checks metrics, anchors, eye tracking, peek and that every expression/pose/paw/prop draws.
 
 ## Gallery workflow
 
 1. `npm run playground`, then open http://localhost:5174/playground/gallery.html. Query parameters: `?mode=expressions|poses|paws|props&pose=&paws=&scale=2&only=mychar`. Iterate on the grids with hot reload and check all 18 expressions, every pose and the props.
 2. Use `index.html` in the playground (fake desktop + buttons for every event) to see it behave: knead, overheat, hop, sleep, peek.
-3. Run `npm run sprites:export` to render the same frames headlessly into `tools/out/`, then `python tools/make_icons.py` to regenerate icons, tray images and the README galleries/GIFs. Commit the regenerated `build/`, `resources/tray/` and `docs/media/`.
+3. Run `npm run sprites:export` to render the same frames headlessly into `tools/out/`, then `python tools/make_icons.py media` to regenerate the README galleries/GIFs. Commit the regenerated `docs/media/`.
 4. `npm test` - rig/expression tests catch invalid colour keys and missing variants.
 
-Tips: keep heads readable at 16x16 (tray icon is a head crop); keep a 1px outline in `o`; avoid single-pixel details in the body that vanish when squashed; add a `stamp`ed highlight rather than a new colour key.
+Tips: keep a 1px outline in `o`; avoid single-pixel details in the body that vanish when squashed; add a `stamp`ed highlight rather than a new colour key.

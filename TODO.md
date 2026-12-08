@@ -25,6 +25,10 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [x] Character picker in Settings and the tray shows all four characters, with previews.
 - [ ] Website: add the new characters to the hero switcher, clips and download page imagery.
 
+### Branding
+
+- [x] Rebrand around the original Cat: pixel cat-head logo + two-tone "CodeCritter" wordmark, rose app icon, one brand tray icon (coloured on Windows/Linux, template on macOS), favicons and OG images with the Cat and Dog. Old Stitch/Yoda logo and icon files moved to `archive/legacy-media/`.
+
 ### Motion
 
 - [x] Soft "mochi" dragging: smooth follow, gentle squash/stretch and lean, a wobble and a soft landing.

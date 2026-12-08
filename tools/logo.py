@@ -1,16 +1,18 @@
-"""CodeCritter logo: a pixel-art Yoda head mark + a pixel wordmark, drawn as code (no source art needed).
+"""CodeCritter brand: the deadpan black cat head (our own Cat, characters/cat.ts) + the two-tone pixel wordmark.
 
-    .venv\\Scripts\\python.exe tools\\logo.py            # writes every asset below
-    .venv\\Scripts\\python.exe tools\\logo.py --sheet X  # (dev) variant comparison sheet to X.png
+    .venv\\Scripts\\python.exe tools\\logo.py            # writes every site / README asset below
+    .venv\\Scripts\\python.exe tools\\logo.py --sheet X  # (dev) preview sheet (mark, small sizes, tiles, lockup) to X.png
 
 Outputs:
     site/public/logo-mark.svg  logo.svg (mark + wordmark)
-    site/public/favicon-16.png favicon-32.png apple-touch-icon.png icon-512.png
-    site/public/media/og.png + og-download.png (1200x630, both characters + new logo), icon-192.png
-    docs/media/logo-yoda.png (README)
+    site/public/favicon-16.png favicon-32.png apple-touch-icon.png icon-192.png icon-512.png
+    site/public/media/og.png + og-download.png (1200x630: logo + the Cat and Dog rendered by the engine)
+    docs/media/logo-cat.png (README)
+tools/make_icons.py imports the same mark for the app icon (build/) and the tray icons (resources/tray/).
 
-The mark is a 32x32 grid designed as the left half + mirror (so it is always symmetric); a hand-tuned 16x16
-grid keeps the 16 px favicon crisp. Upscale with NEAREST only.
+The mark is drawn as pixels, not traced: HEAD32 is the hand-tuned 32x32 head and HEAD16 a separately hand-tuned
+16x16 one (a 32 -> 16 downscale turns the half-lidded eyes into mush). Upscale with NEAREST only.
+A one-pixel cream rim around the brown line art keeps the black cat readable on dark backgrounds.
 """
 
 from __future__ import annotations
@@ -23,225 +25,187 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "site" / "public"
 MEDIA = ROOT / "docs" / "media"
+OUT = ROOT / "tools" / "out"
 
+# Cat palette (src/shared/defaults.ts `cat`) plus a few logo-only tones.
 PAL = {
-    "O": (43, 58, 23, 255),  # outline
-    "g": (141, 184, 90, 255),  # skin
-    "s": (109, 150, 64, 255),  # skin shade
-    "l": (176, 214, 120, 255),  # skin light
-    "e": (201, 160, 122, 255),  # ear inner
-    "E": (160, 120, 86, 255),  # ear inner shade
-    "k": (42, 29, 16, 255),  # eye
-    "w": (255, 244, 214, 255),  # eye white
-    "h": (232, 240, 205, 255),  # hair
-    "r": (138, 90, 43, 255),  # robe
-    "R": (94, 59, 26, 255),  # robe shade
+    "O": (106, 68, 52, 255),  # warm brown line art (outline)
+    "b": (23, 22, 28, 255),  # black coat
+    "s": (12, 11, 16, 255),  # coat shade
+    "h": (46, 43, 56, 255),  # coat sheen (light from the top left)
+    "m": (33, 31, 40, 255),  # muzzle (belly key)
+    "w": (255, 246, 222, 255),  # eye white
+    "k": (22, 18, 26, 255),  # pupil
+    "p": (240, 140, 168, 255),  # pink inner ear / nose
+    "P": (196, 96, 126, 255),  # deeper pink
 }
-NAVY = (20, 32, 74, 255)
-INK = (20, 32, 74)
-GREEN = (75, 116, 36)
-HAIR = {"h": PAL["h"], "m": (190, 206, 130, 255)}
+RIM = (255, 244, 224, 255)  # cream sticker rim
+INK = (38, 32, 46)  # brand ink (site cat theme)
+ACCENT = (168, 54, 95)  # brand rose
+INK_DARK = (241, 234, 244)
+ACCENT_DARK = (240, 140, 168)
+TILE = (240, 140, 168, 255)  # app-icon tile (rose, from the pink ear)
+TILE_EDGE = (196, 96, 126, 255)
+PAGE = (250, 246, 248, 255)  # light page (site cat theme --bg)
+PAGE_DOTS = (238, 222, 230, 255)
 
-# ------------------------------------------------------------------------------ the head, 32x32
+# ------------------------------------------------------------------------------ the head
 
+# 32x32, hand-tuned. Left ear upright with a dark inner, right ear tilted out with the pink inner (as in cat.ts);
+# heavy flat lids over two rows of white with the pupils peeking out under them; tiny pink nose, flat mouth.
+HEAD32 = [
+    "................................",
+    "................................",
+    "......O.........................",
+    ".....ObO....................OO..",
+    ".....ObbO..................ObbO.",
+    ".....ObsbO...............OObpbO.",
+    ".....ObssbO............OObbppbO.",
+    ".....ObsssbO..........ObbbpppbO.",
+    "....ObbbssbbO.......OObbbPpppbO.",
+    "....ObbbbbbbbOOOOOOObbbbbbPPbO..",
+    "....ObbbbbbbbbbbbbbbbbbbbbbbO...",
+    "....ObbbbbhhhbbbbbbbbbbbbbbbO...",
+    "....ObbbhhbbbbbbbbbbbbbbbbbbO...",
+    "...ObbbbbbbbbbbbbbbbbbbbbbbbO...",
+    "...ObbbbbbbbbbbbbbbbbbbbbbbbO...",
+    "...ObbbbbbbbbbbbbbbbbbbbbbbbO...",
+    "...ObbbbbbbbbbbbbbbbbbbbbbbbO...",
+    "...ObOOOOOOOOObbbbOOOOOOOOObO...",
+    "..ObbbwwwwkkwwbbbbwwkkwwwwbbbO..",
+    "..ObbbbwwwwwwwbbbbwwwwwwwbbbbO..",
+    "..ObbbbOOOOOObbbbbbOOOOOObbbbO..",
+    "...ObbbbbbbbbmmppmmbbbbbbbbbO...",
+    "...ObbbbbbbbmmmPPmmmbbbbbbbbO...",
+    "...ObbbbbbbbmmOOOOmmbbbbbbbbO...",
+    "....ObbbbbbbbmmmmmmbbbbbbbbO....",
+    "....OsbbbbbbbbbbbbbbbbbbbbsO....",
+    ".....OsbbbbbbbbbbbbbbbbbbsO.....",
+    "......OssbbbbbbbbbbbbbbssO......",
+    ".......OOssbbbbbbbbbbssOO.......",
+    ".........OOssssssssssOO.........",
+    "...........OOOOOOOOOO...........",
+    "................................",
+]
 
-def _line(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
-    pts = []
-    dx, dy = abs(x1 - x0), -abs(y1 - y0)
-    sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
-    err = dx + dy
-    while True:
-        pts.append((x0, y0))
-        if x0 == x1 and y0 == y1:
-            break
-        e2 = 2 * err
-        if e2 >= dy:
-            err += dy
-            x0 += sx
-        if e2 <= dx:
-            err += dx
-            y0 += sy
-    return pts
-
-
-EAR_UP = [(0, 6), (3, 6), (7, 8)]
-EAR_LO = [(0, 6), (1, 9), (3, 12), (5, 14), (7, 16)]
-
-
-def head32(robe: bool = True, hair: str = "h") -> Image.Image:
-    g = [["."] * 16 for _ in range(32)]
-    off = 3
-
-    def put(x: int, y: int, c: str) -> None:
-        if 0 <= x < 16 and 0 <= y < 32:
-            g[y][x] = c
-
-    def L(y: int) -> int:
-        return y + off
-
-    left = {4: 11, 5: 9, 6: 8}
-    for y in range(7, 17):
-        left[y] = 8
-    left.update({17: 9, 18: 10, 19: 11, 20: 12, 21: 13})
-    for y, x0 in left.items():
-        for x in range(x0, 16):
-            put(x, L(y), "g")
-        put(x0, L(y), "O")
-    for x in range(11, 16):
-        put(x, L(4), "O")
-    put(9, L(5), "O")
-    put(10, L(5), "O")
-    put(11, L(5), "g")
-    for x in range(13, 16):
-        put(x, L(21), "O")
-    put(12, L(20), "O")
-    for x, y in ((12, 5), (13, 5), (10, 6), (11, 6)):
-        put(x, L(y), "l")
-    for x in range(12, 16):
-        put(x, L(7), "s")
-    for x in range(11, 14):
-        put(x, L(8), "s")
-    # half-lidded eyes
-    for x in range(9, 14):
-        put(x, L(10), "O")
-    put(9, L(11), "g")
-    for x, c in ((10, "w"), (11, "k"), (12, "k"), (13, "w")):
-        put(x, L(11), c)
-    for x in range(10, 14):
-        put(x, L(12), "s")
-    put(15, L(13), "s")
-    put(14, L(14), "s")
-    put(15, L(14), "s")
-    # gentle smile
-    put(11, L(16), "O")
-    for x in range(12, 16):
-        put(x, L(17), "O")
-    put(12, L(19), "s")
-    put(13, L(19), "s")
-
-    # ear
-    def poly(pts):
-        out = []
-        for (a, b), (c, d) in zip(pts, pts[1:]):
-            out += _line(a, L(b), c, L(d))
-        return out
-
-    up_, lo = poly(EAR_UP), poly(EAR_LO)
-    top, bot = {}, {}
-    for x, y in up_:
-        top[x] = min(top.get(x, 99), y)
-    for x, y in lo:
-        bot[x] = max(bot.get(x, -1), y)
-    for x in range(0, 8):
-        for y in range(top[x], bot[x] + 1):
-            put(x, y, "E" if (y >= bot[x] - 1 and y > top[x] + 1) else "e")
-    for x, y in up_ + lo:
-        put(x, y, "O")
-    for y in range(7, 17):
-        put(8, L(y), "O")
-    # three hair wisps
-    for y in range(0, 4):
-        put(15, L(y), "H")
-    put(13, L(2), "H")
-    put(13, L(3), "H")
-    put(12, L(3), "H")
-    if robe:
-        for x in range(10, 16):
-            put(x, L(22), "O")
-        for y, x0 in ((23, 8), (24, 6), (25, 5)):
-            put(x0, L(y), "O")
-            put(x0 + 1, L(y), "O")
-            for x in range(x0 + 2, 16):
-                put(x, L(y), "r")
-        for x in range(4, 16):
-            put(x, L(26), "O")
-        put(15, L(23), "e")
-        put(14, L(24), "e")
-        put(15, L(24), "e")
-        for x in (13, 14, 15):
-            put(x, L(25), "e")
-        for x in (10, 11, 12):
-            put(x, L(24), "R")
-    pal = dict(PAL)
-    pal["H"] = HAIR[hair]
-    full = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    for y in range(32):
-        for x in range(16):
-            c = g[y][x]
-            if c != ".":
-                full.putpixel((x, y), pal[c])
-                full.putpixel((31 - x, y), pal[c])
-    return full
-
-
-H16 = [
-    ".......H",
-    ".......H",
-    ".....OOO",
-    "O...Oggg",
-    "OO.Ogggg",
-    "OeeOgggg",
-    ".OeOOOOg",
-    ".OeOwkkg",
-    "..OEsgss",
-    "..OOgggs",
-    "...Ogggg",
-    "....OgOO",
-    ".....Ogg",
-    "......OO",
-    "........",
-    "........",
+# 16x16, hand-tuned (not a downscale): one-pixel pupils under the lids, two-row eyes, pink ear + nose.
+HEAD16 = [
+    "................",
+    "................",
+    "..O.........OO..",
+    ".ObO.......ObbO.",
+    ".ObsOOOOOOObpbO.",
+    ".ObbbbbbbbbppbO.",
+    ".ObbhhbbbbbbbbO.",
+    ".ObOOOObbOOOObO.",
+    ".ObwwkwbbwkwwbO.",
+    ".ObbwwwbbwwwbbO.",
+    ".ObbbbbppbbbbbO.",
+    ".ObbbbmOOmbbbbO.",
+    "..OsbbbbbbbbsO..",
+    "...OssbbbbssO...",
+    "....OOOOOOOO....",
+    "................",
 ]
 
 
-def head16(hair: str = "h") -> Image.Image:
-    pal = dict(PAL)
-    pal["H"] = HAIR[hair]
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y, r in enumerate(H16):
+def grid_image(rows: list[str], pal: dict[str, tuple[int, int, int, int]] = PAL) -> Image.Image:
+    im = Image.new("RGBA", (len(rows[0]), len(rows)), (0, 0, 0, 0))
+    for y, r in enumerate(rows):
         for x, c in enumerate(r):
-            if c != ".":
+            if c in pal:
                 im.putpixel((x, y), pal[c])
-                im.putpixel((15 - x, y), pal[c])
     return im
 
 
-# ------------------------------------------------------------------------------ badges
+def with_rim(im: Image.Image, color=RIM, diag: bool = True) -> Image.Image:
+    """One-pixel rim around every opaque pixel (needs a transparent margin in `im`)."""
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    src = im.load()
+    dst = out.load()
+    nb = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(-1, -1), (1, -1), (-1, 1), (1, 1)] if diag else [])
+    for y in range(im.height):
+        for x in range(im.width):
+            if src[x, y][3]:
+                continue
+            if any(0 <= x + dx < im.width and 0 <= y + dy < im.height and src[x + dx, y + dy][3] for dx, dy in nb):
+                dst[x, y] = color
+    out.alpha_composite(im)
+    return out
 
 
-def rounded(n: int, fill, cut=(3, 1, 1), border=None) -> Image.Image:
-    def shape(size: int, off: int, color) -> Image.Image:
-        im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-        px = im.load()
-        for y in range(off, n - off):
-            for x in range(off, n - off):
-                ey, ex = min(y - off, n - 1 - off - y), min(x - off, n - 1 - off - x)
-                if ey < len(cut) and ex < cut[ey]:
-                    continue
-                px[x, y] = color
-        return im
+def head32(rim: bool = True) -> Image.Image:
+    im = grid_image(HEAD32)
+    return with_rim(im) if rim else im
 
-    if not border:
-        return shape(n, 0, fill)
-    im = shape(n, 0, border)
-    im.alpha_composite(shape(n, 2, fill))
+
+def head16(rim: bool = True) -> Image.Image:
+    im = grid_image(HEAD16)
+    return with_rim(im, diag=False) if rim else im
+
+
+def template(rows: list[str]) -> Image.Image:
+    """macOS menu-bar template: solid black head, eyes / pink ear / nose cut out (alpha carries the shape)."""
+    pal = {c: (0, 0, 0, 255) for c in "Obshmk"}
+    return grid_image(rows, pal)
+
+
+# ------------------------------------------------------------------------------ mark + tiles
+# Explored: bare head, head on a rose badge, head + raised paw. The bare head with the cream rim won (cleanest at
+# 16 px, reads on light and dark); the rose badge survives only as the app-icon / PWA tile below.
+
+
+def mark() -> Image.Image:
+    return head32()
+
+
+def pixel_rounded(n: int, fill, edge=None, cut=(3, 1, 1)) -> Image.Image:
+    """n x n square with stepped pixel corners; optional 1 px edge colour."""
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(n):
+        for x in range(n):
+            ey, ex = min(y, n - 1 - y), min(x, n - 1 - x)
+            if not (ey < len(cut) and ex < cut[ey]):
+                px[x, y] = fill
+    if edge:
+        out = im.copy()
+        po = out.load()
+        for y in range(n):
+            for x in range(n):
+                if px[x, y][3] and any(
+                    not (0 <= x + dx < n and 0 <= y + dy < n) or not px[x + dx, y + dy][3]
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                ):
+                    po[x, y] = edge
+        im = out
     return im
 
 
-def mark(variant: str) -> Image.Image:
-    if variant == "A":  # bare head + collar, transparent
-        return head32(True, "m")
-    if variant == "B":  # navy badge
-        n = 38
-        im = rounded(n, NAVY, (3, 1, 1))
-        im.alpha_composite(head32(True, "h"), (3, 5))
-        return im
-    if variant == "C":  # light sticker badge
-        n = 38
-        im = rounded(n, (231, 241, 211, 255), (3, 1, 1), border=PAL["O"])
-        im.alpha_composite(head32(True, "m"), (3, 5))
-        return im
-    raise ValueError(variant)
+def rounded_bg(px: int, color, radius: float = 0.22) -> Image.Image:
+    ss = 4  # supersample the mask for clean corners
+    mask = Image.new("L", (px * ss, px * ss), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, px * ss - 1, px * ss - 1), radius=int(px * ss * radius), fill=255)
+    bg = Image.new("RGBA", (px, px), color)
+    bg.putalpha(mask.resize((px, px), Image.LANCZOS))
+    return bg
+
+
+def tile_icon(px: int) -> Image.Image:
+    """App / PWA icon: rose rounded square with the head. <= 48 px: the hand-tuned 16 grid on a pixel tile
+    (scaled by an integer); larger: a smooth tile with a darker ring and the 32 grid scaled by an integer."""
+    if px <= 48:
+        g, k = (16, px // 16) if px % 16 == 0 else (px, 1)
+        base = pixel_rounded(g, TILE, TILE_EDGE, (2, 1) if g >= 24 else (1,))
+        base.alpha_composite(head16(rim=False), ((g - 16) // 2, (g - 16) // 2))
+        return up(base, k)
+    edge = max(1, px // 64)
+    tile = rounded_bg(px, TILE_EDGE)
+    tile.alpha_composite(rounded_bg(px - 2 * edge, TILE), (edge, edge))
+    k = max(1, round(px * 0.80 / 32))
+    h = up(head32(), k)
+    tile.alpha_composite(h, ((px - h.width) // 2, (px - h.height) // 2))
+    return tile
 
 
 # ------------------------------------------------------------------------------ wordmark
@@ -290,18 +254,18 @@ def _word_top(n: int) -> int:
     return (n - 7 * FP) // 2
 
 
-def lockup(variant: str, k: int, ink=INK, accent=GREEN) -> Image.Image:
+def lockup(k: int, ink=INK, accent=ACCENT) -> Image.Image:
     """Mark (n x n grid) + wordmark (font pixel = 2 grid px) on one grid, upscaled by k."""
-    m = mark(variant)
+    m = mark()
     n = m.height
     px, w = wordmark()
-    cv = Image.new("RGBA", (n + GAP + w * FP, n), (0, 0, 0, 0))
+    cv = Image.new("RGBA", (m.width + GAP + w * FP, n), (0, 0, 0, 0))
     cv.alpha_composite(m, (0, 0))
     d = ImageDraw.Draw(cv)
     top = _word_top(n)
     for (x, y), kind in px.items():
         c = ink if kind == "a" else accent
-        x0, y0 = n + GAP + x * FP, top + y * FP
+        x0, y0 = m.width + GAP + x * FP, top + y * FP
         d.rectangle([x0, y0, x0 + FP - 1, y0 + FP - 1], fill=c + (255,))
     return up(cv, k)
 
@@ -338,8 +302,12 @@ def mark_pixels(im: Image.Image) -> tuple[dict[tuple[int, int], str], dict[str, 
     return pix, cols
 
 
-def svg_mark(variant: str) -> str:
-    m = mark(variant)
+def _hex(c) -> str:
+    return "#%02x%02x%02x" % tuple(c[:3])
+
+
+def svg_mark() -> str:
+    m = mark()
     pix, cols = mark_pixels(m)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {m.width} {m.height}" shape-rendering="crispEdges" '
@@ -349,45 +317,58 @@ def svg_mark(variant: str) -> str:
 
 def svg_word() -> tuple[str, int]:
     px, w = wordmark()
-    return svg_paths(px, {"a": "var(--ink,#14204a)", "b": "var(--accent,#4b7424)"}), w
+    return svg_paths(px, {"a": f"var(--ink,{_hex(INK)})", "b": f"var(--accent,{_hex(ACCENT)})"}), w
 
 
-def svg_lockup(variant: str) -> str:
-    m = mark(variant)
+def svg_lockup() -> str:
+    m = mark()
     n = m.height
     pix, cols = mark_pixels(m)
     wm, w = svg_word()
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n + GAP + w * FP} {n}" shape-rendering="crispEdges" '
-        f'role="img" aria-label="CodeCritter"><style>:root{{--ink:#14204a;--accent:#4b7424}}'
-        f"@media (prefers-color-scheme:dark){{:root{{--ink:#e9eeff;--accent:#a9d275}}}}</style>"
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {m.width + GAP + w * FP} {n}" shape-rendering="crispEdges" '
+        f'role="img" aria-label="CodeCritter"><style>:root{{--ink:{_hex(INK)};--accent:{_hex(ACCENT)}}}'
+        f"@media (prefers-color-scheme:dark){{:root{{--ink:{_hex(INK_DARK)};--accent:{_hex(ACCENT_DARK)}}}}}</style>"
         + svg_paths(pix, cols)
-        + f'<g transform="translate({n + GAP} {_word_top(n)}) scale({FP})">{wm}</g></svg>'
+        + f'<g transform="translate({m.width + GAP} {_word_top(n)}) scale({FP})">{wm}</g></svg>'
+    )
+
+
+def svg_header() -> str:
+    """The inline header logo for site/*.html (wordmark colours follow the page's --ink / --accent)."""
+    m = mark()
+    n = m.height
+    pix, cols = mark_pixels(m)
+    wm, w = svg_word()
+    W = m.width + GAP + w * FP
+    return (
+        f'<svg class="brand-logo" width="{W}" height="{n}" aria-hidden="true" focusable="false" viewBox="0 0 {W} {n}" '
+        f'shape-rendering="crispEdges">' + svg_paths(pix, cols)
+        + f'<g transform="translate({m.width + GAP} {_word_top(n)}) scale({FP})">{wm}</g></svg>'
     )
 
 
 def sheet(out: Path) -> None:
-    light, dark = (245, 248, 255, 255), (12, 18, 48, 255)
-    sh = Image.new("RGBA", (1560, 760), light)
-    sh.alpha_composite(Image.new("RGBA", (1560, 380), dark), (0, 380))
-    for i, v in enumerate("ABC"):
-        for row, bg in enumerate((light, dark)):
-            y0 = row * 380
-            m = mark(v)
-            sh.alpha_composite(up(m, 6 if m.width < 40 else 5), (20 + i * 520, y0 + 10))
-            ink = INK if row == 0 else (233, 238, 255)
-            acc = GREEN if row == 0 else (169, 210, 117)
-            sh.alpha_composite(lockup(v, 3, ink, acc), (20 + i * 520, y0 + 240))
-            small = m if m.width == 32 else m.resize((32, 32), Image.BOX)
-            sh.alpha_composite(small, (300 + i * 520, y0 + 20))
-            sh.alpha_composite(head16() if v == "A" else m.resize((16, 16), Image.BOX), (350 + i * 520, y0 + 20))
+    """Dev preview: mark, 32 and 16 px heads, tiles and the lockup on light and dark."""
+    light, dark = PAGE, (20, 17, 26, 255)
+    sh = Image.new("RGBA", (1100, 640), light)
+    sh.alpha_composite(Image.new("RGBA", (1100, 320), dark), (0, 320))
+    for row, (ink, acc) in enumerate(((INK, ACCENT), (INK_DARK, ACCENT_DARK))):
+        y0 = row * 320
+        sh.alpha_composite(up(mark(), 6), (20, y0 + 10))
+        sh.alpha_composite(lockup(2, ink, acc), (240, y0 + 230))
+        x = 240
+        for im in (head32(), head16(), tile_icon(16), tile_icon(32)):
+            sh.alpha_composite(im, (x, y0 + 20))
+            x += im.width + 16
+        sh.alpha_composite(tile_icon(256), (820, y0 + 32))
     sh.save(out.with_suffix(".png"))
 
 
-# ------------------------------------------------------------------------------ OG image + asset writer
+# ------------------------------------------------------------------------------ OG images + asset writer
 
-OUT = ROOT / "tools" / "out"
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+OG_CHARS = (("cat", 96), ("dog", 276))  # (character, x centre relative to the plate)
 
 
 def font(size: int, bold: bool = True):
@@ -404,6 +385,7 @@ def font(size: int, bold: bool = True):
 def dusk_plate(w: int, h: int, px: int) -> Image.Image:
     """Dithered dusk sky with hills, drawn on a px-sized pixel grid (matches the site clips)."""
     import math
+    import random
 
     stops = [(12, 18, 48), (28, 32, 96), (59, 42, 128), (122, 61, 150), (201, 90, 154), (242, 160, 123)]
     gw, gh = w // px, h // px
@@ -415,8 +397,6 @@ def dusk_plate(w: int, h: int, px: int) -> Image.Image:
         for x in range(gw):
             thr = (BAYER[y & 3][x & 3] + 0.5) / 16
             im.putpixel((x, y), stops[i + 1] if f > thr else stops[i])
-    import random
-
     rnd = random.Random(7)
     for _ in range(40):
         im.putpixel((rnd.randrange(gw), rnd.randrange(int(gh * 0.5))), (255, 255, 255) if rnd.random() < 0.3 else (154, 164, 232))
@@ -427,104 +407,88 @@ def dusk_plate(w: int, h: int, px: int) -> Image.Image:
     return im.resize((w, h), Image.NEAREST).convert("RGBA")
 
 
-def og_image() -> Image.Image:
+def _og_base() -> tuple[Image.Image, ImageDraw.ImageDraw, Image.Image]:
     W, H = 1200, 630
-    bg = (245, 248, 255, 255)
-    im = Image.new("RGBA", (W, H), bg)
+    im = Image.new("RGBA", (W, H), PAGE)
     d = ImageDraw.Draw(im)
     for y in range(8, H, 24):
         for x in range(8, W, 24):
-            d.rectangle([x, y, x + 1, y + 1], fill=(214, 224, 247, 255))
-    # lockup
-    lk = lockup("A", 4)
+            d.rectangle([x, y, x + 1, y + 1], fill=PAGE_DOTS)
+    lk = lockup(4)
     im.alpha_composite(lk, (50, 70))
+    return im, d, lk
+
+
+def _og_plate(im: Image.Image, d: ImageDraw.ImageDraw) -> None:
+    """Dusk plate with the Cat and Dog (rendered by the real engine via `npm run sprites:export`)."""
+    ink = INK + (255,)
+    px0, py0, pw, ph = 770, 55, 382, 520
+    d.rectangle([px0 + 10, py0 + 10, px0 + pw + 10, py0 + ph + 10], fill=TILE)
+    im.alpha_composite(dusk_plate(pw, ph, 3), (px0, py0))
+    d.rectangle([px0, py0, px0 + pw, py0 + ph], outline=ink, width=3)
+    for c, cx in OG_CHARS:
+        spr = Image.open(OUT / c / "expr" / "happy.png").convert("RGBA")
+        x0, y0, x1, y1 = spr.getbbox()
+        # same cream rim as the logo so the black cat holds up against the night-blue hills
+        spr = up(with_rim(spr.crop((x0 - 1, y0 - 1, x1 + 1, y1 + 1))), 3)
+        im.alpha_composite(spr, (px0 + cx - spr.width // 2, py0 + ph - 30 - spr.height + 9))
+
+
+def og_image() -> Image.Image:
+    im, d, lk = _og_base()
     ink = INK + (255,)
     f = font(40)
     y = 70 + lk.height + 40
     for line in ("A pixel desktop companion that", "reacts to your typing, your cursor", "and your AI coding agents."):
         d.text((74, y), line, font=f, fill=ink)
         y += 54
-    # button + meta
     bx, by = 74, 470
     d.rectangle([bx + 6, by + 6, bx + 330 + 6, by + 62 + 6], fill=ink)
-    d.rectangle([bx, by, bx + 330, by + 62], fill=(47, 98, 176, 255), outline=ink, width=3)
+    d.rectangle([bx, by, bx + 330, by + 62], fill=ACCENT + (255,), outline=ink, width=3)
     d.text((bx + 24, by + 10), "Free and open source", font=font(27, False), fill=(255, 255, 255, 255))
-    d.text((74, 565), "MIT  |  Windows  |  macOS and Linux (beta)", font=font(24, False), fill=(71, 83, 128, 255))
-    # plate with both characters
-    px0, py0, pw, ph = 770, 55, 382, 520
-    d.rectangle([px0 + 10, py0 + 10, px0 + pw + 10, py0 + ph + 10], fill=(63, 127, 217, 255))
-    plate = dusk_plate(pw, ph, 3)
-    im.alpha_composite(plate, (px0, py0))
-    d.rectangle([px0, py0, px0 + pw, py0 + ph], outline=ink, width=3)
-    k = 3
-    for c, cx in (("stitch", px0 + 96), ("yoda", px0 + 276)):
-        spr = Image.open(OUT / c / "expr" / "happy.png").convert("RGBA")
-        bb = spr.getbbox()
-        spr = spr.crop(bb)
-        spr = up(spr, k)
-        im.alpha_composite(spr, (cx - spr.width // 2, py0 + ph - 30 - spr.height + 6))
+    d.text((74, 565), "MIT  |  Windows  |  macOS and Linux (beta)", font=font(24, False), fill=(93, 80, 105, 255))
+    _og_plate(im, d)
     return im
 
 
 def og_download_image() -> Image.Image:
-    """1200x630 card for /download: Yoda logo mark + title on the left, both characters on a dusk plate."""
-    W, H = 1200, 630
-    im = Image.new("RGBA", (W, H), (245, 248, 255, 255))
-    d = ImageDraw.Draw(im)
-    for y in range(8, H, 24):
-        for x in range(8, W, 24):
-            d.rectangle([x, y, x + 1, y + 1], fill=(214, 224, 247, 255))
+    im, d, lk = _og_base()
     ink = INK + (255,)
-    lk = lockup("A", 4)
-    im.alpha_composite(lk, (50, 70))
+    muted = (93, 80, 105, 255)
     d.text((74, 70 + lk.height + 36), "Download CodeCritter", font=font(54), fill=ink)
-    d.text((74, 70 + lk.height + 108), "Free pixel desktop companion", font=font(34, False), fill=(71, 83, 128, 255))
-    d.text((74, 70 + lk.height + 152), "for developers and AI coding agents.", font=font(34, False), fill=(71, 83, 128, 255))
-    # platform pills
+    d.text((74, 70 + lk.height + 108), "Free pixel desktop companion", font=font(34, False), fill=muted)
+    d.text((74, 70 + lk.height + 152), "for developers and AI coding agents.", font=font(34, False), fill=muted)
     x = 74
     for label in ("Windows", "macOS", "Linux"):
         f = font(28)
         w = int(d.textlength(label, font=f)) + 44
         d.rectangle([x + 5, 470 + 5, x + w + 5, 470 + 56 + 5], fill=ink)
-        d.rectangle([x, 470, x + w, 470 + 56], fill=(47, 98, 176, 255), outline=ink, width=3)
+        d.rectangle([x, 470, x + w, 470 + 56], fill=ACCENT + (255,), outline=ink, width=3)
         d.text((x + 22, 470 + 9), label, font=f, fill=(255, 255, 255, 255))
         x += w + 28
-    d.text((74, 565), "Free and open source  |  MIT", font=font(24, False), fill=(71, 83, 128, 255))
-    px0, py0, pw, ph = 770, 55, 382, 520
-    d.rectangle([px0 + 10, py0 + 10, px0 + pw + 10, py0 + ph + 10], fill=(63, 127, 217, 255))
-    im.alpha_composite(dusk_plate(pw, ph, 3), (px0, py0))
-    d.rectangle([px0, py0, px0 + pw, py0 + ph], outline=ink, width=3)
-    for c, cx in (("stitch", px0 + 96), ("yoda", px0 + 276)):
-        spr = Image.open(OUT / c / "expr" / "happy.png").convert("RGBA")
-        spr = up(spr.crop(spr.getbbox()), 3)
-        im.alpha_composite(spr, (cx - spr.width // 2, py0 + ph - 30 - spr.height + 6))
+    d.text((74, 565), "Free and open source  |  MIT", font=font(24, False), fill=muted)
+    _og_plate(im, d)
     return im
 
 
 def write_all() -> None:
     PUB.mkdir(parents=True, exist_ok=True)
-    (PUB / "logo-mark.svg").write_text(svg_mark("A"), encoding="utf8")
-    (PUB / "logo.svg").write_text(svg_lockup("A"), encoding="utf8")
-    head16("m").save(PUB / "favicon-16.png", optimize=True)
-    head32(True, "m").save(PUB / "favicon-32.png", optimize=True)
-    # apple touch: full-bleed navy, head scaled 5x (iOS rounds the corners itself)
-    at = Image.new("RGBA", (180, 180), NAVY)
-    at.alpha_composite(up(head32(True, "h"), 5), (10, 10))
+    (PUB / "logo-mark.svg").write_text(svg_mark(), encoding="utf8")
+    (PUB / "logo.svg").write_text(svg_lockup(), encoding="utf8")
+    head16().save(PUB / "favicon-16.png", optimize=True)
+    head32().save(PUB / "favicon-32.png", optimize=True)
+    # apple touch: full-bleed rose (iOS rounds the corners itself), head 5x
+    at = Image.new("RGBA", (180, 180), TILE)
+    h = up(head32(), 5)
+    at.alpha_composite(h, ((180 - h.width) // 2, (180 - h.height) // 2 + 5))
     at.save(PUB / "apple-touch-icon.png", optimize=True)
-    # 512 icon: navy badge
-    b = up(mark("B"), 13)
-    ic = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    ic.alpha_composite(b, ((512 - b.width) // 2, (512 - b.height) // 2))
-    ic.save(PUB / "icon-512.png", optimize=True)
+    tile_icon(512).save(PUB / "icon-512.png", optimize=True)
+    tile_icon(192).save(PUB / "icon-192.png", optimize=True)
     og_image().convert("RGB").save(PUB / "media" / "og.png", optimize=True)
     og_download_image().convert("RGB").save(PUB / "media" / "og-download.png", optimize=True)
-    # 192 icon for the web manifest: same navy badge, 5x
-    b192 = up(mark("B"), 5)
-    i192 = Image.new("RGBA", (192, 192), (0, 0, 0, 0))
-    i192.alpha_composite(b192, ((192 - b192.width) // 2, (192 - b192.height) // 2))
-    i192.save(PUB / "icon-192.png", optimize=True)
-    # README mark: transparent mark + wordmark lockup
-    lockup("A", 8).save(MEDIA / "logo-yoda.png", optimize=True)
+    lockup(8).save(MEDIA / "logo-cat.png", optimize=True)
+    (OUT / "header-logo.svg").parent.mkdir(parents=True, exist_ok=True)
+    (OUT / "header-logo.svg").write_text(svg_header(), encoding="utf8")
 
 
 if __name__ == "__main__":

@@ -11,37 +11,21 @@ use tauri::{
 
 const TRAY_ID: &str = "main";
 
-fn icon_bytes(character: &str) -> &'static [u8] {
-    macro_rules! icons {
-        ($c:literal) => {{
-            #[cfg(target_os = "macos")]
-            {
-                include_bytes!(concat!("../../resources/tray/", $c, "Template.png")).as_slice()
-            }
-            #[cfg(target_os = "windows")]
-            {
-                include_bytes!(concat!("../../resources/tray/", $c, "-16@2x.png")).as_slice()
-            }
-            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-            {
-                include_bytes!(concat!("../../resources/tray/", $c, "-32.png")).as_slice()
-            }
-        }};
-    }
-    match character {
-        "yoda" => icons!("yoda"),
-        "cat" => icons!("cat"),
-        "dog" => icons!("dog"),
-        _ => icons!("stitch"),
-    }
-}
+/// The brand cat head; the tray icon is the same whichever character is on screen.
+/// macOS: black template image (tinted by the menu bar; the @2x file because the status item is drawn at
+/// 18 pt, so it stays sharp on Retina). Windows: 32 px for 16 pt at 200 %. Linux: 32 px.
+#[cfg(target_os = "macos")]
+const TRAY_ICON: &[u8] = include_bytes!("../../resources/tray/catTemplate@2x.png");
+#[cfg(target_os = "windows")]
+const TRAY_ICON: &[u8] = include_bytes!("../../resources/tray/cat-16@2x.png");
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+const TRAY_ICON: &[u8] = include_bytes!("../../resources/tray/cat-32.png");
 
 /// Character ids and their menu labels (tray order = settings picker order).
 pub const CHARACTERS: [(&str, &str); 4] = [("stitch", "Stitch"), ("yoda", "Yoda"), ("cat", "Cat"), ("dog", "Dog")];
 
-fn icon_for(app: &AppHandle) -> Option<Image<'static>> {
-    let c = store::get_ptr(app, "/character");
-    Image::from_bytes(icon_bytes(c.as_str().unwrap_or("stitch"))).ok()
+fn tray_icon() -> Option<Image<'static>> {
+    Image::from_bytes(TRAY_ICON).ok()
 }
 
 /// Same entries as the Electron tray. Item ids are handled in `on_menu_event`.
@@ -136,16 +120,11 @@ pub fn handle_menu_id(app: &AppHandle, id: &str) {
     }
 }
 
-/// Rebuild the tray menu and icon (call after any state the menu shows has changed).
+/// Rebuild the tray menu (call after any state the menu shows has changed). The icon never changes.
 pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else { return };
     if let Ok(menu) = build_menu(app) {
         let _ = tray.set_menu(Some(menu));
-    }
-    if let Some(img) = icon_for(app) {
-        let _ = tray.set_icon(Some(img));
-        #[cfg(target_os = "macos")]
-        let _ = tray.set_icon_as_template(true);
     }
 }
 
@@ -168,7 +147,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
                 winmgr::open_settings(tray.app_handle());
             }
         });
-    if let Some(img) = icon_for(app) {
+    if let Some(img) = tray_icon() {
         b = b.icon(img);
     }
     #[cfg(target_os = "macos")]
