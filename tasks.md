@@ -94,6 +94,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Windows installer (Tauri NSIS .exe + MSI) attached to a GitHub Release; tested install → run → uninstall on this machine
 - [x] Landing page (single page, interactive, clean + vibrant, minimal): hero with live character demo, all features, AI agents, download button → latest release, contact details, open-source/contribute CTA; deployed on Vercel
 - [x] Launch video via brag skill; embedded on site + README
+- [x] Launch video re-cut with the original Cat and Dog only (engine-rendered, original chiptune); old cut archived in archive/legacy-media/
 - [x] Open-source hygiene: issue/PR templates, CODE_OF_CONDUCT, good-first-issue labels, Discussions on
 - [x] Launch kit for X / Threads / Instagram (rsd_exe): post drafts, thread, reel script + captions, posting schedule; Show HN / Reddit / Product Hunt drafts (user posts)
 
