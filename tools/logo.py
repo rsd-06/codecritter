@@ -7,7 +7,7 @@ Outputs:
     site/public/logo-mark.svg  logo.svg (mark + wordmark)
     site/public/favicon-16.png favicon-32.png apple-touch-icon.png icon-192.png icon-512.png
     site/public/media/og.png + og-download.png (1200x630: logo + the Cat and Dog rendered by the engine)
-    docs/media/logo-cat.png (README)
+    docs/media/logo-cat.png + logo-cat-dark.png (README, light / dark)
 tools/make_icons.py imports the same mark for the app icon (build/) and the tray icons (resources/tray/).
 
 The mark is drawn as pixels, not traced: HEAD32 is the hand-tuned 32x32 head and HEAD16 a separately hand-tuned
@@ -487,6 +487,8 @@ def write_all() -> None:
     og_image().convert("RGB").save(PUB / "media" / "og.png", optimize=True)
     og_download_image().convert("RGB").save(PUB / "media" / "og-download.png", optimize=True)
     lockup(8).save(MEDIA / "logo-cat.png", optimize=True)
+    # README <picture> dark variant: "Code" in the cat's cream rim colour so it reads on dark pages
+    lockup(8, RIM[:3], ACCENT).save(MEDIA / "logo-cat-dark.png", optimize=True)
     (OUT / "header-logo.svg").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "header-logo.svg").write_text(svg_header(), encoding="utf8")
 

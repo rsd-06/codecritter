@@ -1,13 +1,14 @@
-"""Original chiptune score for the CodeCritter launch video (replaces the licensed stock track).
+"""Original chiptune score for the CodeCritter launch video (no third-party music, nothing to credit).
 
     .venv\\Scripts\\python.exe -m pip install numpy scipy
-    .venv\\Scripts\\python.exe tools\\chiptune.py <video-in.mp4> <video-out.mp4> [--wav out.wav] [--plot out.png]
+    .venv\\Scripts\\python.exe tools\\chiptune.py <video-in.mp4> <video-out.mp4> --plan sfx-plan.json [--wav out.wav] [--plot out.png]
 
-Square (25%/12.5% pulse), triangle and noise channels, 12 bars at ~137 BPM in C major, sized so that it ends
-exactly with the video (21.066 s). The original SFX hits (tools/launch-sfx.json, files from
-brag-output/composition/assets/sfx) are mixed on top at their original times; if the files are missing,
-simple synthesised hits are used instead. The mix is mastered to about -14 LUFS (ffmpeg loudnorm), then muxed
-onto the untouched video stream (AAC 160k). Everything is synthesised here, so there is nothing to credit.
+Square (25%/12.5% pulse), triangle and noise channels, 13 bars (52 beats) in C major. The tempo is derived from
+the video length, so the score is re-timed to whatever cut it is laid under: the scene cuts of the launch video
+(tools/clips/launch.ts) sit on the beat grid, and bar 3 (the lead melody) enters with the second scene.
+The SFX are chip-style blips synthesised here and placed from the cue list that the renderer writes next to the
+frames (tools/clips/launch.mjs -> sfx-plan.json: {"events": [{"t": seconds, "k": kind, "v": optional}]}).
+The mix is mastered to about -14 LUFS (ffmpeg loudnorm), then muxed onto the untouched video stream (AAC 160k).
 """
 
 from __future__ import annotations
@@ -23,11 +24,8 @@ from scipy import signal
 from scipy.io import wavfile
 
 SR = 48000
-ROOT = Path(__file__).resolve().parent.parent
-SFX_DIR = ROOT / "brag-output" / "composition" / "assets" / "sfx"
-SFX_PLAN = Path(__file__).with_name("launch-sfx.json")
 
-BARS = 12
+BARS = 13
 BEATS = BARS * 4
 
 
@@ -64,8 +62,8 @@ def env(n: int, a: float, d: float, s: float, r: float, gate: int) -> np.ndarray
 CHORDS = {"C": (60, 64, 67), "G": (55, 59, 62), "Am": (57, 60, 64), "F": (53, 57, 60), "Em": (52, 55, 59)}
 ROOT_OF = {"C": 36, "G": 43, "Am": 45, "F": 41, "Em": 40}
 N = None
-PROG = ["C", "G", "C", "G", "Am", "F", "F", "G", "C", "C", "C", "C"]  # per bar, bars 1..12
-# lead: 8 eighth-notes per bar, bars 3..12 (bars 1-2 are the arp/drum intro)
+PROG = ["C", "G", "C", "G", "Am", "F", "F", "G", "C", "C", "C", "G", "C"]  # per bar, bars 1..13
+# lead: 8 eighth-notes per bar, bars 3..13 (bars 1-2 are the arp/drum intro)
 LEAD = {
     3: [76, 76, 79, 76, 72, 76, 79, N],
     4: [74, 74, 79, 74, 71, 74, 79, N],
@@ -76,7 +74,8 @@ LEAD = {
     9: [84, 83, 81, 79, 76, 79, 72, 76],
     10: [79, N, 76, N, 74, N, 79, N],
     11: [76, 76, 79, 76, 72, 76, 79, 84],
-    12: [84, N, N, N, N, N, N, N],
+    12: [74, 74, 79, 74, 71, 74, 79, 83],
+    13: [84, N, N, N, N, N, N, N],
 }
 
 
@@ -160,46 +159,93 @@ def build_music(bpm: float, total: float) -> np.ndarray:
     return signal.sosfilt(lp, mix)
 
 
-# ---------------------------------------------------------------- SFX
-def load_ogg(path: Path) -> np.ndarray:
-    r = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-        capture_output=True,
-        check=True,
-    )
-    return np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64)
+# ---------------------------------------------------------------- SFX (all synthesised)
+def sq(f: np.ndarray | float, n: int, duty: float = 0.5) -> np.ndarray:
+    fr = np.full(n, f) if np.isscalar(f) else f[:n]
+    return np.where((np.cumsum(fr) / SR) % 1.0 < duty, 1.0, -1.0)
 
 
-def synth_hit(name: str) -> np.ndarray:
-    n = int(0.35 * SR)
-    t = np.arange(n) / SR
-    rng = np.random.default_rng(abs(hash(name)) % 2**32)
-    if "keypress" in name or "click" in name:
-        m = int(0.03 * SR)
-        return np.pad(rng.uniform(-1, 1, m) * np.exp(-np.arange(m) / SR * 160), (0, n - m))
-    if "Bell" in name or "bong" in name:
-        return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((660, 5), (990, 7), (1320, 9)))
-    return np.sin(2 * np.pi * (70 + 90 * np.exp(-t * 30)) * t) * np.exp(-t * 14)
+def sweep(f0: float, f1: float, n: int) -> np.ndarray:
+    return np.linspace(f0, f1, n)
 
 
-def build_sfx(total: float) -> np.ndarray:
+def synth_event(kind: str, v: float, rng: np.random.Generator) -> np.ndarray:
+    """One chip-style hit; the caller scales it. `v` is the optional per-event value from the plan."""
+    if kind == "key":  # soft mechanical tick: a click of noise plus a tiny square blip
+        n = int(0.05 * SR)
+        t = np.arange(n) / SR
+        return 0.9 * rng.uniform(-1, 1, n) * np.exp(-t * 160) + 0.25 * sq(1800 + 300 * rng.random(), n, 0.25) * np.exp(-t * 90)
+    if kind == "heat":  # rising whine
+        n = int(0.7 * SR)
+        t = np.arange(n) / SR
+        return sq(sweep(300, 1500, n), n, 0.25) * np.minimum(1, t * 30) * (1 - t / 0.7) ** 0.5 * 0.7
+    if kind == "blip":  # tool call blips climb a pentatonic step each
+        f = [1047, 1319, 1568, 2093][int(v or 1) % 4 - 1]
+        n = int(0.09 * SR)
+        t = np.arange(n) / SR
+        return sq(f, n, 0.25) * np.exp(-t * 25)
+    if kind == "done":  # up-arpeggio sparkle
+        out = np.zeros(int(0.7 * SR))
+        for i, f in enumerate((523, 659, 784, 1047, 1319)):
+            n = int(0.18 * SR)
+            t = np.arange(n) / SR
+            x = sq(f, n, 0.25) * np.exp(-t * 14)
+            j = int(i * 0.07 * SR)
+            out[j : j + n] += x[: len(out) - j]
+        return out
+    if kind == "hop":  # boing
+        n = int(0.22 * SR)
+        t = np.arange(n) / SR
+        f = 220 + 360 * np.sin(np.pi * t / 0.22)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9)
+    if kind == "nudge":  # two falling notes
+        out = np.zeros(int(0.3 * SR))
+        for i, f in enumerate((784, 659)):
+            n = int(0.12 * SR)
+            t = np.arange(n) / SR
+            j = int(i * 0.1 * SR)
+            out[j : j + n] += (sq(f, n, 0.5) * np.exp(-t * 14))[: len(out) - j]
+        return out
+    if kind == "whoosh":  # filtered noise sweep
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        x = rng.uniform(-1, 1, n)
+        sos = signal.butter(2, [400, 5000], "band", fs=SR, output="sos")
+        return signal.sosfilt(sos, x) * np.sin(np.pi * np.minimum(1, t / 0.32)) ** 2
+    if kind == "stretch":  # long upward slide (reaching)
+        n = int(0.6 * SR)
+        t = np.arange(n) / SR
+        return tri_sweep(sweep(220, 660, n), n) * np.sin(np.pi * t / 0.6)
+    if kind == "pop":  # stat tile pops in
+        n = int(0.14 * SR)
+        t = np.arange(n) / SR
+        return sq(sweep(520, 1040, n), n, 0.5) * np.exp(-t * 22)
+    if kind == "bell":  # end-card bell
+        n = int(2.0 * SR)
+        t = np.arange(n) / SR
+        return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((660, 2.6), (990, 3.4), (1320, 4.5), (1980, 7)))
+    raise SystemExit(f"unknown sfx kind {kind!r}")
+
+
+def tri_sweep(f: np.ndarray, n: int) -> np.ndarray:
+    ph = (np.cumsum(f[:n]) / SR) % 1.0
+    return 4 * np.abs(ph - 0.5) - 1
+
+
+GAIN = {"key": 0.16, "heat": 0.22, "blip": 0.22, "done": 0.30, "hop": 0.28, "nudge": 0.24, "whoosh": 0.18, "stretch": 0.26, "pop": 0.26, "bell": 0.34}
+
+
+def build_sfx(total: float, plan_path: Path) -> np.ndarray:
     out = np.zeros(int(total * SR))
-    plan = json.loads(SFX_PLAN.read_text())
-    cache: dict[str, np.ndarray] = {}
-    have = SFX_DIR.exists()
-    for s in plan:
-        name = s["src"]
-        if name not in cache:
-            p = SFX_DIR / name
-            cache[name] = load_ogg(p) if have and p.exists() else synth_hit(name)
-        x = cache[name][: int(s["dur"] * SR)].copy()
-        if not len(x):
-            continue
-        fade = min(len(x), int(0.02 * SR))
-        x[-fade:] *= np.linspace(1, 0, fade)
+    rng = np.random.default_rng(11)
+    plan = json.loads(plan_path.read_text())
+    for e in plan["events"]:
+        v = e.get("v") or 0.0
+        x = synth_event(e["k"], v, rng)
         peak = np.max(np.abs(x)) or 1.0
-        x = x / peak * s["vol"] * 0.8
-        i = int(s["at"] * SR)
+        gain = GAIN[e["k"]] * (v if e["k"] == "whoosh" else 1.0)
+        x = x / peak * gain
+        i = int(e["t"] * SR)
         seg = x[: len(out) - i]
         out[i : i + len(seg)] += seg
     return out
@@ -214,6 +260,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("video_in")
     ap.add_argument("video_out")
+    ap.add_argument("--plan", required=True, help="sfx-plan.json written by tools/clips/launch.mjs")
     ap.add_argument("--wav")
     ap.add_argument("--plot")
     a = ap.parse_args()
@@ -228,7 +275,7 @@ def main() -> None:
     print(f"video {total:.3f}s -> {BARS} bars at {bpm:.1f} BPM")
     music = build_music(bpm, total)
     music = music / (np.max(np.abs(music)) or 1) * 0.55
-    sfx = build_sfx(total)
+    sfx = build_sfx(total, Path(a.plan))
     mix = music + 0.9 * sfx
     # fades: 0.3 s in, 1.6 s out; the end-card bell rings into the fade
     n = len(mix)

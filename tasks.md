@@ -94,6 +94,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Windows installer (Tauri NSIS .exe + MSI) attached to a GitHub Release; tested install → run → uninstall on this machine
 - [x] Landing page (single page, interactive, clean + vibrant, minimal): hero with live character demo, all features, AI agents, download button → latest release, contact details, open-source/contribute CTA; deployed on Vercel
 - [x] Launch video via brag skill; embedded on site + README
+- [x] Launch video re-cut with the original Cat and Dog only (engine-rendered, original chiptune); old cut archived in archive/legacy-media/
 - [x] Open-source hygiene: issue/PR templates, CODE_OF_CONDUCT, good-first-issue labels, Discussions on
 - [x] Launch kit for X / Threads / Instagram (rsd_exe): post drafts, thread, reel script + captions, posting schedule; Show HN / Reddit / Product Hunt drafts (user posts)
 
@@ -140,7 +141,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Site header logo (index/download/404), favicons, apple-touch, PWA icons, og.png + og-download.png (Cat + Dog); README top image docs/media/logo-cat.png
 - [x] Retired Stitch/Yoda logo, icons, tray, favicons, OG and README hero moved (git mv) to archive/legacy-media/ (nothing references it)
 - [x] README media only Cat + Dog: new hero.gif (engine-rendered), cat/dog GIF row; Stitch/Yoda text-only; their README GIFs/galleries + launch video/poster archived
-- [ ] Site still shows gallery-stitch/yoda.png and the Stitch launch video (site/public/media); replace when the site section is reworked
+- [ ] Site still shows gallery-stitch/yoda.png (site/public/media) in its character section; the launch video is now Cat + Dog
 
 ## v0.3 macOS
 - [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)
