@@ -108,6 +108,58 @@ export const STRINGS: Record<CharacterId, Record<StringKey, readonly string[]>> 
       'Changed I have, {name}. v{version}, hmm.',
     ],
   },
+  // deadpan one-liners
+  cat: {
+    stretch: [
+      'Stretch, {name}. I did. Twice.',
+      'You sit like a loaf. Stretch.',
+      '{name}. Stretch. I will watch.',
+      'Up. Stretch. Then sit again. Fine.',
+    ],
+    water: [
+      'Drink water, {name}. Not my water.',
+      'Hydrate. I am not asking twice.',
+      'Water. Now. I will judge you.',
+      'Your cup is empty, {name}. Like my patience.',
+    ],
+    message: ['{name}. A message. Do not thank me.', 'Reminder. You are welcome.', 'Psst. {name}. Read this.'],
+    pomodoroFocus: ['Focus, {name}. I am napping.', 'Work now. Pet me later.', 'Focus mode. Do not disturb me either.'],
+    pomodoroBreak: ['Break. Finally. Pet me.', 'Rest, {name}. I do it all day.', 'Break time. Stare at a wall.'],
+    pomodoroDone: ['All done. Acceptable, {name}.', 'Done. I am mildly impressed.', 'Finished. You may now feed me.'],
+    done: ['{agent} is done. Wow. Amazing.', '{agent} finished. I guess.', '{agent} is done, {name}. Look.'],
+    alert: ['{agent} wants you. Not me. You.', '{name}. {agent} needs you. Ugh.', '{agent} is calling. Go.'],
+    error: ['{agent} broke something. Typical.', '{agent} failed. I saw nothing.', 'Error. Not my fault, {name}.'],
+    thinking: ['{agent} is thinking. Slowly.', '{agent} thinks. I wait.', '{agent} is busy. So am I.'],
+    thinkingMany: ['{agents} are thinking. Wow.', '{agents} are busy. I am not.', '{agents} at work. Riveting.'],
+    bedtime: ['It is late, {name}. Even I sleep.', 'Bed. Now. I will take the warm spot.', 'Go to sleep, {name}. Seriously.'],
+    updated: ['Updated to v{version}. Same cat.', 'v{version} now. Still unimpressed.', 'New version: v{version}. Meh.'],
+  },
+  // excitable
+  dog: {
+    stretch: [
+      'Stretch time, {name}! Big stretch!',
+      'Let us stretch! Paws up! Yay!',
+      '{name}! Stretch with me! Wheee!',
+      'Up up up! Stretchy time!',
+    ],
+    water: [
+      'Water break! Slurp slurp, {name}!',
+      'Drink water, {name}! Good human!',
+      'Hydrate! Water is the best! Woof!',
+      '{name}! Water! Let us drink! Yay!',
+    ],
+    message: ['{name}! A message! Woof woof!', 'Ooh! A reminder for you!', 'Look look, {name}! A message!'],
+    pomodoroFocus: ['Focus time! You got this, {name}!', 'Let us go! Focus! Woof!', 'Work time! I will guard you!'],
+    pomodoroBreak: ['Break! Play time, {name}!', 'Yay, a break! Walkies?', 'Rest time! Belly rubs?'],
+    pomodoroDone: ['ALL DONE! Best human ever!', 'You did it, {name}! Woof woof!', 'Done! Treats for everyone!'],
+    done: ['{agent} is done! Woof! Yay!', '{agent} finished, {name}! Good bot!', 'Ta-da! {agent} fetched it!'],
+    alert: ['{name}! {agent} needs you! Woof!', '{agent} is waiting for you!', 'Hey hey! {agent} wants you!'],
+    error: ['Uh oh! {agent} hit an error!', 'Oh no, {name}! {agent} broke!', 'Ruh-roh! {agent} had a problem!'],
+    thinking: ['{agent} is thinking! Ooh!', '{agent} is sniffing it out...', '{agent} is on it! Wag wag!'],
+    thinkingMany: ['{agents} are thinking! So busy!', '{agents} on the hunt...', 'Wow! {agents} at work!'],
+    bedtime: ['Sleepy time, {name}! Bed!', 'It is late! Bed? I will come!', 'Go to bed, {name}! Night night!'],
+    updated: ['New me! v{version}! Woof!', 'I learned new tricks! v{version}!', 'Updated to v{version}, {name}! Yay!'],
+  },
 };
 
 export const AGENT_LABEL: Record<AgentId, string> = {

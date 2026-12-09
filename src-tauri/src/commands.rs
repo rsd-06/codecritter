@@ -38,6 +38,12 @@ pub fn drag_end(app: AppHandle) {
     winmgr::drag_end(&app);
 }
 
+/// The overlay finished the stretch routine (acknowledged or timed out): shrink and go home.
+#[tauri::command]
+pub fn takeover_end(app: AppHandle) {
+    winmgr::takeover_end(&app);
+}
+
 #[tauri::command]
 pub async fn open_settings(app: AppHandle) {
     winmgr::open_settings(&app);
@@ -137,4 +143,43 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn update_status() -> Value {
     updater::status()
+}
+
+/// "granted" | "denied" | "not-needed": whether the OS lets CodeCritter see global keyboard/mouse activity
+/// (macOS Input Monitoring). Counts only; key identities are never read.
+#[tauri::command]
+pub fn input_access() -> &'static str {
+    crate::platform::input_access()
+}
+
+/// Opens the OS pane where the user grants that access (no-op where none is needed).
+#[tauri::command]
+pub fn open_input_access() {
+    crate::platform::open_input_access_settings();
+}
+
+/* ---- Focus Guard (src-tauri/src/focus) ---- */
+
+/// Today's per-category minutes and counters for the Settings panel. Counters only, never titles.
+#[tauri::command]
+pub fn focus_today() -> Value {
+    crate::focus::today()
+}
+
+/// A button on the critter: `back` | `snooze` | `cancel`.
+#[tauri::command]
+pub fn focus_action(app: AppHandle, action: String) {
+    crate::focus::user_action(&app, &action);
+}
+
+/// Pause Focus Guard for one hour (`on`) or resume; returns the epoch ms the pause lasts until, or null.
+#[tauri::command]
+pub fn focus_pause(app: AppHandle, on: bool) -> Option<i64> {
+    crate::focus::set_paused(&app, on)
+}
+
+/// What this OS lets Focus Guard see and do (macOS: window titles need Accessibility).
+#[tauri::command]
+pub fn focus_caps() -> Value {
+    crate::focus::caps_json()
 }

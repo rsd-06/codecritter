@@ -6,13 +6,18 @@
 //! `settings.position` is `{displayId, x, y}` with physical x/y and displayId always 0 (Tauri has no
 //! stable monitor ids); on restore the saved point is mapped to whichever monitor contains it.
 
-use crate::state::{AppState, DragState};
+use crate::motion::{self, After, Crit, FrameIn, Motion, Pose};
+pub use crate::motion::{clamp_rect, Rect};
+use crate::state::AppState;
 use crate::store;
 use serde::Serialize;
 use serde_json::json;
 use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+#[cfg(not(windows))]
+use tauri::PhysicalSize;
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl,
+    AppHandle, Emitter, Manager, Monitor, PhysicalPosition, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder,
 };
 
@@ -52,21 +57,6 @@ fn webview_data_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
         eprintln!("[windows] webview data dir: {d:?}");
     }
     d.ok().map(|d| d.join("webview"))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Rect {
-    pub x: i32,
-    pub y: i32,
-    pub w: i32,
-    pub h: i32,
-}
-
-/// Clamp a window rect fully inside `area`.
-pub fn clamp_rect(r: Rect, area: Rect) -> Rect {
-    let max_x = area.x + (area.w - r.w).max(0);
-    let max_y = area.y + (area.h - r.h).max(0);
-    Rect { x: r.x.clamp(area.x, max_x), y: r.y.clamp(area.y, max_y), ..r }
 }
 
 /// Horizontal gap kept free right of the overlay (Windows leaves room for the tray clock), in
@@ -186,41 +176,228 @@ pub fn create_overlay(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         }
     }
     let win = b.build()?;
+    #[cfg(target_os = "linux")]
+    crate::platform::linux::tune_webview(&win);
     if let Some(r) = rect {
         let _ = win.set_position(PhysicalPosition::new(r.x, r.y));
     }
-    let _ = win.set_ignore_cursor_events(true);
+    // Show BEFORE click-through: on Linux the GDK window only exists once realized, and tao unwraps it
+    // (panic) when set_ignore_cursor_events runs first. A hidden start applies it on the first show.
     if !crate::state::is_hidden(app) {
         let _ = win.show();
+        reset_click_through(app, &win);
     }
     Ok(win)
 }
 
-/// Scale change keeps the bottom-centre of the overlay anchored.
+/* ---- window motion: one animator thread for every move (drag, settle, peek, scale, takeover) ---- */
+
+/// Display-rate frame while something moves; the thread parks on a condvar when idle (zero CPU).
+const FRAME: Duration = Duration::from_micros(16_667);
+/// A drop within this many logical px of the work-area bottom lands on it.
+const FLOOR_SNAP: f64 = 40.0;
+
+fn reduced_motion(app: &AppHandle) -> bool {
+    store::get_ptr(app, "/reducedMotion").as_bool().unwrap_or(false)
+}
+
+/// Whole-number stage scale the window currently has.
+fn cur_scale(r: Rect, sf: f64) -> i64 {
+    ((r.w as f64 / (STAGE_W * sf)).round() as i64).max(1)
+}
+
+fn motion_idle(app: &AppHandle) -> bool {
+    matches!(*app.state::<AppState>().motion.lock(), Motion::Idle)
+}
+
+/// Move + resize in one step so the window never shows an intermediate frame (no flicker).
+#[cfg(windows)]
+fn place(_app: &AppHandle, w: &WebviewWindow, r: Rect, resize: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER,
+    };
+    let Ok(h) = w.hwnd() else { return };
+    let mut flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS;
+    if !resize {
+        flags |= SWP_NOSIZE;
+    }
+    // SAFETY: plain SetWindowPos on our own top-level window; ASYNC posts it to the owning thread.
+    unsafe {
+        let _ = SetWindowPos(HWND(h.0 as _), None, r.x, r.y, r.w, r.h, flags);
+    }
+}
+
+/// macOS / Linux: size and position are applied back to back on the main thread, inside one run-loop
+/// turn, so the compositor sees a single change.
+#[cfg(not(windows))]
+fn place(app: &AppHandle, w: &WebviewWindow, r: Rect, resize: bool) {
+    let w = w.clone();
+    let _ = app.run_on_main_thread(move || {
+        if resize {
+            let _ = w.set_size(PhysicalSize::new(r.w.max(1) as u32, r.h.max(1) as u32));
+        }
+        let _ = w.set_position(PhysicalPosition::new(r.x, r.y));
+    });
+}
+
+/// Re-assert the overlay's place at the top of the topmost band (no move, no activation).
+#[cfg(windows)]
+fn raise_topmost(w: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    };
+    let Ok(h) = w.hwnd() else { return };
+    // SAFETY: z-order only change on our own top-level window, posted to its thread.
+    unsafe {
+        let _ = SetWindowPos(
+            HWND(h.0 as _),
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+        );
+    }
+}
+
+/// macOS keeps the overlay at its status-window level and X11 WMs keep _NET_WM_STATE_ABOVE; nothing to do.
+#[cfg(not(windows))]
+fn raise_topmost(_w: &WebviewWindow) {}
+
+/// Start a motion (replaces the current one) and make sure the animator runs.
+fn set_motion(app: &AppHandle, m: Motion) {
+    let st = app.state::<AppState>();
+    *st.motion.lock() = m;
+    st.motion_cv.notify_all();
+    if !st.animator.swap(true, Ordering::AcqRel) {
+        let app = app.clone();
+        let _ = std::thread::Builder::new().name("window-motion".into()).spawn(move || animator(app));
+    }
+}
+
+fn animator(app: AppHandle) {
+    let mut last = Instant::now();
+    let mut next = last;
+    loop {
+        {
+            let st = app.state::<AppState>();
+            let mut g = st.motion.lock();
+            if matches!(*g, Motion::Idle) {
+                while matches!(*g, Motion::Idle) {
+                    st.motion_cv.wait(&mut g);
+                }
+                last = Instant::now();
+                next = last;
+            }
+        }
+        next += FRAME;
+        let now = Instant::now();
+        if next > now {
+            std::thread::sleep(next - now);
+        } else {
+            next = now;
+        }
+        let now = Instant::now();
+        let dt = (now - last).as_secs_f64().clamp(0.001, 0.1);
+        last = now;
+        frame(&app, dt);
+    }
+}
+
+fn frame(app: &AppHandle, dt: f64) {
+    let Some(w) = overlay(app) else {
+        *app.state::<AppState>().motion.lock() = Motion::Idle;
+        return;
+    };
+    let Some(cur) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    let dragging = matches!(*app.state::<AppState>().motion.lock(), Motion::Drag { .. });
+    let cursor = if dragging { app.cursor_position().ok().map(|c| (c.x, c.y)) } else { None };
+    let work = cursor.and_then(|(x, y)| monitor_at(app, x, y)).map(|m| work_rect(&m));
+    let input = FrameIn { dt, cur, sf, cursor, work, stage: (STAGE_W, STAGE_H) };
+    // the lock is never held across window calls (they may need the main thread)
+    let out = motion::step(&mut app.state::<AppState>().motion.lock(), input);
+    if let Some(r) = out.rect {
+        if r != cur {
+            place(app, &w, r, (r.w, r.h) != (cur.w, cur.h));
+        }
+    }
+    let ppl = (cur.w as f64 / STAGE_W).max(0.1); // physical px per logical stage px
+    if let Some((vx, vy)) = out.vel {
+        let moving = out.landed.is_none();
+        let mut ev = json!({ "vx": vx / ppl, "vy": vy / ppl, "moving": moving });
+        if let Some(impact) = out.landed {
+            ev["land"] = json!(impact);
+        }
+        emit_overlay(app, "critter:motion", ev);
+    }
+    if out.landed.is_some() {
+        persist_after_settle(app);
+    }
+    match out.arrived {
+        Some(After::Persist) => persist_after_settle(app),
+        Some(After::TakeoverArrived) => emit_overlay(app, "critter:takeover", "arrived"),
+        Some(After::TakeoverHome) => {
+            *app.state::<AppState>().takeover.lock() = None;
+            emit_overlay(app, "critter:takeover", "home");
+        }
+        Some(After::Nothing) | None => {}
+    }
+}
+
+/// The async placement lands a moment later; persist once the window is really there.
+fn persist_after_settle(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(60));
+        persist_position(&app);
+    });
+}
+
+/// Eased travel from the window's current pose to `to` (instant when reduced motion is on).
+fn travel(app: &AppHandle, to: Pose, then: After) {
+    let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    let from = Pose::of(cur, cur_scale(cur, sf));
+    if reduced_motion(app) {
+        let r = to.rect((STAGE_W, STAGE_H), sf);
+        place(app, &w, r, (r.w, r.h) != (cur.w, cur.h));
+        set_motion(app, Motion::Tween { from: to, to, elapsed: 0.0, ms: 1, then });
+        return;
+    }
+    let dist = (to.ax - from.ax).hypot(to.ay - from.ay) / sf + (to.scale - from.scale).abs() as f64 * 40.0;
+    set_motion(app, Motion::Tween { from, to, elapsed: 0.0, ms: motion::tween_ms(dist), then });
+}
+
+/// Scale change: eased through whole scales, bottom-centre anchored (clamped into the work area).
 pub fn apply_scale(app: &AppHandle, scale: i64) {
+    if let Some(t) = app.state::<AppState>().takeover.lock().as_mut() {
+        t.home.scale = scale; // applied on the way home
+        return;
+    }
     let Some(w) = overlay(app) else { return };
     let Some(old) = win_rect(&w) else { return };
     let sf = w.scale_factor().unwrap_or(1.0);
-    let (nw, nh) = physical(overlay_logical(scale), sf);
-    let mut next = Rect { x: old.x + (old.w - nw) / 2, y: old.y + old.h - nh, w: nw, h: nh };
+    let mut next = Pose { scale, ..Pose::of(old, cur_scale(old, sf)) }.rect((STAGE_W, STAGE_H), sf);
     if !locked(app) {
         if let Some(m) = monitor_at(app, (old.x + old.w / 2) as f64, (old.y + old.h / 2) as f64) {
             next = clamp_rect(next, work_rect(&m));
         }
     }
-    let (lw, lh) = overlay_logical(scale);
-    let _ = w.set_size(LogicalSize::new(lw, lh));
-    let _ = w.set_position(PhysicalPosition::new(next.x, next.y));
-    persist_position(app);
+    travel(app, Pose::of(next, scale), After::Persist);
 }
 
 /* ---- display changes ---- */
 
 /// Re-fit the overlay after a monitor was removed / moved / changed DPI: the window is clamped into
 /// the work area of the monitor under its centre (or the primary monitor when that one is gone), and
-/// resized for the new scale factor. Skipped while peeking (the off-screen peek position is intended).
+/// resized for the new scale factor. Skipped while peeking, moving or during the stretch takeover.
 pub fn reclamp_overlay(app: &AppHandle) {
-    if locked(app) || app.state::<AppState>().drag.lock().is_some() {
+    if locked(app) || !motion_idle(app) || app.state::<AppState>().takeover.lock().is_some() {
         return;
     }
     let Some(w) = overlay(app) else { return };
@@ -229,12 +406,9 @@ pub fn reclamp_overlay(app: &AppHandle) {
     let (lw, lh) = overlay_logical(store::scale(app));
     let (nw, nh) = physical((lw, lh), m.scale_factor());
     let target = clamp_rect(Rect { x: r.x, y: r.y, w: nw, h: nh }, work_rect(&m));
-    if (nw, nh) != (r.w, r.h) {
-        let _ = w.set_size(LogicalSize::new(lw, lh));
-    }
-    if (target.x, target.y) != (r.x, r.y) {
-        let _ = w.set_position(PhysicalPosition::new(target.x, target.y));
-        persist_position(app);
+    if target != r {
+        place(app, &w, target, (nw, nh) != (r.w, r.h));
+        persist_after_settle(app);
     }
 }
 
@@ -275,49 +449,75 @@ pub fn watch_displays(app: AppHandle) {
 
 /* ---- commands: click-through + drag ---- */
 
+/// Click-through off (`on`) only over the critter. Idempotent: the renderer re-asserts its hover
+/// state now and then, and only a real change touches the window style.
 pub fn set_interactive(app: &AppHandle, on: bool) {
+    let st = app.state::<AppState>();
     if let Some(w) = overlay(app) {
-        let _ = w.set_ignore_cursor_events(!on);
+        if crate::state::is_hidden(app) {
+            return; // not realized yet (Linux/tao would panic); re-applied on show
+        }
+        if st.interactive.swap(on, Ordering::AcqRel) != on {
+            let _ = w.set_ignore_cursor_events(!on);
+        }
+        if on {
+            // another topmost window (the taskbar after a click, a tool palette) may have been raised over
+            // the critter: hovering it must bring it back on top, or the click lands on that window
+            raise_topmost(&w);
+        }
     }
 }
 
+/// Make the window click-through again and forget the interactive state (show, create).
+fn reset_click_through(app: &AppHandle, w: &WebviewWindow) {
+    app.state::<AppState>().interactive.store(false, Ordering::Release);
+    let _ = w.set_ignore_cursor_events(true);
+}
+
+/// Pick-up: the window follows the cursor on a critically damped spring until `drag_end`.
 pub fn drag_start(app: &AppHandle) {
-    let Some(w) = overlay(app) else { return };
-    let (Ok(c), Ok(p)) = (app.cursor_position(), w.outer_position()) else { return };
-    *app.state::<AppState>().drag.lock() =
-        Some(DragState { cursor: (c.x, c.y), origin: (p.x, p.y) });
-}
-
-/// Moves by the global cursor delta since `drag_start` (the renderer's dx/dy are ignored: the
-/// screen-cursor delta is jitter-free and DPI-correct).
-pub fn drag_move(app: &AppHandle) {
-    let Some(d) = *app.state::<AppState>().drag.lock() else { return };
-    let (Some(w), Ok(c)) = (overlay(app), app.cursor_position()) else { return };
-    let Some(r) = win_rect(&w) else { return };
-    let mut target = Rect {
-        x: d.origin.0 + (c.x - d.cursor.0).round() as i32,
-        y: d.origin.1 + (c.y - d.cursor.1).round() as i32,
-        ..r
-    };
-    if let Some(m) = monitor_at(app, c.x, c.y) {
-        target = clamp_rect(target, work_rect(&m));
+    // peeking: the head must not be dragged off its edge; a Focus Guard visit (also peek_locked) may be
+    if crate::state::is_peeking(app) || takeover_active(app) {
+        return;
     }
-    let _ = w.set_position(PhysicalPosition::new(target.x, target.y));
+    let Some(w) = overlay(app) else { return };
+    let (Ok(c), Some(r)) = (app.cursor_position(), win_rect(&w)) else { return };
+    let (x, y) = match *app.state::<AppState>().motion.lock() {
+        Motion::Drag { x, y, .. } | Motion::Settle { x, y, .. } => (x, y), // re-grab mid-settle: no jump
+        _ => (Crit::at(r.x as f64), Crit::at(r.y as f64)),
+    };
+    set_motion(app, Motion::Drag { grab: (c.x, c.y), origin: (x.x, y.x), x, y });
 }
 
+/// Kept for the IPC contract: the animator samples the global cursor itself at display rate.
+pub fn drag_move(_app: &AppHandle) {}
+
+/// Release: ease into the resting place (clamped, snapped onto the floor when close), then land.
 pub fn drag_end(app: &AppHandle) {
-    let was = app.state::<AppState>().drag.lock().take();
-    if was.is_some() {
-        persist_position(app);
+    let Some(w) = overlay(app) else { return };
+    let Some(r) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    let cursor = app.cursor_position().ok().map(|c| (c.x, c.y));
+    let work = cursor.and_then(|(x, y)| monitor_at(app, x, y)).map(|m| work_rect(&m));
+    let st = app.state::<AppState>();
+    let next = motion::release(&st.motion.lock(), cursor, (r.w, r.h), work, (FLOOR_SNAP * sf).round() as i32, sf);
+    if matches!(next, Motion::Settle { .. }) {
+        set_motion(app, next);
     }
 }
 
 /* ---- visibility ---- */
 
 pub fn set_companion_visible(app: &AppHandle, visible: bool) {
+    if !visible {
+        takeover_abort(app);
+    }
     app.state::<AppState>().hidden.store(!visible, Ordering::Relaxed);
     if let Some(w) = overlay(app) {
         let _ = if visible { w.show() } else { w.hide() };
+        if visible {
+            reset_click_through(app, &w);
+        }
     }
     crate::tray::refresh(app);
 }
@@ -326,35 +526,113 @@ pub fn toggle_companion_visible(app: &AppHandle) {
     set_companion_visible(app, crate::state::is_hidden(app));
 }
 
-/* ---- peek (T2a drives these from peek.rs) ---- */
+/* ---- peek (peek.rs drives these) ---- */
 
-/// Move the overlay (possibly partly off-screen) without clamping or persisting. `None` ends the
-/// peek and restores the pre-peek position clamped to its monitor.
-#[allow(dead_code)] // used by T2a (peek.rs)
+/// Slide the overlay (possibly partly off-screen) without clamping or persisting. `None` ends the
+/// peek and eases back to the pre-peek position clamped to its monitor.
 pub fn set_peek_position(app: &AppHandle, pos: Option<(i32, i32)>) {
     let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    let scale = cur_scale(cur, sf);
     let st = app.state::<AppState>();
     match pos {
         Some((x, y)) => {
-            if !st.peek_locked.swap(true, Ordering::Relaxed) {
-                if let Ok(p) = w.outer_position() {
-                    *st.peek_restore.lock() = Some((p.x, p.y));
-                }
+            if crate::state::is_peeking(app) {
+                takeover_abort(app); // peek wins over the takeover (a Focus Guard visit never starts during one)
             }
-            let _ = w.set_position(PhysicalPosition::new(x, y));
+            if !st.peek_locked.swap(true, Ordering::Relaxed) {
+                *st.peek_restore.lock() = Some((cur.x, cur.y));
+            }
+            travel(app, Pose::of(Rect { x, y, ..cur }, scale), After::Nothing);
         }
         None => {
             st.peek_locked.store(false, Ordering::Relaxed);
             let restore = st.peek_restore.lock().take();
-            if let (Some((x, y)), Some(r)) = (restore, win_rect(&w)) {
-                let mut t = Rect { x, y, ..r };
+            if let Some((x, y)) = restore {
+                let mut t = Rect { x, y, ..cur };
                 if let Some(m) = monitor_at(app, x as f64, y as f64) {
                     t = clamp_rect(t, work_rect(&m));
                 }
-                let _ = w.set_position(PhysicalPosition::new(t.x, t.y));
+                travel(app, Pose::of(t, scale), After::Nothing);
             }
         }
     }
+}
+
+/* ---- stretch takeover: travel to the screen centre, grow, and back ---- */
+
+#[derive(Clone, Copy, Debug)]
+pub struct Takeover {
+    /// where (and how big) the critter was before it came over
+    pub home: Pose,
+}
+
+/// Begin the takeover (caller checked DND / fullscreen). Returns false when it cannot run now:
+/// reduced motion, peeking, hidden, already running, or the window is being dragged.
+pub fn takeover_start(app: &AppHandle) -> bool {
+    let st = app.state::<AppState>();
+    // a Focus Guard visit (peek_locked without peeking) does not block it: the takeover wins, the visit waits
+    if reduced_motion(app)
+        || crate::state::is_peeking(app)
+        || crate::state::is_hidden(app)
+        || user_moving(app)
+        || st.takeover.lock().is_some()
+    {
+        return false;
+    }
+    let Some(w) = overlay(app) else { return false };
+    let Some(cur) = win_rect(&w) else { return false };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    let Some(m) = monitor_at(app, (cur.x + cur.w / 2) as f64, (cur.y + cur.h / 2) as f64) else { return false };
+    let work = work_rect(&m);
+    let scale = cur_scale(cur, sf);
+    let big = motion::takeover_scale(work.h as f64 / sf, STAGE_H, scale);
+    let h = STAGE_H * big as f64 * sf;
+    let ay = (work.y as f64 + work.h as f64 / 2.0 + h / 2.0).min((work.y + work.h) as f64);
+    let to = Pose { ax: work.x as f64 + work.w as f64 / 2.0, ay, scale: big };
+    // home = the real spot, also when a Focus Guard visit had taken the critter to a window edge
+    let home_rect = match *st.peek_restore.lock() {
+        Some((x, y)) if locked(app) => Rect { x, y, ..cur },
+        _ => cur,
+    };
+    *st.takeover.lock() = Some(Takeover { home: Pose::of(home_rect, scale) });
+    emit_overlay(app, "critter:takeover", "travel");
+    let dist = (to.ax - cur.x as f64).hypot(to.ay - cur.y as f64) / sf;
+    let ms = (motion::tween_ms(dist) + 250).min(1150);
+    let from = Pose::of(cur, scale);
+    set_motion(app, Motion::Tween { from, to, elapsed: 0.0, ms, then: After::TakeoverArrived });
+    // safety net: if the overlay never asks to go home (crash, reload), go home anyway
+    let app2 = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(40));
+        takeover_end(&app2);
+    });
+    true
+}
+
+/// Routine over: shrink and travel back to the spot it came from.
+pub fn takeover_end(app: &AppHandle) {
+    let home = app.state::<AppState>().takeover.lock().map(|t| t.home);
+    let Some(home) = home else { return };
+    if let Motion::Tween { then: After::TakeoverHome, .. } = *app.state::<AppState>().motion.lock() {
+        return; // already on the way
+    }
+    emit_overlay(app, "critter:takeover", "return");
+    travel(app, home, After::TakeoverHome);
+}
+
+/// Peek / hide interrupt the takeover: jump home at once (no travel), tell the overlay.
+fn takeover_abort(app: &AppHandle) {
+    let home = app.state::<AppState>().takeover.lock().take().map(|t| t.home);
+    let Some(home) = home else { return };
+    *app.state::<AppState>().motion.lock() = Motion::Idle;
+    if let Some(w) = overlay(app) {
+        let sf = w.scale_factor().unwrap_or(1.0);
+        let r = home.rect((STAGE_W, STAGE_H), sf);
+        place(app, &w, r, true);
+    }
+    emit_overlay(app, "critter:takeover", "home");
 }
 
 /* ---- settings window ---- */
@@ -384,10 +662,55 @@ pub fn open_settings(app: &AppHandle) {
     let built = b.build();
     match built {
         Ok(w) => {
+            #[cfg(target_os = "linux")]
+            crate::platform::linux::tune_webview(&w);
             let _ = w.set_focus();
         }
         Err(e) => eprintln!("[windows] settings window: {e}"),
     }
+}
+
+/* ---- Focus Guard (focus/travel.rs drives the trip through these; peek_locked keeps it unpersisted) ---- */
+
+/// The stretch takeover owns the window right now (Focus Guard travel waits).
+pub fn takeover_active(app: &AppHandle) -> bool {
+    app.state::<AppState>().takeover.lock().is_some()
+}
+
+/// The user is dragging the critter (or it is still settling after a drop).
+pub fn user_moving(app: &AppHandle) -> bool {
+    matches!(*app.state::<AppState>().motion.lock(), Motion::Drag { .. } | Motion::Settle { .. })
+}
+
+/// No window motion is running (a visit leg has arrived).
+pub fn motion_is_idle(app: &AppHandle) -> bool {
+    motion_idle(app)
+}
+
+/// Eased walk of the overlay (same size) to top-left pos, through the shared animator.
+pub fn visit_to(app: &AppHandle, pos: (i32, i32)) {
+    let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    let sf = w.scale_factor().unwrap_or(1.0);
+    travel(app, Pose::of(Rect { x: pos.0, y: pos.1, ..cur }, cur_scale(cur, sf)), After::Nothing);
+}
+
+/// Small correction while perched (the visited window moved a little): placed directly, no tween.
+pub fn visit_follow(app: &AppHandle, pos: (i32, i32)) {
+    let Some(w) = overlay(app) else { return };
+    let Some(cur) = win_rect(&w) else { return };
+    if (cur.x, cur.y) != pos {
+        place(app, &w, Rect { x: pos.0, y: pos.1, ..cur }, false);
+    }
+}
+
+/// The user dragged the critter off the window edge it was visiting: forget the "home" it would have
+/// walked back to and keep the overlay where it was dropped (then persist that as its new position).
+pub fn release_travel_here(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    st.peek_restore.lock().take();
+    st.peek_locked.store(false, Ordering::Relaxed);
+    persist_position(app);
 }
 
 #[cfg(test)]

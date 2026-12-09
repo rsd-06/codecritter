@@ -2,19 +2,23 @@
 // writes a PoseState + effect requests (bubble, particles, sound) through `Sinks`.
 // All time is read from an injectable clock so tests can drive it with a fake one.
 import { DEFAULT_SETTINGS } from '@shared/defaults';
+import type { FocusEvent } from '@shared/focus';
 import type {
   AgentEvent,
   CharacterId,
   CursorSample,
   InputSample,
+  MotionSample,
   PomodoroState,
   ReminderEvent,
   ReminderKind,
   Settings,
+  TakeoverPhase,
 } from '@shared/types';
 import { timeToBreathChange } from '../engine/breath';
 import { ExpressionBlender } from '../engine/expression';
 import type { BubbleKind } from '../engine/bubble';
+import { MAX_STRETCH, MIN_SQUASH, Mochi } from '../engine/mochi';
 import type { ParticleKind } from '../engine/particles';
 import { Spring } from '../engine/spring';
 import {
@@ -31,6 +35,7 @@ import { formatMMSS, type PomodoroView } from '../engine/widgets';
 import { AgentTracker } from './agents';
 import { ReminderNag, WaitingTapper, type SoundName } from '../engine/soundPlan';
 import { ClickFrenzyDetector, PettingDetector, ShakeDetector } from './detectors';
+import { FocusDirector } from './focus';
 import { computeLook, type LookGeom } from './look';
 import { ReminderQueue } from './reminderQueue';
 import { pick, truncate } from './strings';
@@ -45,7 +50,11 @@ import {
 } from './states';
 
 const STEP = 1 / 12;
+/** display-rate step while the user is interacting (drag physics, window travel) */
+const FAST_STEP = 1 / 60;
 const SESSION_PRUNE_S = 5;
+/** The stretch takeover waits this long for a click / pet before going home on its own. */
+export const TAKEOVER_HOLD_S = 20;
 
 /** Cursor tuning (logical stage px unless noted). */
 export const NEAR_LOGICAL = 75; // "curious" radius (= 150 screen px at 2x)
@@ -67,6 +76,7 @@ export interface Sinks {
     readonly animating: boolean;
     readonly timeToChange: number;
     readonly active: boolean;
+    hide?(): void;
   };
   particles: {
     emit(
@@ -116,6 +126,9 @@ export interface Intent {
   mouth: MouthName | undefined;
   /** glance interval multiplier (<1 = look around more) */
   glance: number;
+  /** posture targets the body eases toward (engine transforms, every character): vertical reach, lean px */
+  reach: number;
+  bend: number;
 }
 
 const resetIntent = (i: Intent): void => {
@@ -129,6 +142,8 @@ const resetIntent = (i: Intent): void => {
   i.slideX = 0;
   i.mouth = undefined;
   i.glance = 1;
+  i.reach = 1;
+  i.bend = 0;
 };
 
 /** min(d, until - t) when `until` is in the future */
@@ -162,10 +177,14 @@ export class Brain {
     slideX: 0,
     mouth: undefined,
     glance: 1,
+    reach: 1,
+    bend: 0,
   };
   readonly i = this.intent;
   readonly blender: ExpressionBlender;
   readonly agents = new AgentTracker();
+  /** Focus Guard (shell events -> nudge / visit behaviour); see focus.ts */
+  readonly focus = new FocusDirector(this);
   readonly shake = new ShakeDetector();
   private readonly petting = new PettingDetector();
   private readonly states: BState[] = createStates();
@@ -254,9 +273,23 @@ export class Brain {
   private forced: { name: ExpressionName; until: number } | null = null;
   private nextPrune = SESSION_PRUNE_S;
 
+  /* ---- stretch takeover (window travel is the shell's; this is the routine on screen) */
+  takeover: 'travel' | 'stretch' | 'return' | null = null;
+  takeoverSince = 0;
+  takeoverUntil = 0;
+  private takeoverText = '';
+  /** host hook: ask the shell to shrink and go home */
+  onTakeoverEnd: () => void = () => undefined;
+
   /* ---- physics */
+  /** drag body physics (squash/stretch/lean from window motion) */
+  readonly mochi = new Mochi();
   readonly sqx = new Spring(1, 260, 11);
   readonly sqy = new Spring(1, 260, 11);
+  /** posture springs: soft, slightly bouncy, so routine poses blend instead of snapping */
+  readonly reach = new Spring(1, 70, 9);
+  readonly bend = new Spring(0, 55, 8);
+  private lastPose: PoseName = 'sit';
   readonly lean = new Spring(0, 200, 12);
   readonly growSpring = new Spring(1, 120, 12);
   readonly peekSpring = new Spring(0, 110, 18);
@@ -309,6 +342,15 @@ export class Brain {
 
   setWake(fn: () => void): void {
     this.wakeFn = fn;
+  }
+
+  /** Ask the scheduler for a tick soon. */
+  wake(): void {
+    this.wakeFn();
+  }
+
+  handleFocus(e: FocusEvent): void {
+    this.focus.handle(e);
   }
 
   /** Extrapolated: main goes quiet when idle, so idleMs keeps growing between samples. */
@@ -507,6 +549,85 @@ export class Brain {
   /** The user reacted to the critter (pet / click / drag): stop any repeating reminder chime. */
   acknowledge(): void {
     this.nag.ack();
+    this.focus.touch();
+    if (this.takeover === 'stretch' || this.takeover === 'travel') this.finishTakeover(true);
+  }
+
+  /* ------------------------------------------------------------ stretch takeover ---- */
+
+  handleTakeover(phase: TakeoverPhase): void {
+    const t = this.t();
+    switch (phase) {
+      case 'travel':
+        this.takeover = 'travel';
+        this.takeoverSince = t;
+        this.takeoverUntil = t + TAKEOVER_HOLD_S + 3; // safety: the routine never outlives this
+        break;
+      case 'arrived':
+        if (this.takeover === null) return; // already acknowledged mid-travel
+        this.takeover = 'stretch';
+        this.takeoverSince = t;
+        this.takeoverUntil = t + TAKEOVER_HOLD_S;
+        this.sqy.vel -= 2; // touch down
+        if (this.takeoverText) this.say('speech', this.takeoverText, TAKEOVER_HOLD_S * 1000, false);
+        break;
+      case 'return':
+        this.takeover = 'return';
+        this.takeoverSince = t;
+        break;
+      case 'home':
+        this.takeover = null;
+        this.sqy.vel -= 1.5;
+        break;
+    }
+    this.wakeFn();
+  }
+
+  /** Routine over (clicked / petted, or timed out): thank the user, ask the shell to go home. */
+  private finishTakeover(acked: boolean): void {
+    if (this.takeover === null || this.takeover === 'return') return;
+    this.takeover = 'return';
+    this.takeoverSince = this.t();
+    this.nag.ack();
+    if (acked) {
+      this.burst('heart', 6);
+      this.sinks.sound.speak(6);
+    }
+    this.onTakeoverEnd();
+    this.wakeFn();
+  }
+
+  /** Exaggerated stretch cycle: reach up, lean left, lean right, squat. Pure transforms + stock poses. */
+  takeoverPose(): void {
+    const i = this.i;
+    const t = this.t() - this.takeoverSince;
+    if (this.takeover === 'travel') {
+      i.pose = 'pounce';
+      i.paws = 'up';
+      i.expression = 'excited';
+      i.reach = 1.08;
+      return;
+    }
+    if (this.takeover === 'return') {
+      i.expression = 'happy';
+      return;
+    }
+    const PERIOD = 3.6;
+    const ph = Math.floor((t % PERIOD) / (PERIOD / 4));
+    i.expression = ph === 3 ? 'relaxed' : 'happy';
+    if (ph === 0) {
+      i.pose = 'stretch';
+      i.paws = 'up';
+      i.reach = 1.2;
+    } else if (ph === 1 || ph === 2) {
+      i.pose = 'stretch';
+      i.paws = 'up';
+      i.reach = 1.1;
+      i.bend = ph === 1 ? -4 : 4;
+    } else {
+      i.pose = 'crouch';
+      i.reach = 0.86;
+    }
   }
 
   /** "Agent is waiting for you": a gentle tap, repeated up to 3 times until the user does anything. */
@@ -606,6 +727,14 @@ export class Brain {
       default:
         text = pick(this.character, 'pomodoroDone', { name: this.name }, this.rng).text;
     }
+    // stretch takeover: the line waits for the critter to arrive at the screen centre, then stays up
+    if (r.kind === 'stretch' && this.takeover !== null) {
+      this.takeoverText = text;
+      if (this.takeover === 'stretch') this.say('speech', text, Math.max(2500, (this.takeoverUntil - t) * 1000), false);
+      this.reminderSound(r, nagLevel, t);
+      this.wakeFn();
+      return;
+    }
     // reminders always show a bubble, even while peeking; chimes replace the voice for timed reminders
     this.say('speech', text, Math.max(2500, r.durationMs), r.kind === 'message' || r.kind === 'updated');
     this.reminderSound(r, nagLevel, t);
@@ -698,17 +827,14 @@ export class Brain {
     this.sinks.sound.play('lift');
     this.shake.reset();
     this.dizzyUntil = 0;
-    this.sqy.vel += 1.5; // pick-up stretch
+    this.mochi.lift(); // pick-up stretch
     this.wakeFn();
   }
 
+  /** Pointer deltas while dragging: only feed the shake (dizzy) detector. The body deformation comes
+   *  from the window's real motion (handleMotion), so cursor jitter never reaches the pixels. */
   dragMove(dx: number, dy: number): void {
     this.shake.move(dx, dy, this.t());
-    // mochi: stretch along the motion, lean opposite
-    this.sqy.vel += clamp(-dy * 0.35, -3, 3);
-    this.sqx.vel += clamp(dy * 0.2, -2, 2);
-    this.lean.vel += clamp(-dx * 0.9, -14, 14);
-    this.wakeFn();
   }
 
   dragEnd(): void {
@@ -716,9 +842,28 @@ export class Brain {
     if (this.shake.dizzy(t)) this.dizzyUntil = t + 2.5;
     this.dragging = false;
     this.sinks.sound.play('drop');
-    this.sqy.vel -= 3; // plop
-    this.sqx.vel += 2;
     this.wakeFn();
+  }
+
+  /** Window motion from the shell (logical px/s); `land` when it came to rest after a drag. */
+  handleMotion(m: MotionSample): void {
+    if (!this.settings.reactions.drag) return;
+    this.mochi.feed(m.vx, m.vy, m.moving);
+    if (m.land !== undefined) this.mochi.land(m.land);
+    this.wakeFn();
+  }
+
+  /** Display-rate frames wanted: dragging, the body still wobbling, or the takeover on screen. */
+  get interacting(): boolean {
+    return this.dragging || this.mochi.active || this.takeover !== null;
+  }
+
+  /** Frame rate wanted now: display rate for direct manipulation and window travel, half that for the
+   *  stretch routine on screen (smooth, but it can last 20 s), the low-power cadence otherwise. */
+  fps(): number {
+    if (this.dragging || this.mochi.active || this.takeover === 'travel' || this.takeover === 'return') return 60;
+    if (this.takeover === 'stretch') return 30;
+    return 12;
   }
 
   /* ------------------------------------------------------------ effects used by states ---- */
@@ -821,9 +966,12 @@ export class Brain {
     }
     this.paperTick(dt, t);
     this.soundTimers(t);
+    if (this.takeover === 'stretch' && t >= this.takeoverUntil) this.finishTakeover(false);
+    else if (this.takeover === 'travel' && t >= this.takeoverUntil) this.finishTakeover(false);
     this.select(t);
     resetIntent(this.i);
     this.state.update(dt, this);
+    this.focus.sync(this.state.id === 'focus');
     const i = this.i;
     const rk = this.rank.get(this.state.id)!;
     const low = rk >= this.knead;
@@ -892,13 +1040,24 @@ export class Brain {
       }
     }
 
+    // a pose swap (sit -> crouch -> stretch ...) gets a tiny settle so it reads as a movement, not a cut
+    if (i.pose !== this.lastPose) {
+      if (this.lastPose !== 'sleep' && i.pose !== 'sleep') this.sqy.vel -= 0.6;
+      this.lastPose = i.pose;
+    }
+
     // springs
     this.growSpring.target = i.grow;
     this.lean.target = i.slideX;
     this.peekSpring.target = this.peeking ? 1 : 0;
+    this.reach.target = i.reach;
+    this.bend.target = i.bend;
     this.sqx.step(dt);
     this.sqy.step(dt);
     this.lean.step(dt);
+    this.reach.step(dt);
+    this.bend.step(dt);
+    this.mochi.step(dt);
     this.growSpring.step(dt);
     this.peekSpring.step(dt);
     this.lookX.step(dt);
@@ -932,8 +1091,14 @@ export class Brain {
     sp.eyes.lookX = q(this.lookX.value, 0.25);
     sp.eyes.lookY = q(this.lookY.value, 0.25);
     sp.eyes.conv = q(this.lookC.value, 0.25);
-    sp.squashX = q(this.sqx.value, 1 / 32);
-    sp.squashY = q(this.sqy.value, 1 / 32);
+    // body deformation = hop/landing springs x drag mochi x posture; volume preserving, clamped
+    const mf = this.mochi.frame;
+    const reach = this.reach.value;
+    const sy = clamp(this.sqy.value * mf.sy * reach, MIN_SQUASH, MAX_STRETCH);
+    const sx = clamp(this.sqx.value * mf.sx * (1 / reach), MIN_SQUASH, MAX_STRETCH);
+    sp.squashX = q(sx, 1 / 64);
+    sp.squashY = q(sy, 1 / 64);
+    sp.lean = Math.round(mf.lean + this.bend.value);
     sp.scale = q(this.growSpring.value, 1 / 32);
     sp.offsetX = Math.round(this.lean.value + i.wiggleX);
     sp.offsetY = hopY + i.offY;
@@ -993,6 +1158,10 @@ export class Brain {
       !this.lean.settled ||
       !this.growSpring.settled ||
       !this.peekSpring.settled ||
+      !this.reach.settled ||
+      !this.bend.settled ||
+      this.mochi.active ||
+      this.takeover !== null ||
       q(this.lookX.value, 0.25) !== q(this.lookX.target, 0.25) ||
       q(this.lookY.value, 0.25) !== q(this.lookY.target, 0.25) ||
       q(this.lookC.value, 0.25) !== q(this.lookC.target, 0.25) ||
@@ -1003,6 +1172,7 @@ export class Brain {
 
   /** Seconds until the next tick is needed (STEP while animating). */
   nextDelay(): number {
+    if (this.interacting) return FAST_STEP;
     if (this.animating) return STEP;
     const t = this.t();
     const p = this.sinks.pose;

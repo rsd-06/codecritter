@@ -58,7 +58,7 @@ export class SoundEngine {
   private cfg: SoundConfig = {
     enabled: true,
     volume: 0.5,
-    character: 'stitch',
+    character: DEFAULT_SETTINGS.character,
     categories: { ...DEFAULT_SETTINGS.sound.categories },
     dnd: { ...DEFAULT_SETTINGS.dnd },
     peeking: false,
@@ -337,7 +337,19 @@ export class SoundEngine {
       this.voiceTone(t, 128, 104, 0.5, 'sawtooth', 0.5, { lowpass: 520, vibrato: 5 });
       if (len > 18) this.voiceTone(t + 0.62, 112, 92, 0.42, 'sawtooth', 0.45, { lowpass: 480, vibrato: 4.5 });
       this.touch(t + (len > 18 ? 1.1 : 0.6));
+    } else if (this.cfg.character === 'cat') {
+      // one unimpressed "mrrp" (two for long lines)
+      this.voiceTone(t, 520, 760, 0.12, 'triangle', 0.45);
+      this.voiceTone(t + 0.13, 700, 430, 0.2, 'triangle', 0.4);
+      if (len > 24) this.voiceTone(t + 0.5, 600, 420, 0.22, 'triangle', 0.35);
+      this.touch(t + (len > 24 ? 0.8 : 0.4));
+    } else if (this.cfg.character === 'dog') {
+      // happy little yips
+      const n = len > 18 ? 3 : 2;
+      for (let i = 0; i < n; i++) this.voiceTone(t + i * 0.17, 470, 300, 0.09, 'square', 0.2);
+      this.touch(t + n * 0.17 + 0.1);
     } else {
+      // Stitch gibberish
       for (const b of planGibberish(len, Math.random)) {
         this.voiceTone(t, b.freq, b.slideTo, b.dur, b.type, b.type === 'square' ? 0.22 : 0.4);
         t += b.dur + b.gap;

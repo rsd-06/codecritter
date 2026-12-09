@@ -1,13 +1,15 @@
-"""Build every generated image asset from the sprite export.
+"""Build the generated image assets.
 
-    npm run sprites:export                      # renders tools/out/ with the real engine (Node)
-    .venv\\Scripts\\python.exe tools\\make_icons.py   # (or .venv/bin/python) -> assets below
+    .venv\\Scripts\\python.exe tools\\make_icons.py          # (or .venv/bin/python) brand icons; no sprite export needed
+    npm run sprites:export                             # renders tools/out/ with the real engine (Node), then
+    .venv\\Scripts\\python.exe tools\\make_icons.py media    # README expression galleries + GIFs
 
 Outputs (all committed):
-    build/icon.png (1024) build/icon-512.png build/icon.ico (16-256) build/icon.icns
-    resources/tray/{stitch,yoda}-{16,32}.png + @2x, and {stitch,yoda}Template[@2x].png (macOS template images)
-    docs/media/*.png (logo, hero, expression galleries) and docs/media/*.gif (idle / knead / hop / sleep)
+    icons: build/icon.png (1024) build/icon-512.png build/icon.ico (16-256) build/icon.icns  (rose tile + cat head)
+           resources/tray/cat-{16,32}.png + @2x, catTemplate[@2x].png (macOS template)   (one brand set for all characters)
+    media: docs/media/gallery-<char>.png and docs/media/<char>-{idle,knead,hop,sleep}.gif
 
+The brand mark itself (hand-tuned 16 / 32 px cat heads) lives in tools/logo.py.
 Scaling policy: upscale with NEAREST only (crisp pixels); downscale with BOX (area average).
 """
 
@@ -15,10 +17,13 @@ from __future__ import annotations
 
 import json
 import struct
+import sys
 from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+from logo import HEAD16, HEAD32, head16, head32, template, tile_icon, up
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tools" / "out"
@@ -28,53 +33,17 @@ MEDIA = ROOT / "docs" / "media"
 for d in (BUILD, TRAY, MEDIA):
     d.mkdir(parents=True, exist_ok=True)
 
-MANIFEST = json.loads((OUT / "manifest.json").read_text())
-CHARS = ("stitch", "yoda")
-# head crop boxes in the 64x72 frame (left, top, right, bottom); padded to a square later
-HEAD_BOX = {"stitch": (8, 24, 56, 57), "yoda": (0, 27, 64, 53)}
-ICON_BG = {"stitch": (27, 42, 92, 255), "yoda": (43, 58, 23, 255)}
+# README media shows only the original characters (Stitch / Yoda are fan art: text-only in the README)
+CHARS = ("cat", "dog")
 PAGE_BG = (38, 42, 56, 255)
+
+
+def manifest() -> dict:
+    return json.loads((OUT / "manifest.json").read_text())
 
 
 def frame(char: str, group: str, name: str) -> Image.Image:
     return Image.open(OUT / char / group / f"{name}.png").convert("RGBA")
-
-
-def square_head(char: str, expr: str = "happy") -> Image.Image:
-    """Head crop padded (transparent) to a tight square, centred."""
-    im = frame(char, "expr", expr).crop(HEAD_BOX[char])
-    side = max(im.width, im.height) + 2
-    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
-    return sq
-
-
-def fit(im: Image.Image, px: int) -> Image.Image:
-    """Resize a square pixel image to px: NEAREST up by an integer factor, then BOX down if needed."""
-    if px == im.width:
-        return im.copy()
-    if px < im.width:
-        return im.resize((px, px), Image.BOX)
-    k = -(-px // im.width)
-    up = im.resize((im.width * k, im.height * k), Image.NEAREST)
-    return up if up.width == px else up.resize((px, px), Image.BOX)
-
-
-def rounded_bg(px: int, color: tuple[int, int, int, int], radius: float = 0.22) -> Image.Image:
-    ss = 4  # supersample the mask for clean corners
-    mask = Image.new("L", (px * ss, px * ss), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, px * ss - 1, px * ss - 1), radius=int(px * ss * radius), fill=255)
-    mask = mask.resize((px, px), Image.LANCZOS)
-    bg = Image.new("RGBA", (px, px), color)
-    bg.putalpha(mask)
-    return bg
-
-
-def app_icon(px: int, char: str = "stitch") -> Image.Image:
-    bg = rounded_bg(px, ICON_BG[char])
-    head = fit(square_head(char), round(px * 0.80))
-    bg.alpha_composite(head, ((px - head.width) // 2, (px - head.height) // 2 + round(px * 0.02)))
-    return bg
 
 
 def png_bytes(im: Image.Image) -> bytes:
@@ -104,36 +73,32 @@ def write_icns(path: Path, images: dict[str, Image.Image]) -> None:
     path.write_bytes(b"icns" + struct.pack(">I", len(body) + 8) + body)
 
 
-def template_silhouette(im: Image.Image) -> Image.Image:
-    """macOS menu-bar template image: black where the sprite is, near-black features (eyes) cut out."""
-    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    px, dst = im.load(), out.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            lum = 0.299 * r + 0.587 * g + 0.114 * b
-            if a > 40 and lum >= 30:
-                dst[x, y] = (0, 0, 0, a)
-    return out
-
-
 def build_icons() -> None:
-    master = app_icon(1024)
-    master.save(BUILD / "icon.png", optimize=True)
-    app_icon(512).save(BUILD / "icon-512.png", optimize=True)
-    write_ico(BUILD / "icon.ico", {s: app_icon(s) for s in (16, 24, 32, 48, 64, 128, 256)})
+    tile_icon(1024).save(BUILD / "icon.png", optimize=True)
+    tile_icon(512).save(BUILD / "icon-512.png", optimize=True)
+    write_ico(BUILD / "icon.ico", {s: tile_icon(s) for s in (16, 24, 32, 48, 64, 128, 256)})
     write_icns(
         BUILD / "icon.icns",
-        {"icp4": app_icon(16), "icp5": app_icon(32), "icp6": app_icon(64), "ic07": app_icon(128),
-         "ic08": app_icon(256), "ic09": app_icon(512), "ic10": app_icon(1024)},
+        {"icp4": tile_icon(16), "icp5": tile_icon(32), "icp6": tile_icon(64), "ic07": tile_icon(128),
+         "ic08": tile_icon(256), "ic09": tile_icon(512), "ic10": tile_icon(1024)},
     )
-    for c in CHARS:
-        head = square_head(c, "neutral")
-        for base in (16, 32):
-            fit(head, base).save(TRAY / f"{c}-{base}.png", optimize=True)
-            fit(head, base * 2).save(TRAY / f"{c}-{base}@2x.png", optimize=True)
-        template_silhouette(fit(head, 16)).save(TRAY / f"{c}Template.png", optimize=True)
-        template_silhouette(fit(head, 32)).save(TRAY / f"{c}Template@2x.png", optimize=True)
+    # `npx tauri icon build/icon.png` resamples the 1024 master for every size; put the pixel-exact small sizes back
+    tauri = ROOT / "src-tauri" / "icons"
+    if tauri.is_dir():
+        (tauri / "icon.ico").write_bytes((BUILD / "icon.ico").read_bytes())
+        (tauri / "icon.icns").write_bytes((BUILD / "icon.icns").read_bytes())
+        tile_icon(32).save(tauri / "32x32.png", optimize=True)
+        tile_icon(64).save(tauri / "64x64.png", optimize=True)
+    # Windows / Linux: coloured heads with the cream rim (reads on light and dark taskbars); the 32 px head is the
+    # hand-tuned grid, not an upscale of the 16.
+    h16, h32 = head16(), head32()
+    h16.save(TRAY / "cat-16.png", optimize=True)
+    h32.save(TRAY / "cat-16@2x.png", optimize=True)
+    h32.save(TRAY / "cat-32.png", optimize=True)
+    up(h32, 2).save(TRAY / "cat-32@2x.png", optimize=True)
+    # macOS: template images (black + alpha; the menu bar tints them for light / dark)
+    template(HEAD16).save(TRAY / "catTemplate.png", optimize=True)
+    template(HEAD32).save(TRAY / "catTemplate@2x.png", optimize=True)
 
 
 # ----------------------------------------------------------------------------- README media
@@ -155,19 +120,11 @@ def on_bg(im: Image.Image, scale: int, bg=PAGE_BG) -> Image.Image:
     return base
 
 
-def logo() -> None:
-    sheet = Image.new("RGBA", (640, 320), (0, 0, 0, 0))
-    sheet.alpha_composite(rounded_bg(640, PAGE_BG, 0.12).crop((0, 0, 640, 320)))
-    for i, c in enumerate(CHARS):
-        head = fit(square_head(c), 256)
-        sheet.alpha_composite(head, (60 + i * 264, 32))
-    sheet.save(MEDIA / "logo.png", optimize=True)
-
-
 def gallery(char: str) -> None:
-    names = [e["name"] for e in MANIFEST["entries"] if e["character"] == char and e["group"] == "expr"]
+    m = manifest()
+    names = [e["name"] for e in m["entries"] if e["character"] == char and e["group"] == "expr"]
     cols, scale = 6, 3
-    w, h = MANIFEST["frame"]["w"] * scale, MANIFEST["frame"]["h"] * scale
+    w, h = m["frame"]["w"] * scale, m["frame"]["h"] * scale
     label_h, pad = 26, 10
     rows = -(-len(names) // cols)
     sheet = Image.new("RGBA", (cols * (w + pad) + pad, rows * (h + label_h + pad) + pad), PAGE_BG)
@@ -183,7 +140,7 @@ def gallery(char: str) -> None:
 
 
 def anim_frames(char: str, prefix: str) -> list[tuple[Image.Image, int]]:
-    es = [e for e in MANIFEST["entries"] if e["character"] == char and e["group"] == "anim" and e["name"].startswith(prefix + "_")]
+    es = [e for e in manifest()["entries"] if e["character"] == char and e["group"] == "anim" and e["name"].startswith(prefix + "_")]
     return [(frame(char, "anim", e["name"]), e.get("ms", 100)) for e in es]
 
 
@@ -205,19 +162,6 @@ def draw_zzz(im: Image.Image, step: int) -> Image.Image:
     return im
 
 
-def expand(frames: list[tuple[Image.Image, int]], step: int = 10) -> list[Image.Image]:
-    """Time-expand variable-duration frames to a fixed step (so two timelines can be combined)."""
-    out: list[Image.Image] = []
-    for im, ms in frames:
-        out += [im] * max(1, round(ms / step))
-    return out
-
-
-def save_gif(path: Path, frames: list[Image.Image], ms: int, scale: int = 4) -> None:
-    rgb = [on_bg(f, scale).convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=64) for f in frames]
-    rgb[0].save(path, save_all=True, append_images=rgb[1:], duration=ms, loop=0, optimize=False, disposal=1)
-
-
 def gifs() -> None:
     for c in CHARS:
         for name in ("idle", "knead", "hop"):
@@ -232,37 +176,49 @@ def gifs() -> None:
         rgb[0].save(MEDIA / f"{c}-sleep.gif", save_all=True, append_images=rgb[1:],
                     duration=[ms for _, ms in sl], loop=0, disposal=1)
 
-    # hero: both characters side by side; idle twice, then a done-hop each cycle
-    def timeline(char: str) -> list[Image.Image]:
-        return expand(anim_frames(char, "idle") * 2 + anim_frames(char, "hop"), 20)
 
-    a, b = timeline("stitch"), timeline("yoda")
+def expand(frames: list[tuple[Image.Image, int]], step: int = 20) -> list[Image.Image]:
+    """Time-expand variable-duration frames to a fixed step (so two timelines can be combined)."""
+    out: list[Image.Image] = []
+    for im, ms in frames:
+        out += [im] * max(1, round(ms / step))
+    return out
+
+
+def hero() -> None:
+    """docs/media/hero.gif: the Cat and the Dog side by side, idling twice then hopping (offset so they alternate)."""
+    step = 20
+    a = expand(anim_frames("cat", "idle") * 2 + anim_frames("cat", "hop"), step)
+    b = expand(anim_frames("dog", "hop") + anim_frames("dog", "idle") * 2, step)
     n = max(len(a), len(b))
     a += [a[-1]] * (n - len(a))
     b += [b[-1]] * (n - len(b))
-    w, h = MANIFEST["frame"]["w"], MANIFEST["frame"]["h"]
-    combined = []
+    m = manifest()
+    w, h = m["frame"]["w"], m["frame"]["h"]
+    frames = []
     for x, y in zip(a, b):
         im = Image.new("RGBA", (w * 2 + 8, h), (0, 0, 0, 0))
         im.alpha_composite(x, (0, 0))
         im.alpha_composite(y, (w + 8, 0))
-        combined.append(im)
-    save_gif(MEDIA / "hero.gif", combined, 20, scale=5)
-
-
-def hero_png() -> None:
-    w, h = MANIFEST["frame"]["w"], MANIFEST["frame"]["h"]
-    im = Image.new("RGBA", (w * 2 + 8, h), (0, 0, 0, 0))
-    im.alpha_composite(frame("stitch", "expr", "happy"), (0, 0))
-    im.alpha_composite(frame("yoda", "expr", "happy"), (w + 8, 0))
-    on_bg(im, 5).save(MEDIA / "hero.png", optimize=True)
+        frames.append(im)
+    # merge consecutive identical frames into longer durations (smaller GIF)
+    seq: list[tuple[Image.Image, int]] = []
+    for f in frames:
+        if seq and seq[-1][0].tobytes() == f.tobytes():
+            seq[-1] = (seq[-1][0], seq[-1][1] + step)
+        else:
+            seq.append((f, step))
+    rgb = [on_bg(f, 4).convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=64) for f, _ in seq]
+    rgb[0].save(MEDIA / "hero.gif", save_all=True, append_images=rgb[1:], duration=[d for _, d in seq], loop=0, disposal=1)
 
 
 if __name__ == "__main__":
-    build_icons()
-    logo()
-    hero_png()
-    for c in CHARS:
-        gallery(c)
-    gifs()
-    print("icons + media written to build/, resources/tray/, docs/media/")
+    if sys.argv[1:] == ["media"]:
+        for c in CHARS:
+            gallery(c)
+        gifs()
+        hero()
+        print("galleries + GIFs written to docs/media/")
+    else:
+        build_icons()
+        print("icons written to build/ and resources/tray/")

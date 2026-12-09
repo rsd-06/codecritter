@@ -63,6 +63,9 @@ fn emit_reminder(app: &AppHandle, kind: &str, text: &str, duration_ms: u64) {
     if std::env::var_os("CRITTER_DEBUG").is_some() {
         eprintln!("[critter] reminder {kind}");
     }
+    if kind == "stretch" {
+        stretch_takeover(app);
+    }
     crate::winmgr::emit_overlay(app, "critter:reminder", json!({ "kind": kind, "text": text, "durationMs": duration_ms }));
 }
 
@@ -162,6 +165,26 @@ pub fn pomodoro_cmd(app: &AppHandle, cmd: &str) -> Value {
 pub fn pomodoro_state(_app: &AppHandle) -> Value {
     let now = SystemClock.now_ms();
     sched().lock().pomo.state(now).to_json()
+}
+
+/// The stretch reminder takes over the screen centre, except during DND, a fullscreen app or peek
+/// (`winmgr::takeover_start` also refuses for reduced motion, hidden, dragging). The reminder itself
+/// (bubble + chime) is emitted either way.
+fn stretch_takeover(app: &AppHandle) {
+    let settings = crate::store::get(app);
+    let local = reminders::local_of(&SystemClock, SystemClock.now_ms());
+    if reminders::is_dnd_active(&settings, &local) || crate::state::is_peeking(app) || crate::peek::fullscreen_now(app) {
+        return;
+    }
+    let started = crate::winmgr::takeover_start(app);
+    if std::env::var_os("CRITTER_DEBUG").is_some() {
+        eprintln!("[critter] stretch takeover started={started}");
+    }
+}
+
+/// `Stretch now` (tray): the stretch reminder right away.
+pub fn stretch_now(app: &AppHandle) {
+    emit_reminder(app, "stretch", "", reminders::REMINDER_DURATION_MS);
 }
 
 /// Emit a `ReminderEvent` of `kind` to the overlay (settings "test reminder" buttons).

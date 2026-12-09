@@ -94,6 +94,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Windows installer (Tauri NSIS .exe + MSI) attached to a GitHub Release; tested install → run → uninstall on this machine
 - [x] Landing page (single page, interactive, clean + vibrant, minimal): hero with live character demo, all features, AI agents, download button → latest release, contact details, open-source/contribute CTA; deployed on Vercel
 - [x] Launch video via brag skill; embedded on site + README
+- [x] Launch video re-cut with the original Cat and Dog only (engine-rendered, original chiptune); old cut archived in archive/legacy-media/
 - [x] Open-source hygiene: issue/PR templates, CODE_OF_CONDUCT, good-first-issue labels, Discussions on
 - [x] Launch kit for X / Threads / Instagram (rsd_exe): post drafts, thread, reel script + captions, posting schedule; Show HN / Reddit / Product Hunt drafts (user posts)
 
@@ -112,3 +113,73 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] Scroll fix: exact wheel hook (small touchpad deltas), direction-aware paper, speed scaling
 - [x] Sound redesign + autoplay fix, click frenzy, escalating reminders, per-category toggles
 - [x] Release v0.2.1: version bumped; tag and publish the draft so latest.json goes live (maintainer)
+
+## i18n: translate the settings UI (#6) [i18n agent] - owns `src/renderer/i18n/**`, `src/renderer/settings/**`, `src-tauri/src/i18n.rs`
+- [x] Dependency-free typed catalog (`en.json` source of truth, partial locales fall back to English), `t(key, params)` with `{name}` interpolation and plurals, unknown keys fail typecheck
+- [x] `language` setting ("system" or a locale code), validated in `store.rs`, live selector in Settings > General
+- [x] Every settings string extracted (tabs, banners, dialogs, toasts, validation errors) and the tray / context-menu labels (Rust reads the same JSON via `include_str!`)
+- [x] English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese (non-English marked `_reviewed: false`)
+- [x] Catalog completeness, `t()` and language-resolution tests (TS and Rust); CONTRIBUTING "Translations"
+- [ ] Follow-up: speech-bubble lines (`strings.ts`) and Rust agent-installer messages are still English
+
+## v0.3 characters [art agent] - owns overlay/characters, character art, picker, tray character menu, media
+- [x] Kit: per-rig touches (`frame`/`motion` hooks, back/front layers, asymmetric ears, eye offsets, body swap) + `Character.nextChange` folded into the driver's wake-up; sclera-eye options (lid brows, lid clip, keys, lashes); arm outline key
+- [x] Stitch likeness pass: wide flat koala skull + cheeks, bigger notched ears with perk/droop, bigger glossy eyes (2 glints), big oval nose, wider mouths and grins, darker back markings
+- [x] Cat (deadpan black cat): heavy-lid stare, lid-slant brows, slow blink, loaf when bored/relaxed, kneading, tail flick on worried/annoyed, tail up when happy, stretch; coats Black/Tabby/Orange/Calico
+- [x] Dog (original puppy): floppy ears, tongue-out grins, tail wag (happy / agent done), head tilt (curious/thinking/waiting), ears fly on the fetch hop; coats Golden/Black & white/Brown
+- [x] Mavis (fan art; REMOVED from the release, kept on branch `worktree-agent-a916e74569547abf8`): bob with bangs, blue eyes, fangs, black dress, striped stockings, bat wings on hops, sleeping bat; presets Classic/Midnight purple/Daywalker
+- [x] Voice lines (cat deadpan, dog excitable, Mavis playful) + voices (mrrp, yips, pitched chatter)
+- [x] Settings picker grid (4 live previews, per-card preset dots, per-character palette labels); tray Character submenu
+- [x] Registry, gallery, playground, sprite export, icons/tray/media (gallery-cat/dog/mavis), characters.test.ts
+- [x] Default character = Cat (defaults.ts/defaults.json, Rust store fallback + tray icon fallback, tests); order Cat, Dog, Stitch, Yoda in picker, tray, playground
+- [x] Site: hero opens with the Cat, switcher order Cat/Dog/Stitch/Yoda, new "Available characters" section (Stitch/Yoda text-only), copy/FAQ/JSON-LD updated; README and docs/characters.md updated
+
+## v0.3 branding [brand agent] - owns tools/logo.py, tools/make_icons.py (icons), build/icon.*, src-tauri/icons, resources/tray, site logo/favicons/OG, archive/legacy-media
+- [x] Cat-head mark from cat.ts (hand-tuned 32 + 16 px grids, cream rim for dark backgrounds) + pixel wordmark lockup; explored bare head / rose badge / head + paw, kept the bare head
+- [x] App icon: rose rounded tile + head (build/icon.png 1024, icon-512, .ico 16-256, .icns), src-tauri/icons via `npx tauri icon` with pixel-exact ico/icns/32/64
+- [x] One brand tray set (cat-16/32 + @2x, catTemplate[@2x]); tray.rs no longer switches per character
+- [x] Site header logo (index/download/404), favicons, apple-touch, PWA icons, og.png + og-download.png (Cat + Dog); README top image docs/media/logo-cat.png
+- [x] Retired Stitch/Yoda logo, icons, tray, favicons, OG and README hero moved (git mv) to archive/legacy-media/ (nothing references it)
+- [x] README media only Cat + Dog: new hero.gif (engine-rendered), cat/dog GIF row; Stitch/Yoda text-only; their README GIFs/galleries + launch video/poster archived
+- [ ] Site still shows gallery-stitch/yoda.png (site/public/media) in its character section; the launch video is now Cat + Dog
+
+## v0.3 macOS
+- [x] Overlay: transparent, no shadow, status level, canJoinAllSpaces + fullScreenAuxiliary (verified on macOS 14 arm64 and macOS 15 Intel CI: window layer 25, transparent in screenshots)
+- [x] Input: own listen-only CGEventTap (counts only) replaces rdev on macOS; Input Monitoring first-run bubble + Settings banner + auto-start once granted
+- [x] Peek: fullscreen detection via CGWindowList bounds (pure decision fn + tests)
+- [x] Tray template icon + left click opens the menu; Cmd+Option shortcuts; LaunchAgent autostart; hook script in Resources/bin
+- [x] Ad-hoc signing (signingIdentity "-"); release.yml signs + notarizes automatically when APPLE_* secrets exist
+- [x] CI: .github/workflows/macos-smoke.yml (macos-14 + macos-15-intel), tools/macos-smoke.sh
+- [x] Homebrew cask packaging/homebrew/codecritter.rb, docs/macos.md
+- [ ] Maintainer: Apple Developer account (signing + notarization secrets), create rsd-06/homebrew-tap and publish the cask, test on a real Mac (keystroke reactions, Spaces, fullscreen peek, sound)
+## v0.3 Linux [platform/linux]
+- [x] Wayland strategy: GDK_BACKEND=x11 (XWayland) by default, CRITTER_WAYLAND=1 opt-out (platform/linux/session.rs)
+- [x] X11 fullscreen peek detection (x11rb, EWMH) feeding the pure `peek::decide_x11`, unit-tested
+- [x] XDG autostart .desktop; tray failure no longer aborts startup + one-time hint bubbles (tray host missing, dead input on Wayland)
+- [x] Updater: AppImage self-updates, .deb/AUR show "update available" and open the releases page
+- [x] WebKitGTK autoplay (media without user gesture), deb depends/recommends, rpm depends
+- [x] Optional evdev input backend (feature `evdev`, opt-in `~/.codecritter/evdev` / CRITTER_EVDEV=1, `input` group)
+- [x] CI: linux-smoke.yml (build on ubuntu-22.04; ubuntu 22.04/24.04, debian 12, arch containers under Xvfb; AUR makepkg job); release.yml Linux on ubuntu-22.04
+- [x] AUR PKGBUILD + .SRCINFO + update.sh (packaging/aur), docs/linux.md
+- [ ] WSLg / podman local verification (blocked on apt packages in Ubuntu-24.04)
+- [ ] Publish codecritter-bin to the AUR (maintainer account, steps in docs/linux.md)
+## v0.3 motion [motion/v0.3] - owns src-tauri/src/motion.rs, winmgr window motion, overlay engine mochi/shear/scheduler, behavior/hover
+- [x] Click-through gate re-asserts hover state (fixes peek/pause right-click falling through to the app behind); regression test behavior/hover.test.ts
+- [x] Mochi drag: window follows the cursor on a critically damped spring (Rust animator, 60 Hz only while moving); squash/stretch from window velocity, volume preserving, clamped 0.8..1.25; crisp row-shear lean; release settle + floor snap + landing squash
+- [x] One easing vocabulary for window moves (motion.rs: ease_in_out_cubic + tween_ms) for peek in/out, scale changes, takeover; atomic move+resize (SetWindowPos on Windows, one main-thread turn elsewhere)
+- [x] Stretch takeover: travel to the screen centre, grow through whole scales, exaggerated stretch routine until click/pet or 20 s, then home; skipped in DND / fullscreen / peek / hidden / reduced motion; tray "Stretch now"
+- [x] Scheduler: display rate (rAF) only while interacting, 30 fps for the on-screen routine, otherwise the 12 fps / sleep cadence
+- [x] Settings: Reduce motion toggle (`reducedMotion`)
+- [ ] Lead: macOS/Linux CI smoke of the animator (`place` uses run_on_main_thread there; only cargo check on Windows locally)
+
+## v0.3 Focus Guard [focus agent] - owns src-tauri/src/focus/**, overlay/behavior/focus*.ts, overlay/engine/focusUi.ts, settings/Focus.tsx, shared/focus.ts
+- [x] Pure rule classifier + budget state machine (Rust, 45 unit tests incl. escalation, snooze, DND/break, peek, typing, close safety)
+- [x] Foreground sampling every 2 s: Windows (HWND title + image name), macOS (NSWorkspace + Accessibility title only if already granted), Linux X11 (_NET_ACTIVE_WINDOW + WM_CLASS)
+- [x] Nudge bubble per character voice (Yoda syntax, cat deadpan), soft sound
+- [x] Visit: critter shrinks one step, walks to the window's top edge (set_peek_position trip, never persisted), antics, Back to work / 5 more minutes
+- [x] Optional close-the-tab: 10 s cancellable countdown, Ctrl+W / Cmd+W only to the same known browser window, never games, off by default
+- [x] Guards: DND hours, Pomodoro breaks, typing, peek (nudge only), tray 'Pause Focus Guard for 1 hour'
+- [x] Settings > Focus Guard tab: privacy note, budgets, daily total, close toggle with warning, Today panel, rule editor
+- [x] README / PLAN / TODO / MEMORY updated (privacy wording: the one feature that reads titles, opt-in, local only)
+- [x] Live check on Windows with a local <title>YouTube</title> page: nudge, shrink + walk to the top edge + antics, Back to work, 5 more minutes, close countdown cancel, Ctrl+W closing only the test tab (see MEMORY.md)
+- [ ] Real-machine tests on macOS and Linux (compiled by CI only)

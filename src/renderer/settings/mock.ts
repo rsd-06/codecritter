@@ -1,5 +1,6 @@
 // In-memory SettingsBridge used outside Tauri (browser playground).
 import { DEFAULT_SETTINGS } from '@shared/defaults';
+import { EMPTY_FOCUS_TODAY, type FocusToday } from '@shared/focus';
 import type { AgentId, PomodoroState, Settings, SettingsBridge } from '@shared/types';
 import { AGENTS } from './helpers';
 
@@ -66,6 +67,10 @@ export function createMockBridge(): SettingsBridge {
       installed[id] = false;
       return Promise.resolve({ ok: true, message: `Removed hooks (mock) from ${fileOf(id)}` });
     },
+    focusToday: () =>
+      Promise.resolve<FocusToday>({ ...EMPTY_FOCUS_TODAY, day: '2026-01-01', minutes: { shortVideo: 12.5, video: 40, games: 0 }, nudges: 2, visits: 1 }),
+    focusPause: (on) => Promise.resolve(on ? Date.now() + 3_600_000 : null),
+    focusCaps: () => Promise.resolve({ titles: true, canClose: true, platform: 'windows' as const }),
     testEvent: () => Promise.resolve(),
     testReminder: () => Promise.resolve(),
     exportSettings: () => Promise.resolve('mock-settings.json'),

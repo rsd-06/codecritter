@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/media/hero.gif" alt="Stitch and Yoda idling and hopping" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-cat-dark.png">
+  <img src="docs/media/logo-cat.png" alt="CodeCritter logo: a deadpan pixel black cat next to the CodeCritter wordmark" width="430">
+</picture>
 
 # CodeCritter
 
@@ -10,9 +13,11 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 [**Download for Windows**](https://github.com/rsd-06/codecritter/releases/latest) · [Website](https://codecritter.vercel.app) · [AI agents](docs/agents.md) · [Make a character](docs/characters.md) · [Contributing](CONTRIBUTING.md)
 
-<a href="docs/media/launch.mp4"><img src="docs/media/launch-poster.jpg" alt="Watch the 20-second CodeCritter launch video" width="640"></a>
+<a href="docs/media/launch.mp4"><img src="docs/media/launch-poster.jpg" alt="Watch the 22-second CodeCritter launch video" width="640"></a>
 
-<sub>▶ Watch the 20-second launch video</sub>
+<sub>▶ Watch the 22-second launch video</sub>
+
+<img src="docs/media/hero.gif" alt="The pixel Cat and Dog idling and hopping side by side" width="420">
 
 </div>
 
@@ -20,13 +25,13 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, kneads the air while you type, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
-Two characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see the [disclaimer](#disclaimer)). The character system is pluggable.
+The default character is the original deadpan **Cat**, and there is an original **Dog** too. **Stitch** and **Yoda** are optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)) you can switch to. Four characters ship in the box, listed in this order: Cat, Dog, Stitch, Yoda. Pick one in Settings → Character or from the tray; new installs start as the Cat, and existing installs keep the character they already chose. The character system is pluggable.
 
 <p align="center">
-  <img src="docs/media/stitch-hop.gif" alt="Stitch hopping" width="160">
-  <img src="docs/media/stitch-knead.gif" alt="Stitch typing" width="160">
-  <img src="docs/media/yoda-idle.gif" alt="Yoda idling" width="160">
-  <img src="docs/media/yoda-sleep.gif" alt="Yoda sleeping" width="160">
+  <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
+  <img src="docs/media/cat-knead.gif" alt="Cat kneading while you type" width="160">
+  <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
+  <img src="docs/media/dog-sleep.gif" alt="Dog sleeping" width="160">
 </p>
 
 ## Features
@@ -51,20 +56,24 @@ Two characters ship in the box: **Stitch** and **Yoda** (unofficial fan art, see
 | 16 | Your name | Bubbles use your name (Yoda keeps his syntax) |
 | 17 | Settings sync | Export/import settings, or point at a sync folder to share them across machines |
 | 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through |
+| 19 | Languages | The settings window and tray menu come in English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil) and Simplified Chinese; pick one in Settings > General or follow your system language. Speech-bubble lines are English for now. Translations other than English are machine-generated until a native speaker reviews them: [help us check them](CONTRIBUTING.md#translations) |
+| 20 | Focus Guard | Opt-in. Notices when you have been scrolling, watching or playing too long, nudges you, then shrinks, walks to the top edge of that window and tries to get your attention; optionally closes the distracting browser tab (see Privacy) |
 
-Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
+Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
 
 ## Characters
 
 Every character is built from small pixel-grid parts and a palette, so colours are fully customisable. 18 expressions each:
 
-**Stitch**
+**Cat** (the default): a deadpan black cat with heavy, unimpressed lids. Slow blinks when idle, loafs when bored, kneads while you type, flicks its tail at errors and does a big stretch for the stretch reminder. Coats: black, tabby, orange, calico.
 
-![Stitch expressions](docs/media/gallery-stitch.png)
+![Cat expressions](docs/media/gallery-cat.png)
 
-**Yoda**
+**Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
 
-![Yoda expressions](docs/media/gallery-yoda.png)
+![Dog expressions](docs/media/gallery-dog.png)
+
+**Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)), with the same 18 expressions. They are not the default and are not used in the logo or the README media; switch to them in Settings → Character.
 
 Want to add your own? See [docs/characters.md](docs/characters.md).
 
@@ -93,10 +102,10 @@ Manual setup, exact file formats, the HTTP API and troubleshooting: [docs/agents
 Grab the latest build for your OS from the [Releases page](https://github.com/rsd-06/codecritter/releases):
 
 - **Windows**: `CodeCritter_*_x64-setup.exe` (installer, per-user, no admin needed; about 2.1 MB) or `CodeCritter_*_x64_en-US.msi`. The installer downloads the Microsoft WebView2 runtime only if your PC lacks it (it ships with Windows 11 and current Windows 10).
-- **macOS**: `CodeCritter_*.dmg` (universal)
-- **Linux**: `.AppImage` (`chmod +x`, run) or `.deb`
+- **macOS**: `CodeCritter_*_universal.dmg` (Apple Silicon + Intel, macOS 13+), or `brew install --cask rsd-06/tap/codecritter` once the tap is published. See [docs/macos.md](docs/macos.md) for the first-run steps (Input Monitoring permission).
+- **Linux** (Ubuntu 22.04/24.04, Debian 12, Arch; X11 and Wayland via XWayland): `.deb` (`sudo apt install ./CodeCritter_*.deb`), `.AppImage` (`chmod +x`, run; `--appimage-extract-and-run` without FUSE) or the AUR package `codecritter-bin`. GNOME needs the AppIndicator extension for the tray. Details, Wayland limits and the optional evdev input mode: [docs/linux.md](docs/linux.md).
 
-> Builds are **unsigned** for now. Windows SmartScreen shows "Windows protected your PC": click **More info > Run anyway**. On macOS right-click the app, choose **Open**, then confirm (or run `xattr -dr com.apple.quarantine /Applications/CodeCritter.app`). CodeCritter is a menu-bar/tray app and has no Dock icon.
+> Windows builds are **unsigned** and macOS builds are **ad-hoc signed, not notarized** for now. Windows SmartScreen shows "Windows protected your PC": click **More info > Run anyway**. On macOS right-click the app, choose **Open**, then confirm (or run `xattr -dr com.apple.quarantine /Applications/CodeCritter.app`). CodeCritter is a menu-bar/tray app and has no Dock icon.
 
 ### Build from source
 
@@ -111,22 +120,26 @@ npm run dist           # tauri build: installers in <target>/release/bundle/ (ns
 npm run test:rust      # Rust unit tests
 ```
 
-Regenerate icons, tray images and README media from the character definitions (needs a Python venv with Pillow):
+Regenerate the brand assets and README media (needs a Python venv with Pillow). The logo, app icon and tray icon are the Cat's head, drawn as hand-tuned 16 and 32 px grids in `tools/logo.py`:
 
 ```sh
 python -m venv .venv
 .venv\Scripts\pip install -r tools\requirements.txt      # Windows (use .venv/bin/pip on macOS/Linux)
 npm run sprites:export                                    # render frames with the real engine
-.venv\Scripts\python.exe tools\make_icons.py              # icons, tray PNGs, docs/media
-npx tauri icon build/icon.png                             # regenerate src-tauri/icons
+.venv\Scripts\python.exe tools\logo.py                    # site logo, favicons, OG images, docs/media/logo-cat.png
+.venv\Scripts\python.exe tools\make_icons.py              # build/icon.*, resources/tray/*
+npx tauri icon build/icon.png                             # regenerate src-tauri/icons (delete its android/ and ios/)
+.venv\Scripts\python.exe tools\make_icons.py              # again: restores the pixel-exact .ico/.icns/32/64 there
+.venv\Scripts\python.exe tools\make_icons.py media        # README expression galleries and GIFs
 ```
 
 ## Usage
 
-- **Tray / menu-bar icon**: switch character, start/pause/skip/stop Pomodoro, peek mode, pause reactions, mute, hide/show, Settings, Quit. The tray icon follows the selected character.
+- **Tray / menu-bar icon**: switch character, start/pause/skip/stop Pomodoro, peek mode, pause reactions, mute, hide/show, Settings, Quit. The tray icon is the CodeCritter cat, whichever character is on screen.
 - **Right-click the critter** for the same menu. **Drag** it anywhere; its position is remembered per monitor.
 - **Shortcuts** (global): `Ctrl/Cmd+Alt+P` toggle peek, `Ctrl/Cmd+Alt+H` hide/show, `Ctrl/Cmd+Alt+S` open Settings.
-- **Settings window**: character and colours, reactions, reminders, Pomodoro, messages, pinned note, agents, general (name, size, opacity, sound, autostart, do-not-disturb, peek, sync).
+- **Settings window**: character and colours, reactions, reminders, Pomodoro, messages, pinned note, agents, Focus Guard, general (name, size, opacity, sound, autostart, do-not-disturb, peek, sync).
+- **Focus Guard** (Settings > Focus Guard, off by default): per-category budgets (short video & social 10 min, video 30, games 20; optional daily total). Over budget you get a friendly bubble; if you are still there 2 minutes later the critter shrinks a step, walks to the top edge of that window and hops, waves and wiggles until you click or pet it for two buttons (Back to work / 5 more minutes). Optionally, "close it for me" counts down 10 seconds (click the critter to cancel) and sends Ctrl+W / Cmd+W to that same browser window; it is off by default, browsers only, never for games. It never acts while you are typing, pauses during do-not-disturb hours and Pomodoro breaks, only nudges during fullscreen peek, and the tray has "Pause Focus Guard for 1 hour". The rule list (sites and apps) is editable. Windows and Linux (X11) read tab titles; macOS reads them only if you have already granted Accessibility (app-level rules work without).
 - **Config file**: `settings.json` in the app config folder: `%APPDATA%\dev.codecritter.app\settings.json` on Windows, `~/Library/Application Support/dev.codecritter.app/settings.json` on macOS, `~/.config/dev.codecritter.app/settings.json` on Linux. The agent token and port live in `~/.codecritter/`.
 
 ## Privacy
@@ -138,6 +151,7 @@ Privacy is a feature, not a footnote.
 - **Keystrokes are never recorded.** The global input hook is aggregated in the Rust shell into counts and rates (keys per second, scroll delta, mouse speed). Key identities never leave the input hook and are never stored or logged.
 - **Loopback only.** The agent endpoint binds to `127.0.0.1`, requires a random per-install token, rejects browser requests, and is rate limited. Events can only animate the critter.
 - Agent messages (for speech bubbles) are shown and discarded; they are not stored.
+- **Focus Guard is the one feature that reads window titles, and it is opt-in.** Off by default. When you turn it on, every 2 seconds the Rust shell reads the app name and window title of the window in front (Windows: foreground window + process image name; macOS: frontmost app, plus the title only if Accessibility is already granted, never Screen Recording; Linux: X11 active window), in memory, only to match your rules. Titles and app names are never stored, logged (even with `CRITTER_DEBUG` only the category is printed), synced, shown to the webview or sent anywhere. The only thing kept is how many minutes you spent in each category today, in a local file (`focus-today.json`), shown in the Today panel. Closing a tab is a separate opt-in toggle.
 
 See [SECURITY.md](SECURITY.md) for the threat model.
 
@@ -162,7 +176,6 @@ Honest note: the WebView2 runtime is shared with Edge and other apps, so the sha
 - More built-in characters and a drop-in character pack loader
 - Per-monitor and per-app behaviour rules
 - Localised strings (the text layer is already i18n-ready)
-- macOS/Linux peek detection (fullscreen heuristics) parity with Windows
 
 ## Contributing
 
@@ -174,6 +187,6 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Disclaimer
 
-CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The MIT license covers the source code only, not the third-party characters it depicts.
+CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The Cat and Dog are original designs (the cat is inspired by a deadpan-cat look, not a copy of any specific artwork). The MIT license covers the source code only, not the third-party characters it depicts.
 
-Launch video music: "Happy Beats / Business Moves vol. 9" by [ende.app](https://ende.app/en), CC BY 4.0.
+The launch video features only the original Cat and Dog; its music is an original chiptune score generated by `tools/chiptune.py` (nothing to credit).

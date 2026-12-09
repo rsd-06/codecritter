@@ -36,7 +36,7 @@ Disk tip: Rust build output is large (several GB with debug + release). Keep it 
 | `npm run dist` | `tauri build`: release exe + installers (NSIS and MSI on Windows) under `$CARGO_TARGET_DIR/release/bundle` |
 | `npm run gen:defaults` | Regenerate `src/shared/defaults.json` (embedded by Rust) from `defaults.ts`; a test fails if it is stale |
 | `npm run sprites:export` | Render every character frame to `tools/out/` using the real engine (Node, no browser) |
-| `python tools/make_icons.py` | From the export: icons, tray PNGs, README gallery and GIFs (use `.venv`, needs Pillow) |
+| `python tools/make_icons.py` | Brand app icon + tray PNGs; `media`: README gallery and GIFs from the export (use `.venv`, needs Pillow) |
 
 Before opening a PR run `npm run typecheck && npm test && npm run lint && npm run build && npm run test:rust`. `cargo test` needs the built front end (`dist-tauri/`), so run `npm run build` first.
 
@@ -51,7 +51,7 @@ The binding contracts live in [docs/PLAN.md](docs/PLAN.md) (section 4 is the con
 - `src/renderer/settings` - the React settings UI.
 - `src/shared` - the TypeScript contract (types, IPC names, defaults).
 - `bin/critter-hook.mjs` - the zero-dependency CLI that agent hooks call (bundled as a Tauri resource).
-- `tools/` - asset pipeline (`sprite-export.ts`, `make_icons.py`, `gen-defaults.mjs`).
+- `tools/` - asset pipeline (`sprite-export.ts`, `logo.py`, `make_icons.py`, `gen-defaults.mjs`).
 
 Rules of the road:
 
@@ -60,6 +60,17 @@ Rules of the road:
 - Privacy is a feature: never log or store key identities, never add telemetry or outbound network calls.
 - Keep the efficiency budget (see README "Performance"): no always-on animation loops, redraw only when something changes.
 - Pixel art: 64x64 logical canvas, integer scaling, `imageSmoothingEnabled = false`.
+
+## Translations
+
+The settings window and the tray menu are translated; the translations live in `src/renderer/i18n/locales/`, one flat JSON file per language (`en.json` is the source of truth, `de.json`, `pt-BR.json`, ...). Each file has a `_name` (the language's own name, shown in the picker) and a `_reviewed` flag. Every language except English was machine-generated and is marked `"_reviewed": false`: **native speakers are very welcome to review or improve them** (tracking issue: [#6](https://github.com/rsd-06/codecritter/issues/6)).
+
+- Fix a wording: edit the value in the language's JSON file. Keep `{placeholders}` exactly as in English and keep product and agent names (CodeCritter, Claude Code, Pomodoro, Codex, ...) untranslated. Plurals use `{n, plural, one {# file} other {# files}}`.
+- When you have read the whole file and are happy with it, set `"_reviewed": true`.
+- Add a language: copy `en.json` to `<code>.json` (e.g. `ko.json`, `zh-TW.json`), translate it, then register the code in `src/renderer/i18n/catalog.ts` (import + `LOCALE_CODES` + `CATALOGS`) and in `src-tauri/src/i18n.rs` (`CATALOGS`; the tray menu reads the same files). A missing key falls back to English, but `npm test` checks that every key exists in `en.json`, that `{placeholders}` match, and that no locale is missing keys (list a work-in-progress locale in `PARTIAL_OK` in `i18n.test.ts`).
+- Adding or changing English text: add the key to `en.json` and use `t('your.key')`; an unknown key fails `npm run typecheck`. Then add the key to the other locales (or leave it out and it shows in English until someone translates it).
+- Speech-bubble lines (`src/renderer/overlay/behavior/strings.ts`) are English-only for now.
+- Check long languages (German, French) and CJK in the settings window for clipped buttons: `npm run playground`, open `/settings/index.html`, switch Settings > General > Language.
 
 ## Commit style
 

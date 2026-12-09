@@ -1,7 +1,28 @@
 import { AGENT_PORT } from './constants';
+import { DEFAULT_FOCUS } from './focus';
 import type { CharacterId, Palette, Settings } from './types';
 
 export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
+  cat: {
+    outline: '#6a4434', // warm brown line art
+    body: '#17161c', // black coat
+    bodyShade: '#0c0b10',
+    belly: '#211f28', // chest / muzzle
+    earInner: '#f08ca8',
+    eye: '#16121a', // pupils
+    pupil: '#ffffff',
+    accent: '#1d1b23', // tabby stripes (barely there on the black coat)
+  },
+  dog: {
+    outline: '#4a2c14',
+    body: '#e3aa5c', // golden
+    bodyShade: '#c58a3e',
+    belly: '#f8e6c4', // muzzle, chest, paws
+    earInner: '#f19aa6',
+    eye: '#1a120c',
+    pupil: '#ffffff',
+    accent: '#b5743a', // floppy ears
+  },
   stitch: {
     outline: '#1b2a5c',
     body: '#3f7fd9',
@@ -26,7 +47,7 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  character: 'stitch',
+  character: 'cat',
   userName: '',
   palettes: DEFAULT_PALETTES,
   scale: 2,
@@ -55,6 +76,21 @@ export const DEFAULT_SETTINGS: Settings = {
   peek: { auto: true, edge: 'bottom' },
   agents: { enabled: true, port: AGENT_PORT, token: '' },
   autostart: false,
+  reducedMotion: false,
   updates: { auto: true },
   syncFolder: null,
+  focus: DEFAULT_FOCUS,
+  language: 'system',
 };
+
+/**
+ * Settings from disk or the shell may name a character that no longer ships (e.g. a removed one).
+ * Fall back to the default character and drop palettes of unknown characters. Pure; returns `s` unchanged when it is fine.
+ */
+export function normalizeSettings(s: Settings): Settings {
+  const known = (id: string): id is CharacterId => Object.hasOwn(DEFAULT_PALETTES, id);
+  const palettesOk = Object.keys(s.palettes).every(known);
+  if (known(s.character) && palettesOk) return s;
+  const palettes = Object.fromEntries(Object.entries(s.palettes).filter(([id]) => known(id))) as Settings['palettes'];
+  return { ...s, character: known(s.character) ? s.character : DEFAULT_SETTINGS.character, palettes };
+}

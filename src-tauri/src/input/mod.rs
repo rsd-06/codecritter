@@ -3,6 +3,7 @@
 //! Silent while reactions are paused / the companion is hidden; silent when nothing changes.
 
 pub mod aggregator;
+#[cfg(not(target_os = "macos"))]
 mod hook;
 #[cfg(windows)]
 mod wheel;
@@ -21,9 +22,15 @@ use tauri::AppHandle;
 pub fn start(app: AppHandle) {
     let t0 = Instant::now();
     let agg = Arc::new(Mutex::new(InputAggregator::new(0.0, 1000.0, 10000.0)));
+    // macOS: counting event tap + Input Monitoring permission flow (platform/macos/input.rs); elsewhere rdev.
+    #[cfg(target_os = "macos")]
+    let failed = crate::platform::macos::input::start(agg.clone(), t0, app.clone());
+    #[cfg(not(target_os = "macos"))]
     let failed = hook::start(agg.clone(), t0);
     #[cfg(windows)]
     wheel::start(agg.clone(), t0);
+    #[cfg(all(target_os = "linux", feature = "evdev"))]
+    crate::platform::linux::evdev::start(agg.clone(), t0);
     let debug = std::env::var_os("CRITTER_DEBUG").is_some();
 
     thread::spawn(move || {
@@ -32,7 +39,7 @@ pub fn start(app: AppHandle) {
             thread::sleep(Duration::from_millis(100));
             let now = t0.elapsed().as_secs_f64() * 1000.0;
             let mut a = agg.lock();
-            if failed.load(Ordering::Relaxed) {
+            if failed.load(Ordering::Relaxed) || crate::platform::evdev_active() {
                 // Cursor-only fallback: derive mouse speed from polled positions.
                 if let Ok(c) = app.cursor_position() {
                     if last_cursor != Some((c.x, c.y)) {
@@ -45,6 +52,7 @@ pub fn start(app: AppHandle) {
             let sample = a.tick(now);
             drop(a);
             if let Some(s) = sample {
+                crate::focus::note_input(s.keys_per_sec); // a count; Focus Guard never escalates while you type
                 if state::is_paused(&app) || state::is_hidden(&app) {
                     continue;
                 }
