@@ -745,7 +745,7 @@ a {
 }
 .focus-rule {
   display: grid;
-  grid-template-columns: auto 11em 1fr 1fr auto;
+  grid-template-columns: auto 10em 1fr 1fr 1fr auto;
   gap: 6px;
   align-items: center;
   margin: 8px 0 0;

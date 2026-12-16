@@ -323,6 +323,8 @@
   "focus.rule.title": "窗口标题包含",
   "focus.rule.appPlaceholder": "应用名称",
   "focus.rule.titlePlaceholder": "窗口标题",
+  "focus.rule.url": "网址包含",
+  "focus.rule.urlPlaceholder": "网址（Windows）",
   "focus.rule.delete": "删除规则",
   "focus.cat.shortVideo": "短视频与社交",
   "focus.cat.shortVideo.hint": "Shorts、Reels、TikTok、Facebook、X、Reddit、Snapchat",

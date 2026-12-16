@@ -46,7 +46,7 @@ fn title_of(c: &Conn, win: Window) -> String {
         .unwrap_or_default()
 }
 
-pub fn foreground() -> Option<Fg> {
+pub fn foreground(_want_url: bool) -> Option<Fg> {
     let (c, screen) = RustConnection::connect(None).ok()?;
     let root = c.setup().roots.get(screen)?.root;
     let win = active_window(&c, root)?;
@@ -54,7 +54,7 @@ pub fn foreground() -> Option<Fg> {
         .map(|b| classify::wm_class_to_app(&b))
         .unwrap_or_default();
     let pid = prop32(&c, win, atom(&c, "_NET_WM_PID")?, AtomEnum::CARDINAL, 1).and_then(|v| v.first().copied()).unwrap_or(0);
-    Some(Fg { app, title: title_of(&c, win), window: win as u64, pid })
+    Some(Fg { app, title: title_of(&c, win), url: String::new(), window: win as u64, pid })
 }
 
 /// Frame of the window including its title bar (client geometry + `_NET_FRAME_EXTENTS`), root coordinates.

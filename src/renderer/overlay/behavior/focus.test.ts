@@ -24,18 +24,26 @@ function rig(patch: Partial<Settings> = {}) {
   let T = 1000;
   const log = { bubbles: [] as string[], sounds: [] as string[], hides: 0 };
   const pose = defaultPoseState();
+  // a bubble is "active" for its time to live, like the real one
+  let bubbleUntil = 0;
   const sinks: Sinks = {
     pose,
     head: () => ({ x: 64, y: 76 }),
     bubble: {
-      show: (_k, text) => log.bubbles.push(text),
+      show: (_k, text, ttlMs) => {
+        log.bubbles.push(text);
+        bubbleUntil = T + ttlMs / 1000;
+      },
       hide: () => {
         log.hides++;
+        bubbleUntil = 0;
       },
       update: () => undefined,
       animating: false,
       timeToChange: Infinity,
-      active: false,
+      get active() {
+        return T < bubbleUntil;
+      },
     },
     particles: { emit: () => undefined, update: () => undefined, fastCount: 0 },
     sound: {
@@ -82,13 +90,13 @@ describe('Focus Guard director', () => {
     expect(r.brain.stateId).not.toBe('focus');
   });
 
-  it('a visit shrinks the critter one step, antics at the edge, and grows back at home', () => {
+  it('a visit shrinks the critter to title-bar size, antics at the edge, and grows back at home', () => {
     const r = rig({ scale: 2 });
     r.brain.handleFocus({ kind: 'visit-start', category: 'video', closable: false });
     r.advance(1.5);
     expect(r.brain.stateId).toBe('focus');
     expect(r.brain.focus.phase).toBe('travel');
-    expect(r.pose.scale).toBeCloseTo(0.5, 1);
+    expect(r.pose.scale).toBeCloseTo(shrinkFor(2), 1);
     r.brain.handleFocus({ kind: 'arrived' });
     expect(r.brain.focus.phase).toBe('antics');
     const seen = new Set<string>();
@@ -101,7 +109,7 @@ describe('Focus Guard director', () => {
     r.brain.handleFocus({ kind: 'visit-end', reason: 'back' });
     expect(r.brain.focus.phase).toBe('leaving');
     r.advance(1);
-    expect(r.pose.scale).toBeCloseTo(0.5, 1); // still small while walking home
+    expect(r.pose.scale).toBeCloseTo(shrinkFor(2), 1); // still small while walking home
     r.brain.handleFocus({ kind: 'home' });
     r.advance(2);
     expect(r.brain.focus.phase).toBe('idle');
@@ -118,33 +126,52 @@ describe('Focus Guard director', () => {
     expect(r.brain.focus.phase).toBe('idle');
   });
 
-  it('clicking or petting the critter shows the two buttons; pressing one tells the shell', () => {
+  it('on the window edge the Stop nudging / 5 more min buttons stay up; pressing one tells the shell', () => {
     const r = rig();
     r.brain.handleFocus({ kind: 'visit-start', category: 'shortVideo', closable: false });
     r.brain.handleFocus({ kind: 'arrived' });
-    r.advance(1);
-    expect(r.ui.view).toBeNull();
-    r.brain.acknowledge(); // what main.ts does on a click / petting
-    r.advance(0.2);
-    expect(r.ui.view).toEqual({ kind: 'buttons', back: 'Back to work', snooze: '5 more minutes' });
-    expect(r.log.hides).toBeGreaterThan(0);
-    r.brain.focus.press('snooze');
-    expect(r.actions).toEqual(['snooze']);
-    r.advance(0.2);
-    expect(r.ui.view).toBeNull();
-    r.brain.handleFocus({ kind: 'visit-end', reason: 'snooze' });
+    r.advance(5); // the arrival line has had its say
+    expect(r.ui.view).toEqual({ kind: 'buttons', stop: 'Stop nudging', snooze: '5 more min' });
+    r.advance(10);
+    expect(r.ui.view?.kind).toBe('buttons'); // still there: no timeout
+    r.brain.focus.press('stop');
+    expect(r.actions).toEqual(['stop']);
+    // once the snooze is used up the +5 button is not offered
+    r.brain.handleFocus({ kind: 'visit-start', category: 'shortVideo', closable: false, canSnooze: false });
+    r.brain.handleFocus({ kind: 'arrived' });
+    r.advance(5);
+    expect(r.ui.view).toEqual({ kind: 'buttons', stop: 'Stop nudging', snooze: null });
+    r.brain.handleFocus({ kind: 'visit-end', reason: 'stop' });
+    expect(r.brain.focus.phase).toBe('leaving');
     expect(r.log.bubbles.at(-1)).toBeTruthy();
+    r.advance(0.2);
+    expect(r.ui.view).toBeNull();
   });
 
-  it('the buttons go away on their own and the antics resume', () => {
+  it('a speech bubble briefly takes the place of the buttons; clicking the critter clears it', () => {
     const r = rig();
     r.brain.handleFocus({ kind: 'visit-start', category: 'shortVideo', closable: false });
     r.brain.handleFocus({ kind: 'arrived' });
-    r.brain.acknowledge();
-    r.advance(0.3);
-    expect(r.ui.view?.kind).toBe('buttons');
-    r.advance(13);
-    expect(r.ui.view).toBeNull();
+    r.advance(0.5);
+    expect(r.ui.view).toBeNull(); // the arrival line is showing
+    r.brain.acknowledge(); // what main.ts does on a click / petting
+    expect(r.log.hides).toBeGreaterThan(0);
+  });
+
+  it('patrols: marches along the edge leaning the way it walks, then antics at the end', () => {
+    const r = rig();
+    r.brain.handleFocus({ kind: 'visit-start', category: 'video', closable: false });
+    r.brain.handleFocus({ kind: 'patrol', dir: 1, ms: 3000 }); // the first leg also means "arrived"
+    expect(r.brain.focus.phase).toBe('antics');
+    expect(r.brain.focus.walking).toBe(true);
+    r.advance(1);
+    expect(r.brain.i.bend).toBe(2);
+    expect(r.pose.expression).toBe('determined');
+    r.brain.handleFocus({ kind: 'patrol', dir: -1, ms: 3000 });
+    r.advance(0.5);
+    expect(r.brain.i.bend).toBe(-2);
+    r.advance(3);
+    expect(r.brain.focus.walking).toBe(false);
   });
 
   it('the close countdown is a visible panel that a click cancels', () => {
@@ -195,11 +222,11 @@ describe('Focus Guard director', () => {
     expect(r.brain.focus.phase).toBe('travel');
   });
 
-  it('shrinks by one pixel-scale step, never below half size', () => {
-    expect(shrinkFor(1)).toBe(0.5);
-    expect(shrinkFor(2)).toBe(0.5);
-    expect(shrinkFor(3)).toBeCloseTo(2 / 3, 5);
-    expect(shrinkFor(4)).toBe(0.75);
+  it('perches at one clear size (80 px canvas) at any pet size, never bigger than the pet', () => {
+    expect(64 * 2 * shrinkFor(2)).toBeCloseTo(80, 5);
+    expect(64 * 3 * shrinkFor(3)).toBeCloseTo(80, 5);
+    expect(shrinkFor(1)).toBe(1);
+    expect(shrinkFor(4)).toBe(0.4);
   });
 });
 
@@ -212,18 +239,23 @@ describe('Focus Guard on-stage widget', () => {
     return ui;
   }
   it('buttons are hit-testable and map to their actions', () => {
-    const ui = drawn({ kind: 'buttons', back: 'Back to work', snooze: '5 more minutes' });
+    const ui = drawn({ kind: 'buttons', stop: 'Stop nudging', snooze: '5 more min' });
+    expect(drawn({ kind: 'buttons', stop: 'Stop nudging', snooze: null }).buttonAt(64, 72)).not.toBe('snooze');
     let back: FocusAction | null = null;
+    let at: [number, number] = [-1, -1];
     let snooze: FocusAction | null = null;
     for (let y = 0; y < 112; y++) {
       for (let x = 0; x < 128; x++) {
         const id = ui.buttonAt(x, y);
-        if (id === 'back') back = id;
+        if (id === 'stop') {
+          back = id;
+          at = [x, y];
+        }
         if (id === 'snooze') snooze = id;
       }
     }
-    expect([back, snooze]).toEqual(['back', 'snooze']);
-    expect(ui.hit(64, 60)).toBe(true);
+    expect([back, snooze]).toEqual(['stop', 'snooze']);
+    expect(ui.hit(at[0], at[1])).toBe(true);
     expect(ui.hit(2, 2)).toBe(false);
     expect(ui.press(2, 2)).toBeNull();
   });

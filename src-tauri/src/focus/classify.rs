@@ -1,8 +1,9 @@
-//! Pure rule matcher: (app name, window title) -> category. Nothing here stores or logs its inputs.
+//! Pure rule matcher: (app name, window title, browser address) -> category. Nothing here stores or logs its inputs.
 //!
 //! Rule patterns (src/shared/focus.ts): case-insensitive substring; `a|b` = either; leading `^` anchors
-//! the start, trailing `$` anchors the end. A rule with only a `title` pattern applies to browsers (and to
-//! windows whose app name is unknown) so a code editor titled "tiktok-clone" is not a short-video app.
+//! the start, trailing `$` anchors the end. A rule's page part (`title` / `url`) matches when either pattern
+//! matches. A rule with only page patterns applies to browsers (and to windows whose app name is unknown) so
+//! a code editor titled "tiktok-clone" is not a short-video app.
 
 use super::Category;
 use serde_json::Value;
@@ -13,6 +14,8 @@ pub struct Rule {
     /// Lower-cased patterns; empty = "do not care".
     pub app: String,
     pub title: String,
+    /// Address-bar pattern (only browsers on Windows report an address).
+    pub url: String,
 }
 
 /// Parse `settings.focus.rules`; disabled, unknown-category and empty rules are dropped.
@@ -24,10 +27,11 @@ pub fn parse_rules(v: &Value) -> Vec<Rule> {
             let category = Category::from_key(r["category"].as_str()?)?;
             let app = r["app"].as_str().unwrap_or("").trim().to_lowercase();
             let title = r["title"].as_str().unwrap_or("").trim().to_lowercase();
-            if app.is_empty() && title.is_empty() {
+            let url = r["url"].as_str().unwrap_or("").trim().to_lowercase();
+            if app.is_empty() && title.is_empty() && url.is_empty() {
                 return None;
             }
-            Some(Rule { category, app, title })
+            Some(Rule { category, app, title, url })
         })
         .collect()
 }
@@ -52,19 +56,22 @@ pub fn pattern_matches(pattern: &str, hay: &str) -> bool {
     })
 }
 
-/// First matching rule wins.
-pub fn classify(rules: &[Rule], app: &str, title: &str) -> Option<Category> {
+/// First matching rule wins. `url` is the browser's address bar ("" when unknown).
+pub fn classify(rules: &[Rule], app: &str, title: &str, url: &str) -> Option<Category> {
     let app = app.to_lowercase();
     let title = title.to_lowercase();
+    let url = url.to_lowercase();
     let browser = app.is_empty() || is_browser(&app);
     rules
         .iter()
         .find(|r| {
             let app_ok = r.app.is_empty() || pattern_matches(&r.app, &app);
-            let title_ok = r.title.is_empty() || pattern_matches(&r.title, &title);
-            // title-only rules are for sites: they need a browser (or an unknown app name)
+            let page_ok = (r.title.is_empty() && r.url.is_empty())
+                || (!r.title.is_empty() && pattern_matches(&r.title, &title))
+                || (!r.url.is_empty() && !url.is_empty() && pattern_matches(&r.url, &url));
+            // page-only rules are for sites: they need a browser (or an unknown app name)
             let scope_ok = !r.app.is_empty() || browser;
-            app_ok && title_ok && scope_ok
+            app_ok && page_ok && scope_ok
         })
         .map(|r| r.category)
 }
@@ -109,7 +116,7 @@ mod tests {
     }
 
     fn cls(app: &str, title: &str) -> Option<Category> {
-        classify(&rules(), app, title)
+        classify(&rules(), app, title, "")
     }
 
     #[test]
@@ -162,6 +169,29 @@ mod tests {
     }
 
     #[test]
+    fn shorts_are_found_by_address_when_the_title_says_nothing() {
+        let r = rules();
+        // a real Shorts tab title (no "shorts" in it): only the address tells
+        let title = "Ranking Best Of Uncanny Strength (Pt.2) - YouTube";
+        assert_eq!(classify(&r, "chrome", title, "youtube.com/shorts/TF8hwkjnQbM"), Some(Category::ShortVideo));
+        assert_eq!(classify(&r, "msedge", title, "https://www.youtube.com/shorts/x"), Some(Category::ShortVideo));
+        assert_eq!(classify(&r, "chrome", title, "youtube.com/watch?v=abc"), Some(Category::Video));
+        assert_eq!(classify(&r, "chrome", title, ""), Some(Category::Video), "no address known: title rules still apply");
+        assert_eq!(classify(&r, "chrome", "Instagram", "instagram.com/reels/abc"), Some(Category::ShortVideo));
+        // an address never makes a non-browser match a page-only rule
+        assert_eq!(classify(&r, "code", "notes", "youtube.com/shorts/x"), None);
+    }
+
+    #[test]
+    fn url_only_rules_parse_and_match() {
+        let r = parse_rules(&json!([{"id":"u","category":"games","app":"","title":"","url":"chess.com/play","enabled":true}]));
+        assert_eq!(r.len(), 1);
+        assert_eq!(classify(&r, "chrome", "Play", "chess.com/play/online"), Some(Category::Games));
+        assert_eq!(classify(&r, "chrome", "Play", "chess.com/news"), None);
+        assert_eq!(classify(&r, "chrome", "chess.com/play", ""), None, "url pattern is not tried on the title");
+    }
+
+    #[test]
     fn title_only_rules_need_a_browser() {
         assert_eq!(cls("code", "tiktok-clone - Visual Studio Code"), None);
         assert_eq!(cls("slack", "youtube link - Slack"), None);
@@ -190,7 +220,7 @@ mod tests {
             {"id":"d","category":"games","app":"  Doom ","title":"","enabled":true},
         ]);
         let r = parse_rules(&v);
-        assert_eq!(r, vec![Rule { category: Category::Games, app: "doom".into(), title: String::new() }]);
+        assert_eq!(r, vec![Rule { category: Category::Games, app: "doom".into(), title: String::new(), url: String::new() }]);
         assert!(parse_rules(&json!(null)).is_empty());
     }
 

@@ -323,6 +323,8 @@
   "focus.rule.title": "O título da janela contém",
   "focus.rule.appPlaceholder": "nome do app",
   "focus.rule.titlePlaceholder": "título da janela",
+  "focus.rule.url": "O endereço web contém",
+  "focus.rule.urlPlaceholder": "endereço web (Windows)",
   "focus.rule.delete": "Excluir regra",
   "focus.cat.shortVideo": "Vídeos curtos e redes sociais",
   "focus.cat.shortVideo.hint": "Shorts, Reels, TikTok, Facebook, X, Reddit, Snapchat",

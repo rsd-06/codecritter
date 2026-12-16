@@ -40,9 +40,9 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 ### Focus Guard
 
 - [x] Opt-in Focus Guard: foreground app/title classifier (Windows, macOS, Linux X11), per-category budgets, nudge, shrink + walk to the window's top edge with antics and Back to work / 5 more minutes buttons, optional close-the-tab (browser only), tray pause, Today panel, rule editor
-- [ ] Focus Guard is not behaving as expected on Windows: re-test end to end and fix (v0.4)
+- [x] Focus Guard re-tested end to end on Windows and reworked (v0.3.1): Shorts found by address (Chrome, Edge, Brave, Firefox, Zen), Store apps matched by real name, walks over as soon as you go over budget, patrols the window's top edge left/right, bigger perched size, icon buttons (✕ Stop nudging, +5 once per stretch)
 - [ ] Test Focus Guard on real macOS (Accessibility title path, Cmd+W) and Linux X11/XWayland machines (compiled in CI only so far)
-- [ ] Focus Guard: per-site Shorts detection needs the URL (tab titles do not say Shorts); consider a browser extension later
+- [ ] Focus Guard: Shorts detection by address on macOS and Linux (Windows reads the address bar since v0.3.1); installed web-app windows (no address bar) still count Shorts as video
 - [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
 
 ## Next update (v0.4)

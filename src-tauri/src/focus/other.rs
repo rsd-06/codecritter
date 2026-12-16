@@ -2,7 +2,7 @@
 
 use super::Fg;
 
-pub fn foreground() -> Option<Fg> {
+pub fn foreground(_want_url: bool) -> Option<Fg> {
     None
 }
 

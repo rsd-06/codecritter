@@ -323,6 +323,8 @@
   "focus.rule.title": "சாளரத் தலைப்பில் உள்ளது",
   "focus.rule.appPlaceholder": "பயன்பாட்டுப் பெயர்",
   "focus.rule.titlePlaceholder": "சாளரத் தலைப்பு",
+  "focus.rule.url": "இணைய முகவரியில் உள்ளது",
+  "focus.rule.urlPlaceholder": "இணைய முகவரி (Windows)",
   "focus.rule.delete": "விதியை நீக்கு",
   "focus.cat.shortVideo": "குறுகிய வீடியோ & சமூக ஊடகம்",
   "focus.cat.shortVideo.hint": "Shorts, Reels, TikTok, Facebook, X, Reddit, Snapchat",

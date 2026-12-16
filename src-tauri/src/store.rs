@@ -97,10 +97,29 @@ pub fn validate(s: &mut Value) {
 
 /// Migration hook (v1 is current). Always returns an object.
 pub fn migrate(raw: Value) -> Value {
-    if raw.is_object() {
-        raw
-    } else {
-        Value::Object(Map::new())
+    let mut raw = if raw.is_object() { raw } else { Value::Object(Map::new()) };
+    add_rule_urls(&mut raw);
+    raw
+}
+
+/// v0.4 added address patterns to some built-in Focus Guard rules (YouTube Shorts tabs only say "Shorts" in
+/// the address). Saved rule lists replace the defaults wholesale, so give saved built-in rules that predate
+/// the field their default address pattern. A rule that already has a `url` (even "") is left alone.
+fn add_rule_urls(raw: &mut Value) {
+    let Some(rules) = raw.pointer_mut("/focus/rules").and_then(Value::as_array_mut) else { return };
+    let d = defaults();
+    let Some(def) = d.pointer("/focus/rules").and_then(Value::as_array) else { return };
+    for r in rules.iter_mut() {
+        let Some(o) = r.as_object_mut() else { continue };
+        if o.contains_key("url") {
+            continue;
+        }
+        let id = o.get("id").and_then(Value::as_str).unwrap_or("");
+        if let Some(url) = def.iter().find(|x| x["id"].as_str() == Some(id)).and_then(|x| x["url"].as_str()) {
+            if !url.is_empty() {
+                o.insert("url".into(), json!(url));
+            }
+        }
     }
 }
 
@@ -273,5 +292,22 @@ mod tests {
         assert_eq!(s["palettes"]["stitch"]["outline"], "#1b2a5c");
         assert_eq!(s["reminders"]["water"]["everyMin"], 40);
         assert_eq!(load_from(json!("garbage"))["version"], 1);
+    }
+
+    #[test]
+    fn saved_focus_rules_gain_the_new_address_patterns() {
+        let saved = json!({"focus": {"enabled": true, "rules": [
+            {"id": "sv-yt-shorts", "category": "shortVideo", "app": "", "title": "youtube shorts|#shorts", "enabled": true},
+            {"id": "v-youtube", "category": "video", "app": "", "title": "youtube", "enabled": true},
+            {"id": "sv-instagram", "category": "shortVideo", "app": "", "title": "instagram", "url": "", "enabled": true},
+            {"id": "mine", "category": "games", "app": "", "title": "x", "enabled": true}
+        ]}});
+        let s = load_from(saved);
+        let r = s["focus"]["rules"].as_array().unwrap();
+        assert_eq!(r[0]["url"], "youtube.com/shorts");
+        assert!(r[1].get("url").is_none(), "no default address for this rule");
+        assert_eq!(r[2]["url"], "", "an explicit empty address is the user's choice");
+        assert!(r[3].get("url").is_none());
+        assert_eq!(r.len(), 4, "the user's list is otherwise untouched");
     }
 }

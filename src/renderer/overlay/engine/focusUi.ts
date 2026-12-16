@@ -1,5 +1,6 @@
 // Focus Guard's on-stage widgets, drawn with the pixel font above the critter's head:
-//  - two buttons ("Back to work" / "5 more minutes"), shown after the critter is clicked or petted,
+//  - two small pixel icon buttons, an X ("Stop nudging") and a +5 ("5 more min", only while it is still
+//    allowed), up the whole time the critter is on the window edge; the name shows as a tooltip on hover,
 //  - the close-tab countdown panel ("Closing tab in 7" + a bar + "click me to stop").
 // Pure drawing + hit regions (stage px); no DOM. The Stage asks `draw` / `hit`, main.ts asks `press` / `hover`.
 import type { FocusAction } from '@shared/focus';
@@ -8,11 +9,14 @@ import { STAGE_W } from './types';
 
 const INK = '#2a2540';
 const PAPER = '#fffdf4';
-const BTN_H = 11;
 const PAD = 3;
+/** Icon button size (stage px) and the gap between them. */
+const ICON = 11;
+const ICON_GAP = 3;
 
 export type FocusUiView =
-  | { kind: 'buttons'; back: string; snooze: string }
+  /** `snooze` is null once "5 more min" has been used (it is offered once per stretch). */
+  | { kind: 'buttons'; stop: string; snooze: string | null }
   | { kind: 'countdown'; title: string; hint: string; progress: number };
 
 /** What a Stage may host on top of the character. */
@@ -68,25 +72,44 @@ export class FocusUi implements StageOverlay {
   }
 
   private drawButtons(ctx: CanvasRenderingContext2D, v: Extract<FocusUiView, { kind: 'buttons' }>, ax: number, ay: number): void {
-    const bw = Math.max(textWidth(v.back), textWidth(v.snooze)) + 8;
-    const w = bw + PAD * 2;
-    const h = BTN_H * 2 + 2 + PAD * 2;
-    const p = this.place(w, h, ax, ay);
-    this.panel = p;
-    this.frame(ctx, p);
     const rows: { id: FocusAction; label: string; tint: string; hot: string }[] = [
-      { id: 'back', label: v.back, tint: '#cfeec4', hot: '#9fdc8c' },
-      { id: 'snooze', label: v.snooze, tint: '#ffe2a8', hot: '#ffc96a' },
+      { id: 'stop', label: v.stop, tint: '#ffd6d6', hot: '#ff9f9f' },
     ];
+    if (v.snooze) rows.push({ id: 'snooze', label: v.snooze, tint: '#ffe2a8', hot: '#ffc96a' });
+    const w = rows.length * ICON + (rows.length - 1) * ICON_GAP;
+    const p = this.place(w, ICON, ax, ay);
     this.buttons = rows.map((r, i) => {
-      const box = { x: p.x + PAD, y: p.y + PAD + i * (BTN_H + 2), w: bw, h: BTN_H };
-      ctx.fillStyle = INK;
-      ctx.fillRect(box.x, box.y, box.w, box.h);
+      const box = { x: p.x + i * (ICON + ICON_GAP), y: p.y, w: ICON, h: ICON };
+      this.frame(ctx, box);
       ctx.fillStyle = this.hovered === r.id ? r.hot : r.tint;
       ctx.fillRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2);
-      drawText(ctx, r.label, box.x + Math.round((box.w - textWidth(r.label)) / 2), box.y + 3, INK);
+      if (r.id === 'stop') this.iconX(ctx, box);
+      else drawText(ctx, '+5', box.x + Math.round((box.w - textWidth('+5')) / 2), box.y + 3, INK);
       return { id: r.id, box, label: r.label, tint: r.tint };
     });
+    this.panel = { ...p };
+    // name of the hovered button, as a small tooltip above the icons
+    const hot = this.buttons.find((b) => b.id === this.hovered);
+    if (hot) {
+      const tw = textWidth(hot.label) + PAD * 2;
+      const tip = this.place(tw, 11, hot.box.x + hot.box.w / 2, p.y - 1);
+      this.frame(ctx, tip);
+      drawText(ctx, hot.label, tip.x + PAD, tip.y + 3, INK);
+      const x0 = Math.min(p.x, tip.x);
+      const x1 = Math.max(p.x + p.w, tip.x + tip.w);
+      this.panel = { x: x0, y: tip.y, w: x1 - x0, h: p.y + p.h - tip.y };
+    }
+  }
+
+  /** A 5x5 pixel X in the middle of the box. */
+  private iconX(ctx: CanvasRenderingContext2D, b: Box): void {
+    ctx.fillStyle = '#b3261e';
+    const cx = b.x + Math.floor((b.w - 5) / 2);
+    const cy = b.y + Math.floor((b.h - 5) / 2);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(cx + i, cy + i, 1, 1);
+      ctx.fillRect(cx + 4 - i, cy + i, 1, 1);
+    }
   }
 
   private drawCountdown(ctx: CanvasRenderingContext2D, v: Extract<FocusUiView, { kind: 'countdown' }>, ax: number, ay: number): void {

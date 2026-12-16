@@ -323,6 +323,8 @@
   "focus.rule.title": "विंडो शीर्षक में शामिल है",
   "focus.rule.appPlaceholder": "ऐप नाम",
   "focus.rule.titlePlaceholder": "विंडो शीर्षक",
+  "focus.rule.url": "वेब पता में शामिल है",
+  "focus.rule.urlPlaceholder": "वेब पता (Windows)",
   "focus.rule.delete": "नियम हटाएँ",
   "focus.cat.shortVideo": "शॉर्ट वीडियो और सोशल",
   "focus.cat.shortVideo.hint": "Shorts, Reels, TikTok, Facebook, X, Reddit, Snapchat",

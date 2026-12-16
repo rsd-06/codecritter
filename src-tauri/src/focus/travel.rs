@@ -1,4 +1,5 @@
-//! The critter's trip to the top edge of the distracting window and back.
+//! The critter's trip to the top edge of the distracting window, its patrol back and forth along that edge
+//! (until the visit ends), and the walk back.
 //!
 //! The trip is locked like peek (`winmgr::set_peek_position`: "go somewhere temporarily, never persist,
 //! restore home afterwards"), so a visit never overwrites the saved position. The legs are eased tweens of the
@@ -46,6 +47,32 @@ pub fn target_position(win: Rect, size: (i32, i32), mon: Rect, sf: f64) -> (i32,
     (x.clamp(mon.0, max_x), y.min((mon.3 - size.1).max(mon.1)))
 }
 
+/// Left and right ends of the patrol along `win`'s top edge (overlay top-left x), plus the overlay y. The
+/// right end stays clear of the caption buttons; a window too narrow to walk on gives one spot.
+pub fn patrol_span(win: Rect, size: (i32, i32), mon: Rect, sf: f64) -> (i32, i32, i32) {
+    let (mid_x, y) = target_position(win, size, mon, sf);
+    let half = size.0 as f64 / 2.0;
+    let cx_min = win.0 as f64 + 50.0 * sf;
+    let cx_max = win.2 as f64 - 170.0 * sf;
+    if cx_max - cx_min < 40.0 * sf {
+        return (mid_x, mid_x, y);
+    }
+    let max_x = (mon.2 - size.0).max(mon.0);
+    let lx = ((cx_min - half).round() as i32).clamp(mon.0, max_x);
+    let rx = ((cx_max - half).round() as i32).clamp(mon.0, max_x);
+    (lx.min(rx), rx.max(lx), y)
+}
+
+/// Walking pace on the window edge, logical px per second.
+const PATROL_SPEED: f64 = 60.0;
+/// Pause at each end of the edge before turning round.
+const PATROL_REST: Duration = Duration::from_millis(1400);
+
+/// Duration of a patrol leg of `dx` physical px.
+pub fn leg_ms(dx: i32, sf: f64) -> u64 {
+    ((dx.abs() as f64 / sf.max(0.5)) / PATROL_SPEED * 1000.0).round().max(400.0) as u64
+}
+
 #[derive(Debug)]
 pub enum Cmd {
     /// Start / re-aim a visit at a window id.
@@ -67,8 +94,9 @@ pub fn send(cmd: Cmd) {
 enum Phase {
     /// Walking to the window edge (an eased tween in the shared window animator).
     Going,
-    /// Sitting on the edge; follows the window if it moves.
-    Hover,
+    /// Walking back and forth along the edge (`dir` -1 left / 1 right); follows the window if it moves.
+    /// `rest_until`: standing at an end until then.
+    Patrol { dir: i8, rest_until: Option<std::time::Instant> },
     /// Walking back home (eased by `winmgr::set_peek_position(None)`); done when the animator is idle.
     Home,
 }
@@ -98,6 +126,33 @@ fn aim(app: &AppHandle, window: u64) -> Option<(i32, i32)> {
     let (mp, ms) = (m.position(), m.size());
     let mon = (mp.x, mp.y, mp.x + ms.width as i32, mp.y + ms.height as i32);
     Some(target_position(rect, (size.width as i32, size.height as i32), mon, m.scale_factor()))
+}
+
+/// The patrol ends for `window` right now.
+fn span(app: &AppHandle, window: u64) -> Option<(i32, i32, i32, f64)> {
+    let w = winmgr::overlay(app)?;
+    let size = w.outer_size().ok()?;
+    let rect = sys::window_rect(window)?;
+    let (cx, cy) = ((rect.0 + rect.2) as f64 / 2.0, (rect.1 + rect.3) as f64 / 2.0);
+    let m = app.monitor_from_point(cx, cy).ok().flatten().or_else(|| app.primary_monitor().ok().flatten())?;
+    let (mp, ms) = (m.position(), m.size());
+    let mon = (mp.x, mp.y, mp.x + ms.width as i32, mp.y + ms.height as i32);
+    let sf = m.scale_factor();
+    let (l, r, y) = patrol_span(rect, (size.width as i32, size.height as i32), mon, sf);
+    Some((l, r, y, sf))
+}
+
+/// Start a patrol leg towards the `dir` end of the edge.
+fn patrol_leg(app: &AppHandle, trip: &mut Trip, dir: i8) -> bool {
+    let Some((l, r, y, sf)) = span(app, trip.window) else { return false };
+    let from = overlay_pos(app).unwrap_or(trip.goal);
+    let to = (if dir < 0 { l } else { r }, y);
+    trip.goal = to;
+    trip.phase = Phase::Patrol { dir, rest_until: None };
+    let ms = leg_ms(to.0 - from.0, sf);
+    winmgr::visit_walk(app, to, ms);
+    emit(app, json!({ "kind": "patrol", "dir": dir, "ms": ms }));
+    true
 }
 
 fn dist(a: (i32, i32), b: (i32, i32)) -> f64 {
@@ -159,24 +214,43 @@ fn step(app: &AppHandle, trip: &mut Trip) -> bool /* keep going */ {
             if dist(target, trip.goal) > 24.0 {
                 walk_to(app, trip, target);
             } else if winmgr::motion_is_idle(app) {
-                trip.phase = Phase::Hover;
                 if !trip.arrived {
                     trip.arrived = true;
                     emit(app, json!({ "kind": "arrived" }));
                 }
+                // first leg: towards the farther end
+                let dir = match span(app, trip.window) {
+                    Some((l, r, _, _)) if (trip.goal.0 - l).abs() > (r - trip.goal.0).abs() => -1,
+                    _ => 1,
+                };
+                if !patrol_leg(app, trip, dir) {
+                    return go_home(app, trip);
+                }
             }
             true
         }
-        Phase::Hover => {
-            let Some(target) = aim(app, trip.window) else {
+        Phase::Patrol { dir, rest_until } => {
+            let Some((l, r, y, _)) = span(app, trip.window) else {
                 return go_home(app, trip);
             };
-            let d = dist(target, trip.goal);
-            if d > 60.0 {
-                walk_to(app, trip, target); // the window jumped: walk there
-            } else if d >= 1.0 && winmgr::motion_is_idle(app) {
-                trip.goal = target;
-                winmgr::visit_follow(app, target); // dragged window: stick to its edge
+            let end = (if dir < 0 { l } else { r }, y);
+            let moved = (end.1 - trip.goal.1).abs() > 4 || (end.0 - trip.goal.0).abs() > 4;
+            let here = overlay_pos(app).unwrap_or(trip.goal);
+            if moved {
+                if (here.1 - y).abs() > 80 {
+                    walk_to(app, trip, (here.0.clamp(l, r), y)); // the window jumped: walk there first
+                } else {
+                    patrol_leg(app, trip, dir); // the window is being moved: keep walking along its new edge
+                }
+            } else if winmgr::motion_is_idle(app) {
+                let now = std::time::Instant::now();
+                match rest_until {
+                    None => trip.phase = Phase::Patrol { dir, rest_until: Some(now + PATROL_REST) },
+                    Some(t) if now >= t => {
+                        patrol_leg(app, trip, -dir);
+                    }
+                    Some(_) => {}
+                }
             }
             true
         }
@@ -336,6 +410,30 @@ mod tests {
         let (_, y2) = target_position((300, 400, 1300, 900), (512, 448), MON, 2.0);
         assert_eq!(y1 + 220, 406);
         assert_eq!(y2 + 440, 412);
+    }
+
+    #[test]
+    fn patrol_runs_along_the_edge_clear_of_the_caption_buttons() {
+        let win = (300, 400, 1300, 900);
+        let (l, r, y) = patrol_span(win, SIZE, MON, 1.0);
+        assert_eq!(y + 220, 406, "same height as the first stop");
+        assert_eq!(l + 128, 350);
+        assert_eq!(r + 128, 1300 - 170);
+        assert!(l < r);
+        // too narrow to walk: one spot
+        let (l, r, _) = patrol_span((300, 400, 500, 900), SIZE, MON, 1.0);
+        assert_eq!(l, r);
+        // never off the monitor
+        let (l, r, _) = patrol_span((-200, 400, 2400, 900), SIZE, MON, 1.0);
+        assert!(l >= 0 && r + SIZE.0 <= 1920);
+    }
+
+    #[test]
+    fn legs_walk_at_a_steady_pace() {
+        assert_eq!(leg_ms(600, 1.0), 10_000);
+        assert_eq!(leg_ms(-600, 1.0), 10_000);
+        assert_eq!(leg_ms(1200, 2.0), 10_000, "same logical distance on a HiDPI screen");
+        assert_eq!(leg_ms(0, 1.0), 400);
     }
 
     #[test]

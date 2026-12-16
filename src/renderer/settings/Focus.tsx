@@ -125,8 +125,10 @@ const RuleRow = memo(function RuleRow(props: {
   const { t } = useI18n();
   const [app, setApp] = useState(rule.app);
   const [title, setTitle] = useState(rule.title);
+  const [url, setUrl] = useState(rule.url ?? '');
   useEffect(() => setApp(rule.app), [rule.app]);
   useEffect(() => setTitle(rule.title), [rule.title]);
+  useEffect(() => setUrl(rule.url ?? ''), [rule.url]);
   const base = `rule-${rule.id}`;
   return (
     <div className="focus-rule" data-testid="focus-rule">
@@ -167,6 +169,16 @@ const RuleRow = memo(function RuleRow(props: {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={() => title !== rule.title && onChange(rule.id, { title: title.trim() })}
+      />
+      <input
+        id={`${base}-url`}
+        className="input"
+        aria-label={t('focus.rule.url')}
+        placeholder={t('focus.rule.urlPlaceholder')}
+        maxLength={RULE_PATTERN_MAX}
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        onBlur={() => url !== (rule.url ?? '') && onChange(rule.id, { url: url.trim() })}
       />
       <button type="button" className="btn" aria-label={t('focus.rule.delete')} onClick={() => onRemove(rule.id)}>
         {t('common.delete')}

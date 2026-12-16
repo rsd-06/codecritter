@@ -14,6 +14,7 @@ export type FocusStringKey =
   | 'cancelled'
   | 'closed'
   | 'back'
+  | 'stop'
   | 'snooze'
   | 'left'
   | 'dragged';
@@ -33,6 +34,7 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     cancelled: ['Phew! Tab saved! Hehe!', 'Okay okay, tab is safe!', 'Cancelled! You win, {name}!'],
     closed: ['Tab closed! You are welcome!', 'Bye bye tab! Hehe!', 'Done! Back to work, {name}!'],
     back: ['Yay! Back to work, {name}!', 'Ohana is proud! Go go go!', "That's the spirit, {name}!"],
+    stop: ['Okay okay, no more nudges!', 'Fine! Ohana still loves you!', 'I stop. For now. Hehe.'],
     snooze: ['5 more min. I am watching!', 'Okay okay... 5 min!', 'Five min. Then we talk, hehe.'],
     left: ['Good! Away from the scroll!', 'Thanks for leaving it, {name}!', 'Phew! Back to real life!'],
     dragged: ['Hey! Okay, okay, I will go.', 'Wheee! Five min, no more!', 'Fine, fine. See you in 5.'],
@@ -51,6 +53,7 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     cancelled: ['Spared, the tab is. Hmm.', 'Cancelled, it is. Wise, you are.', 'Saved, your tab is, {name}.'],
     closed: ['Closed, the tab is. Welcome you are.', 'Gone, the tab is. Hmm.', 'Done, it is. Work, you will.'],
     back: ['Wise, you are, {name}. Work!', 'Back to work, good. Hmm.', 'Proud I am, {name}.'],
+    stop: ['Stop, I will. Hmm.', 'Leave you be, I shall.', 'Your choice, this is. Hmm.'],
     snooze: ['Five more minutes, then. Hmm.', 'Watching you, I am. Five min.', 'Five min, yes. Then, work you must.'],
     left: ['Left it, you have. Good, hmm.', 'Wise choice, leaving was, {name}.', 'Away from it, you are. Good.'],
     dragged: ['Hmm! Move me, you did. Go I will.', 'Fine. Five min, you have.', 'Carried away, I am. Hmm.'],
@@ -70,6 +73,7 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     cancelled: ['Fine. The tab lives.', 'Cancelled. I am not mad.', 'Spared. You owe me.'],
     closed: ['Tab closed. You are welcome.', 'Gone. Like my patience.', 'Closed. Now work, {name}.'],
     back: ['Good. Work. I will nap.', 'Back to work. Finally.', 'Wow. Productive. I am moved.'],
+    stop: ['Fine. I will stop. For now.', 'Noted. I am leaving. Slowly.', 'As you wish. I saw nothing.'],
     snooze: ['Five min. I am counting.', 'Fine. Five min. Then I return.', 'Five min. I will be right here.'],
     left: ['You left. I am almost proud.', 'Good. Away from it. Meh.', 'Look at you. Leaving things.'],
     dragged: ['Excuse me. Fine. Five min.', 'Rude. I will be back in 5.', 'You carry me. Fine. Five min.'],
@@ -89,6 +93,7 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     cancelled: ['Yay! Tab saved! Woof!', 'Phew! You clicked me! Yay!', 'Cancelled! Good human!'],
     closed: ['Tab closed! Good boy me!', 'Fetched it! Gone! Woof!', 'Done! Back to work, {name}!'],
     back: ['Yay! Back to work! Woof!', 'Good human! Let us go!', 'Best human ever, {name}!'],
+    stop: ['Okay! No more nudges! Woof!', 'Got it! I will stop! Wag!', 'Okay okay! Bye for now!'],
     snooze: ['5 more min! I will wait!', 'Okay! 5 min! Wag wag!', 'Five min! Then play? Work!'],
     left: ['Yay, you left it! Woof!', 'Good job leaving, {name}!', 'Away from it! So proud!'],
     dragged: ['Whoa! Okay okay! 5 min!', 'Wheee! Carry me! Back in 5!', 'Okay! I will go! Woof!'],

@@ -122,6 +122,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "youtube shorts|#shorts",
+        "url": "youtube.com/shorts",
         "enabled": true
       },
       {
@@ -129,6 +130,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "tiktok",
+        "url": "tiktok.com",
         "enabled": true
       },
       {
@@ -136,6 +138,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "instagram|reels",
+        "url": "instagram.com/reel",
         "enabled": true
       },
       {
@@ -143,6 +146,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "facebook",
+        "url": "facebook.com/reel",
         "enabled": true
       },
       {
@@ -150,6 +154,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "twitter|/ x$|on x:",
+        "url": "",
         "enabled": true
       },
       {
@@ -157,6 +162,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "reddit",
+        "url": "",
         "enabled": true
       },
       {
@@ -164,6 +170,7 @@
         "category": "shortVideo",
         "app": "",
         "title": "snapchat",
+        "url": "",
         "enabled": true
       },
       {
@@ -171,6 +178,7 @@
         "category": "shortVideo",
         "app": "tiktok|instagram|snapchat|twitter",
         "title": "",
+        "url": "",
         "enabled": true
       },
       {
@@ -178,6 +186,7 @@
         "category": "video",
         "app": "",
         "title": "youtube",
+        "url": "",
         "enabled": true
       },
       {
@@ -185,6 +194,7 @@
         "category": "video",
         "app": "",
         "title": "netflix",
+        "url": "",
         "enabled": true
       },
       {
@@ -192,6 +202,7 @@
         "category": "video",
         "app": "",
         "title": "prime video",
+        "url": "",
         "enabled": true
       },
       {
@@ -199,6 +210,7 @@
         "category": "video",
         "app": "",
         "title": "twitch",
+        "url": "",
         "enabled": true
       },
       {
@@ -206,6 +218,7 @@
         "category": "video",
         "app": "netflix|primevideo|twitch",
         "title": "",
+        "url": "",
         "enabled": true
       },
       {
@@ -213,6 +226,7 @@
         "category": "games",
         "app": "",
         "title": "chess.com|lichess",
+        "url": "",
         "enabled": true
       },
       {
@@ -220,6 +234,7 @@
         "category": "games",
         "app": "steam|epicgameslauncher|valorant|leagueclient|leagueoflegends|riotclient|battle.net|battlenet|minecraft|roblox|fortnite|genshin|csgo|cs2|dota2|eldenring|gta5|overwatch|r5apex|rocketleague|hearthstone",
         "title": "",
+        "url": "",
         "enabled": true
       }
     ]

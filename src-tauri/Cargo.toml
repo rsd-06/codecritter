@@ -1,6 +1,6 @@
 [package]
 name = "codecritter"
-version = "0.3.0"
+version = "0.3.1"
 description = "Open-source pixel desktop companion (Stitch & Yoda) for developers"
 authors = ["rsd-06"]
 license = "MIT"
@@ -33,7 +33,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 sys-locale = "0.3.2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.61", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.61", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Com", "Win32_UI_Accessibility", "Win32_System_Variant", "Win32_System_Ole"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

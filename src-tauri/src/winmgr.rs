@@ -359,6 +359,11 @@ fn persist_after_settle(app: &AppHandle) {
 
 /// Eased travel from the window's current pose to `to` (instant when reduced motion is on).
 fn travel(app: &AppHandle, to: Pose, then: After) {
+    travel_ms(app, to, then, None);
+}
+
+/// `ms`: fixed duration (a steady walk), or None for the distance-based default.
+fn travel_ms(app: &AppHandle, to: Pose, then: After, ms: Option<u64>) {
     let Some(w) = overlay(app) else { return };
     let Some(cur) = win_rect(&w) else { return };
     let sf = w.scale_factor().unwrap_or(1.0);
@@ -370,7 +375,8 @@ fn travel(app: &AppHandle, to: Pose, then: After) {
         return;
     }
     let dist = (to.ax - from.ax).hypot(to.ay - from.ay) / sf + (to.scale - from.scale).abs() as f64 * 40.0;
-    set_motion(app, Motion::Tween { from, to, elapsed: 0.0, ms: motion::tween_ms(dist), then });
+    let ms = ms.unwrap_or_else(|| motion::tween_ms(dist));
+    set_motion(app, Motion::Tween { from, to, elapsed: 0.0, ms, then });
 }
 
 /// Scale change: eased through whole scales, bottom-centre anchored (clamped into the work area).
@@ -695,13 +701,12 @@ pub fn visit_to(app: &AppHandle, pos: (i32, i32)) {
     travel(app, Pose::of(Rect { x: pos.0, y: pos.1, ..cur }, cur_scale(cur, sf)), After::Nothing);
 }
 
-/// Small correction while perched (the visited window moved a little): placed directly, no tween.
-pub fn visit_follow(app: &AppHandle, pos: (i32, i32)) {
+/// A patrol leg along the visited window's top edge: same size, fixed duration (a steady walking pace).
+pub fn visit_walk(app: &AppHandle, pos: (i32, i32), ms: u64) {
     let Some(w) = overlay(app) else { return };
     let Some(cur) = win_rect(&w) else { return };
-    if (cur.x, cur.y) != pos {
-        place(app, &w, Rect { x: pos.0, y: pos.1, ..cur }, false);
-    }
+    let sf = w.scale_factor().unwrap_or(1.0);
+    travel_ms(app, Pose::of(Rect { x: pos.0, y: pos.1, ..cur }, cur_scale(cur, sf)), After::Nothing, Some(ms));
 }
 
 /// The user dragged the critter off the window edge it was visiting: forget the "home" it would have

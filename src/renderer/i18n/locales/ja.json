@@ -323,6 +323,8 @@
   "focus.rule.title": "ウィンドウタイトルに含む",
   "focus.rule.appPlaceholder": "アプリ名",
   "focus.rule.titlePlaceholder": "ウィンドウタイトル",
+  "focus.rule.url": "Webアドレスに含む",
+  "focus.rule.urlPlaceholder": "Webアドレス（Windows）",
   "focus.rule.delete": "ルールを削除",
   "focus.cat.shortVideo": "ショート動画とSNS",
   "focus.cat.shortVideo.hint": "Shorts、Reels、TikTok、Facebook、X、Reddit、Snapchat",

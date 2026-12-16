@@ -244,10 +244,10 @@ fn find_window(pid: Option<i32>, only: Option<u32>) -> Option<Win> {
     }
 }
 
-pub fn foreground() -> Option<Fg> {
+pub fn foreground(_want_url: bool) -> Option<Fg> {
     let (pid, app) = frontmost()?;
     let window = find_window(Some(pid), None).map_or(0, |w| w.number as u64);
-    Some(Fg { app, title: ax_title(pid), window, pid: pid as u32 })
+    Some(Fg { app, title: ax_title(pid), url: String::new(), window, pid: pid as u32 })
 }
 
 pub fn window_rect(id: u64) -> Option<(i32, i32, i32, i32)> {

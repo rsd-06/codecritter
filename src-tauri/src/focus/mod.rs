@@ -2,9 +2,9 @@
 //! (short video & social / video / games), keeps per-category time budgets, and lets the critter nudge you,
 //! walk over to the window's top edge and (only if you turn that on) close the distracting browser tab.
 //!
-//! PRIVACY - this is the one feature that reads window titles:
+//! PRIVACY - this is the one feature that reads window titles (and, on Windows, the browser's address bar):
 //!   * it is OFF by default; nothing is read until the user enables it in Settings > Focus Guard;
-//!   * titles and app names live in memory only, for the duration of one `step`, just to match the rules;
+//!   * titles, addresses and app names live in memory only, for the duration of one `step`, just to match the rules;
 //!     they are never stored, logged (CRITTER_DEBUG prints the category only), synced or sent anywhere,
 //!     and they never reach the webview (events carry a category and counters);
 //!   * only per-category minute counters for today are kept, in a local file (`focus-today.json`).
@@ -69,6 +69,8 @@ pub struct Fg {
     /// Lower-cased process / bundle / WM_CLASS name.
     pub app: String,
     pub title: String,
+    /// Address-bar text of a browser window ("" when unknown or not a browser). Windows only for now.
+    pub url: String,
     /// Opaque window id (HWND / CGWindowNumber / X window).
     pub window: u64,
     pub pid: u32,
@@ -167,19 +169,20 @@ impl Config {
 
 /* ---- the 2 s observation ---- */
 
-/// Classify the foreground window. `None` = it is our own overlay (clicking the critter): keep the last sample.
+/// Classify the foreground window. The address bar is only read when some rule asks for an address. `None` = it is our own overlay (clicking the critter): keep the last sample.
 fn observe(rules: &[classify::Rule]) -> Option<Sample> {
-    let Some(fg) = sys::foreground() else { return Some(Sample::default()) };
+    let want_url = rules.iter().any(|r| !r.url.is_empty());
+    let Some(fg) = sys::foreground(want_url) else { return Some(Sample::default()) };
     if fg.pid == std::process::id() {
         // the overlay is not a place the user went to; our Settings window is "not distracting"
         return if fg.title == OVERLAY_TITLE { None } else { Some(Sample::default()) };
     }
-    let category = classify::classify(rules, &fg.app, &fg.title);
+    let category = classify::classify(rules, &fg.app, &fg.title, &fg.url);
     let closable = matches!(category, Some(Category::ShortVideo | Category::Video))
         && classify::is_browser(&fg.app)
         && sys::caps().can_close;
     Some(Sample { category, window: fg.window, closable })
-    // `fg` (title, app name) is dropped here
+    // `fg` (title, address, app name) is dropped here
 }
 
 fn gate_now(app: &AppHandle, settings: &Value) -> Gate {
@@ -267,8 +270,8 @@ fn perform(app: &AppHandle, a: Action) {
         Action::Nudge { cat, minutes, daily } => {
             emit(app, json!({ "kind": "nudge", "category": cat.key(), "minutes": minutes, "daily": daily }));
         }
-        Action::StartVisit { cat, window, closable } => {
-            emit(app, json!({ "kind": "visit-start", "category": cat.key(), "closable": closable }));
+        Action::StartVisit { cat, window, closable, can_snooze } => {
+            emit(app, json!({ "kind": "visit-start", "category": cat.key(), "closable": closable, "canSnooze": can_snooze }));
             travel::send(travel::Cmd::Go(window));
         }
         Action::Retarget { window } => travel::send(travel::Cmd::Go(window)),
@@ -315,8 +318,12 @@ fn save_now(app: &AppHandle) {
 /// The user dragged the critter off its perch (called by the travel thread).
 pub fn on_dragged(app: &AppHandle) {
     let acts = tracker().lock().snooze(mono_ms(), EndReason::Dragged);
+    // the snooze was used up: the critter goes straight back (a fresh visit-start), no "home"
+    let back_again = acts.iter().any(|a| matches!(a, Action::StartVisit { .. }));
+    if !back_again {
+        emit(app, json!({ "kind": "home" }));
+    }
     perform_all(app, acts);
-    emit(app, json!({ "kind": "home" }));
 }
 
 /* ---- commands (wrappers in commands.rs) ---- */
@@ -328,7 +335,9 @@ pub fn user_action(app: &AppHandle, action: &str) {
         let mut t = tracker().lock();
         match action {
             "back" => t.back(now),
-            "snooze" | "cancel" => t.snooze(now, EndReason::Snooze),
+            "stop" => t.stop_nudging(now),
+            "snooze" => t.snooze(now, EndReason::Snooze),
+            "cancel" => t.cancel_close(now),
             _ => Vec::new(),
         }
     };
@@ -480,7 +489,7 @@ mod tests {
 
     #[test]
     fn foreground_is_redacted_in_debug_output() {
-        let f = Fg { app: "chrome".into(), title: "secret".into(), window: 1, pid: 2 };
+        let f = Fg { app: "chrome".into(), title: "secret".into(), url: "secret.example/x".into(), window: 1, pid: 2 };
         let s = format!("{f:?}");
         assert!(!s.contains("secret") && !s.contains("chrome"));
     }

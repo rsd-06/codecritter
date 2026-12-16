@@ -15,15 +15,19 @@ export const FOCUS_LABEL: Record<FocusCategory, { label: string; hint: string }>
 /**
  * One matching rule. `app` matches the process / app name (Windows: image name without .exe, macOS:
  * bundle id + app name, Linux: WM_CLASS), `title` matches the window title (browsers put the site name
- * in the tab title). Patterns are case-insensitive substrings; `a|b` = either, a leading `^` anchors the
- * start, a trailing `$` anchors the end. A rule with only a `title` applies to browsers only (so an editor
- * window called "tiktok-clone" does not count). Rules are tried top to bottom, first match wins.
+ * in the tab title), `url` matches the address shown in the browser's address bar (Windows only for now; read
+ * in memory like the title, never stored). A rule's page part matches when its title OR its url pattern
+ * matches. Patterns are case-insensitive substrings; `a|b` = either, a leading `^` anchors the
+ * start, a trailing `$` anchors the end. A rule with only a `title` / `url` applies to browsers only (so an
+ * editor window called "tiktok-clone" does not count). Rules are tried top to bottom, first match wins.
  */
 export interface FocusRule {
   id: string;
   category: FocusCategory;
   app: string;
   title: string;
+  /** Address-bar pattern (e.g. `youtube.com/shorts`); optional for older saved rules. */
+  url?: string;
   enabled: boolean;
 }
 
@@ -42,20 +46,21 @@ export interface FocusSettings {
 export const FOCUS_BUDGET_RANGE = { min: 1, max: 480 } as const;
 export const FOCUS_DAILY_RANGE = { min: 0, max: 1440 } as const;
 
-const r = (id: string, category: FocusCategory, app: string, title: string): FocusRule => ({
+const r = (id: string, category: FocusCategory, app: string, title: string, url = ''): FocusRule => ({
   id,
   category,
   app,
   title,
+  url,
   enabled: true,
 });
 
 /** Sensible defaults. Order matters: Shorts / social rules come before the general YouTube rule. */
 export const DEFAULT_FOCUS_RULES: FocusRule[] = [
-  r('sv-yt-shorts', 'shortVideo', '', 'youtube shorts|#shorts'),
-  r('sv-tiktok', 'shortVideo', '', 'tiktok'),
-  r('sv-instagram', 'shortVideo', '', 'instagram|reels'),
-  r('sv-facebook', 'shortVideo', '', 'facebook'),
+  r('sv-yt-shorts', 'shortVideo', '', 'youtube shorts|#shorts', 'youtube.com/shorts'),
+  r('sv-tiktok', 'shortVideo', '', 'tiktok', 'tiktok.com'),
+  r('sv-instagram', 'shortVideo', '', 'instagram|reels', 'instagram.com/reel'),
+  r('sv-facebook', 'shortVideo', '', 'facebook', 'facebook.com/reel'),
   r('sv-x', 'shortVideo', '', 'twitter|/ x$|on x:'),
   r('sv-reddit', 'shortVideo', '', 'reddit'),
   r('sv-snapchat', 'shortVideo', '', 'snapchat'),
@@ -85,18 +90,22 @@ export const DEFAULT_FOCUS: FocusSettings = {
 /** Overlay <- shell (`critter:focus`). Category and counters only, never a title or app name. */
 export type FocusEvent =
   | { kind: 'nudge'; category: FocusCategory; minutes: number; daily: boolean }
-  | { kind: 'visit-start'; category: FocusCategory; closable: boolean }
+  /** `canSnooze`: "5 more min" is still on offer (once per stretch). */
+  | { kind: 'visit-start'; category: FocusCategory; closable: boolean; canSnooze?: boolean }
   | { kind: 'arrived' }
+  /** Patrolling the window's top edge: a walk leg of `ms` started in this direction (-1 left, 1 right). */
+  | { kind: 'patrol'; dir: -1 | 1; ms: number }
   | { kind: 'close-countdown'; seconds: number }
   | { kind: 'close-cancelled' }
   | { kind: 'closed' }
   | { kind: 'visit-end'; reason: FocusEndReason }
   | { kind: 'home' };
 
-export type FocusEndReason = 'back' | 'snooze' | 'left' | 'closed' | 'peek' | 'dragged' | 'off';
+export type FocusEndReason = 'back' | 'stop' | 'snooze' | 'left' | 'closed' | 'peek' | 'dragged' | 'off';
 
 /** Overlay -> shell (`focus_action`). */
-export type FocusAction = 'back' | 'snooze' | 'cancel';
+/** `stop` = "Stop nudging": leave me alone on this until I have been away from it for a while. */
+export type FocusAction = 'back' | 'stop' | 'snooze' | 'cancel';
 
 /** What the "Today" panel shows (minutes are rounded to 0.1). Local only. */
 export interface FocusToday {
@@ -127,7 +136,7 @@ export const RULE_PATTERN_MAX = 120;
 export const RULES_MAX = 60;
 
 export function newRule(id: string): FocusRule {
-  return { id, category: 'shortVideo', app: '', title: '', enabled: true };
+  return { id, category: 'shortVideo', app: '', title: '', url: '', enabled: true };
 }
 
 export function updateRule(list: FocusRule[], id: string, change: Partial<FocusRule>): FocusRule[] {
@@ -139,11 +148,12 @@ export function removeRule(list: FocusRule[], id: string): FocusRule[] {
 }
 
 /** A rule needs at least one pattern to ever match. */
-export const ruleIsUsable = (r: FocusRule): boolean => r.app.trim() !== '' || r.title.trim() !== '';
+export const ruleIsUsable = (r: FocusRule): boolean =>
+  r.app.trim() !== '' || r.title.trim() !== '' || (r.url ?? '').trim() !== '';
 
 /** How a rule applies: title-only rules are for browsers (sites), app rules match the program itself. */
 export function ruleScope(r: FocusRule): 'browser' | 'app' | 'both' | 'none' {
   const a = r.app.trim() !== '';
-  const t = r.title.trim() !== '';
+  const t = r.title.trim() !== '' || (r.url ?? '').trim() !== '';
   return a && t ? 'both' : a ? 'app' : t ? 'browser' : 'none';
 }
