@@ -74,6 +74,9 @@ Constraint: free routes only (no paid Apple Developer Program or paid certificat
 - [ ] Verify on clean machines: a fresh Windows user account (no SmartScreen prompt, publisher name shown) and a fresh Mac (opens without the right-click → Open workaround).
 - [ ] Remove the "how to get past the warning" notes from the README, the site and the release notes once the signed builds are out.
 
+### Focus Guard
+- [ ] Bigger critter during a Focus Guard visit: the 80 px perched size (v0.3.1) is still too easy to ignore, which defeats the point. Raise it (e.g. full pet size, or larger), keep it clear of the caption buttons and the address bar, and re-check the patrol span and the ✕ / +5 button placement at the new size
+
 ### Website
 - [ ] Focus Guard clip in "Look what it can do", as one of the top 4 clips: a Shorts tab goes over budget, the critter walks to the window and patrols its top edge, ✕ / +5 buttons
 - [ ] "Buy me a coffee" donation link, top right in the header and again in the footer: an animated pixel-art coffee cup (steam loop) that shakes on hover, next to the text "Buy me a coffee". Payment link/details to be added by the maintainer when implementing
