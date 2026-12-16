@@ -77,6 +77,12 @@ Constraint: free routes only (no paid Apple Developer Program or paid certificat
 ### Focus Guard
 - [ ] Bigger critter during a Focus Guard visit: the 80 px perched size (v0.3.1) is still too easy to ignore, which defeats the point. Raise it (e.g. full pet size, or larger), keep it clear of the caption buttons and the address bar, and re-check the patrol span and the ✕ / +5 button placement at the new size
 
+### Motion & props (original art, drawn in our own style for every character)
+- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
+- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
+- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
+- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
+
 ### Website
 - [ ] Focus Guard clip in "Look what it can do", as one of the top 4 clips: a Shorts tab goes over budget, the critter walks to the window and patrols its top edge, ✕ / +5 buttons
 - [ ] "Buy me a coffee" donation link, top right in the header and again in the footer: an animated pixel-art coffee cup (steam loop) that shakes on hover, next to the text "Buy me a coffee". Payment link/details to be added by the maintainer when implementing
