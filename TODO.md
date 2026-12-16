@@ -40,11 +40,39 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 ### Focus Guard
 
 - [x] Opt-in Focus Guard: foreground app/title classifier (Windows, macOS, Linux X11), per-category budgets, nudge, shrink + walk to the window's top edge with antics and Back to work / 5 more minutes buttons, optional close-the-tab (browser only), tray pause, Today panel, rule editor
+- [ ] Focus Guard is not behaving as expected on Windows: re-test end to end and fix (v0.4)
 - [ ] Test Focus Guard on real macOS (Accessibility title path, Cmd+W) and Linux X11/XWayland machines (compiled in CI only so far)
 - [ ] Focus Guard: per-site Shorts detection needs the URL (tab titles do not say Shorts); consider a browser extension later
 - [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
 
 ## Next update (v0.4)
+
+### Top priority: trusted, signed installers
+
+Friends and new users see "unknown publisher" warnings on install. That makes a bad first impression, so this ships before anything else in v0.4.
+
+Constraint: free routes only (no paid Apple Developer Program or paid certificates for now).
+
+- [ ] **Windows: remove the SmartScreen "Windows protected your PC" warning**
+  - Free: apply to the SignPath Foundation open-source programme (free code-signing certificate for accepted OSS projects; signing runs from GitHub Actions).
+  - Free: publish to winget (`winget install CodeCritter`) and a Scoop bucket; installs from package managers do not show the SmartScreen download prompt.
+  - Free: a PowerShell one-line installer (`irm https://codecritter.vercel.app/install.ps1 | iex`) that downloads and runs the installer.
+  - Paid fallback (not planned): Azure Trusted Signing or an OV/EV certificate.
+  - Sign the NSIS `.exe`, the `.msi` and the app binary in the release workflow.
+  - Wire it into `tauri.conf.json` (`bundle.windows.signCommand`) plus GitHub secrets, and timestamp every signature.
+  - Note: new certificates still build SmartScreen reputation over the first downloads. EV and Trusted Signing get there fastest.
+- [ ] **macOS: remove the Gatekeeper "unidentified developer" / "cannot be opened" warning**
+  - Free: a Terminal one-line installer (`curl -fsSL https://codecritter.vercel.app/install.sh | sh`). Files fetched with curl are not quarantined, so Gatekeeper does not show the warning. Keep the ad-hoc signature so Apple Silicon can run it.
+  - Free: a Homebrew tap (`rsd-06/homebrew-tap`).
+  - The download page leads with the one-line installers and keeps the .dmg with clear "right-click → Open" steps.
+  - Paid route (not planned, $99/year), kept for reference:
+  - Join the Apple Developer Program ($99/year) and create a Developer ID Application certificate.
+  - Sign with the hardened runtime and entitlements (Input Monitoring, Accessibility), then notarize and staple the `.app` and `.dmg`.
+  - Add the secrets tauri-action expects: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific) and `APPLE_TEAM_ID`.
+  - Replace ad-hoc signing in the release workflow.
+- [ ] Check that the auto-updater still works across the signed/unsigned switch: the minisign updater signatures are separate and stay the same. Also check that macOS keeps the Input Monitoring grant after the signing identity changes, or tell users to re-grant it.
+- [ ] Verify on clean machines: a fresh Windows user account (no SmartScreen prompt, publisher name shown) and a fresh Mac (opens without the right-click → Open workaround).
+- [ ] Remove the "how to get past the warning" notes from the README, the site and the release notes once the signed builds are out.
 
 ### New original characters
 
@@ -69,4 +97,3 @@ Every new character is an original design with the full kit (18 expressions, pos
 - [ ] Translate the speech-bubble lines (`src/renderer/overlay/behavior/strings.ts`, still English only) and the install/uninstall result messages that come from the Rust agent installers
 - [ ] Add Traditional Chinese (zh-TW/zh-HK currently falls back to English)
 - [ ] Shrink the overlay stage now that characters are smaller (#7)
-- [ ] Code-sign the Windows and macOS builds so SmartScreen/Gatekeeper warnings go away
