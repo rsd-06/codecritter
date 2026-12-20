@@ -889,26 +889,28 @@ const KEY_TOP = '#e4e6ee';
 const KEY_SIDE = '#9a9fb3';
 
 /**
- * Two keycaps on the ground under the front paws (typing): each sits where that paw lands when it pushes
- * down, and the one under the pressing paw is drawn pushed in. Fixed colours, so they read on any palette.
+ * A tiny keyboard on the ground in front of the feet (typing): a dark base with a row of keycaps, centred
+ * between the front paws. The cap under the pressing paw is drawn pushed in. Fixed colours, so it reads on
+ * any palette.
  */
 function drawKeys(g: CanvasRenderingContext2D, arms: ArmSpec, paws: PoseState['paws']): void {
   const press = arms.poses['knead-L'];
-  const press2 = arms.poses['knead-R'];
-  if (!press || !press2) return;
-  const keys: [number, boolean][] = [
-    [press.L[1][0], paws === 'knead-L'],
-    [press2.R[1][0], paws === 'knead-R'],
-  ];
-  for (const [hx, down] of keys) {
-    const x = Math.round(hx) - 3;
-    const top = FEET_Y - (down ? 2 : 3);
-    g.fillStyle = KEY_INK;
-    g.fillRect(x, top, 7, FEET_Y + 1 - top);
+  if (!press) return;
+  const lx = press.L[1][0];
+  const rx = 64 - lx;
+  const left = Math.round(lx) - 5;
+  const right = Math.round(rx) + 5;
+  const top = FEET_Y - 3;
+  g.fillStyle = KEY_INK;
+  g.fillRect(left, top, right - left, FEET_Y + 2 - top);
+  const down = paws === 'knead-L' ? lx : paws === 'knead-R' ? rx : -99;
+  for (let x = left + 1; x + 3 <= right - 1; x += 4) {
+    const pressed = Math.abs(x + 1.5 - down) < 2.5;
+    const y = top + (pressed ? 2 : 1);
     g.fillStyle = KEY_SIDE;
-    g.fillRect(x + 1, top + 1, 5, FEET_Y - top - 1);
+    g.fillRect(x, y, 3, 2);
     g.fillStyle = KEY_TOP;
-    g.fillRect(x + 1, top + 1, 5, down ? 1 : 2);
+    g.fillRect(x, y, 3, 1);
   }
 }
 
