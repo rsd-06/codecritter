@@ -187,11 +187,14 @@ describe('detectors', () => {
     const p = new PettingDetector();
     let t = 0;
     let hit = false;
-    for (const x of [-12, 12, -12, 12, -12]) hit = p.push(x, 0, (t += 0.15));
-    expect(hit).toBe(true);
+    const strokes = (n: number): number[] => Array.from({ length: n }, (_, k) => (k % 2 ? 12 : -12));
+    for (const x of strokes(6)) hit = p.push(x, 0, (t += 0.15));
+    expect(hit).toBe(false); // a quick swipe is not a pet yet
+    for (const x of strokes(14)) hit = p.push(x, 0, (t += 0.15));
+    expect(hit).toBe(true); // ~2 s of steady rubbing
     const far = new PettingDetector();
     hit = false;
-    for (const x of [-12, 12, -12, 12, -12]) hit = far.push(x + 80, 0, (t += 0.15));
+    for (const x of strokes(20)) hit = far.push(x + 80, 0, (t += 0.15));
     expect(hit).toBe(false);
   });
 });
@@ -733,7 +736,9 @@ describe('Brain: petting / purr', () => {
   it('rubbing back and forth over the head -> love, hearts, purr sound', () => {
     const r = rig();
     r.advance(0.2);
-    rub(r, 14, 6);
+    rub(r, 14, 8);
+    expect(r.brain.stateId).not.toBe('purr'); // under 2 s: not enjoying it yet
+    rub(r, 14, 12);
     expect(r.brain.stateId).toBe('purr');
     expect(r.brain.i.expression).toBe('love');
     expect(r.log.emits).toContain('heart');
@@ -741,6 +746,19 @@ describe('Brain: petting / purr', () => {
     r.advance(5);
     expect(r.brain.stateId).toBe('idle');
     expect(r.log.sounds).toContain('purr-off');
+  });
+
+  it('Yoda answers petting by drawing his lightsaber, not with hearts', () => {
+    const r = rig({ character: 'yoda' });
+    r.advance(0.2);
+    rub(r, 14, 20);
+    expect(r.brain.stateId).toBe('purr');
+    expect(r.pose.petted).toBe(true);
+    expect(r.pose.prop).toBe('saber');
+    expect(r.log.emits).not.toContain('heart');
+    r.advance(5);
+    expect(r.pose.prop).not.toBe('saber');
+    expect(r.pose.petted).toBe(false);
   });
 
   it('moving across the head in one direction is not petting; cursor elsewhere is not petting', () => {

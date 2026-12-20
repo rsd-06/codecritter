@@ -229,6 +229,8 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
     sleep: { front: [{ part: tails.wrap, at: 'fixed' }] },
     loaf: { body: loaf, arms: false, feet: null, head: { dy: 2 }, front: [{ part: tails.loaf, at: 'fixed' }] },
     stretch: { back: back('up') },
+    // petted: pushes its head up into your hand, ears folded back, eyes squeezed nearly shut, tail up
+    pet: { back: back('up'), ears: { L: 'back', R: 'back' }, head: { dy: -1 }, eyeOpen: 0.15 },
   };
   const blinkPhase = (t: number): number => {
     const u = (t + SLOW_BLINK_EVERY - SLOW_BLINK_LEN - 2) % SLOW_BLINK_EVERY;
@@ -243,6 +245,7 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
 
   const frame = (c: FrameCtx): RigFrame | null => {
     const { st, name, t } = c;
+    if (st.petted) return F.pet!;
     if (st.pose === 'sleep') return F.sleep!;
     if (st.pose === 'stretch' || st.paws === 'up') return F.stretch!;
     if (name && LOAF.has(name) && calm(c)) return F.loaf!;
@@ -257,7 +260,7 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
   };
   const motion = (c: FrameCtx): number => {
     const { st, name, t } = c;
-    if (st.pose === 'sleep' || st.pose === 'stretch' || st.paws === 'up') return Infinity;
+    if (st.petted || st.pose === 'sleep' || st.pose === 'stretch' || st.paws === 'up') return Infinity;
     if (name && LOAF.has(name) && calm(c)) return Infinity;
     if (name && FLICK.has(name)) return 0.2 - (t % 0.2);
     if (name && UP.has(name)) return Infinity;

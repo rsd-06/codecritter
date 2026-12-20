@@ -346,10 +346,18 @@ class Purr extends Base {
   }
   enter(b: Brain): void {
     this.nextHeart = 0;
-    b.sinks.sound.purr(true);
+    if (b.character !== 'yoda') b.sinks.sound.purr(true);
   }
   update(_dt: number, b: Brain): void {
     const t = b.t();
+    b.i.petted = true;
+    if (b.character === 'yoda') {
+      // Yoda does not melt: he draws his lightsaber and holds it up, ready
+      b.i.expression = 'determined';
+      b.i.paws = 'hold-cup';
+      b.i.prop = 'saber';
+      return;
+    }
     b.i.expression = 'love';
     b.i.paws = 'down';
     if (t >= this.nextHeart) {
@@ -358,7 +366,7 @@ class Purr extends Base {
     }
   }
   exit(b: Brain): void {
-    b.sinks.sound.purr(false);
+    if (b.character !== 'yoda') b.sinks.sound.purr(false);
   }
   animates(): boolean {
     return true;

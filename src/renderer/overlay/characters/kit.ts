@@ -10,6 +10,7 @@ import {
   makePart,
   mirrorRows,
   paletteColors,
+  parseHex,
   type ColorMap,
   type Part,
 } from '../engine/rig';
@@ -158,7 +159,7 @@ export interface RigDef {
   arms: ArmSpec;
   poses: Record<PoseName, PoseParams>;
   /** held prop sprites (box coords) */
-  props: { cup: Part; laptop: Part; note: Part; cane?: Part; roll: Part };
+  props: { cup: Part; laptop: Part; note: Part; cane?: Part; roll: Part; saber?: Part };
   /** where the paper sheet hangs from the roll (top-left x/y, width), box coords */
   sheet: { x: number; y: number; w: number };
   /** auto-show cane when paws are down (Yoda) */
@@ -712,6 +713,7 @@ function drawExtras(
 export function createRigCharacter(def: RigDef, initial: Palette): Character {
   let palette = initial;
   const cache = new SpriteCache(paletteColors(initial));
+  let keyInk = keyInkFor(initial.body);
   const arms = buildArms(def.arms);
   const scratch = document.createElement('canvas');
   scratch.width = 64;
@@ -763,6 +765,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
     setPalette(p: Palette) {
       palette = p;
       cache.setColors(paletteColors(p));
+      keyInk = keyInkFor(p.body);
     },
     nextChange(st: PoseState, t: number): number {
       if (!def.motion) return Infinity;
@@ -848,6 +851,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       if (st.prop === 'cup' || (!st.prop && st.paws === 'hold-cup')) blit(def.props.cup, 0, bodyDy);
       if (st.prop === 'laptop') blit(def.props.laptop, 0, bodyDy);
       if (st.prop === 'note') blit(def.props.note, 0, bodyDy);
+      if (st.prop === 'saber' && def.props.saber) blit(def.props.saber, 0, bodyDy);
       if (st.prop === 'paper' || (!st.prop && st.paws === 'hold-paper')) {
         const p = st.propProgress ?? 0.5;
         const sh = def.sheet;
@@ -857,7 +861,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
         blit(def.props.roll, 0, bodyDy);
       }
 
-      if (st.prop === 'keys') drawKeys(sctx, def.arms, st.paws);
+      if (st.prop === 'keys') drawKeys(sctx, st.paws, keyInk);
 
       if (!armsBehind) drawArms();
       if (fr?.front) for (const l of fr.front) layer(l);
@@ -882,35 +886,46 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
   };
 }
 
-/* ---------------------------------------------------------------- mini keyboard ---- */
+/* ---------------------------------------------------------------- typing keys ---- */
 
-const KEY_INK = '#2a2540';
-const KEY_TOP = '#e4e6ee';
-const KEY_SIDE = '#9a9fb3';
+/** Plain black or plain white keys, whichever stands out against the character's coat. */
+export function keyInkFor(body: string): 'white' | 'black' {
+  const c = parseHex(body);
+  const lum = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  return lum < 0.5 ? 'white' : 'black';
+}
+
+const KEY_LOOK = {
+  white: { face: '#ffffff', side: '#b9bcc6', edge: '#000000' },
+  black: { face: '#2b2b2b', side: '#000000', edge: '#000000', shine: '#5a5a5a' },
+} as const;
+const KEY_W = 11;
+/** key centres either side of the middle: under each front paw, with a 2 px gap between the keys */
+const KEY_DX = 6.5;
 
 /**
- * A tiny keyboard on the ground in front of the feet (typing): a dark base with a row of keycaps, centred
- * between the front paws. The cap under the pressing paw is drawn pushed in. Fixed colours, so it reads on
- * any palette.
+ * One big keycap on the ground under each front paw (typing). The key under the pressing paw is pushed
+ * in. Plain black or white per character (keyInkFor), so it reads clearly on that character's coat.
  */
-function drawKeys(g: CanvasRenderingContext2D, arms: ArmSpec, paws: PoseState['paws']): void {
-  const press = arms.poses['knead-L'];
-  if (!press) return;
-  const lx = press.L[1][0];
-  const rx = 64 - lx;
-  const left = Math.round(lx) - 5;
-  const right = Math.round(rx) + 5;
-  const top = FEET_Y - 3;
-  g.fillStyle = KEY_INK;
-  g.fillRect(left, top, right - left, FEET_Y + 2 - top);
-  const down = paws === 'knead-L' ? lx : paws === 'knead-R' ? rx : -99;
-  for (let x = left + 1; x + 3 <= right - 1; x += 4) {
-    const pressed = Math.abs(x + 1.5 - down) < 2.5;
-    const y = top + (pressed ? 2 : 1);
-    g.fillStyle = KEY_SIDE;
-    g.fillRect(x, y, 3, 2);
-    g.fillStyle = KEY_TOP;
-    g.fillRect(x, y, 3, 1);
+function drawKeys(g: CanvasRenderingContext2D, paws: PoseState['paws'], ink: 'white' | 'black'): void {
+  const look = KEY_LOOK[ink];
+  for (const [cx, down] of [
+    [32 - KEY_DX, paws === 'knead-L'],
+    [32 + KEY_DX, paws === 'knead-R'],
+  ] as const) {
+    const x = Math.round(cx - KEY_W / 2);
+    const top = FEET_Y - (down ? 3 : 5);
+    const bottom = FEET_Y + 1;
+    g.fillStyle = look.edge;
+    g.fillRect(x, top, KEY_W, bottom - top + 1);
+    g.fillStyle = look.side;
+    g.fillRect(x + 1, top + 1, KEY_W - 2, bottom - top - 1);
+    g.fillStyle = look.face;
+    g.fillRect(x + 1, top + 1, KEY_W - 2, down ? 2 : 3);
+    if ('shine' in look) {
+      g.fillStyle = look.shine;
+      g.fillRect(x + 2, top + 1, KEY_W - 4, 1);
+    }
   }
 }
 

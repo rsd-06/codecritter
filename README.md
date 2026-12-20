@@ -40,10 +40,10 @@ The default character is the original deadpan **Cat**, and there is an original 
 | --- | --- | --- |
 | 1 | Colours | Per-character palette editor with presets and a live preview |
 | 2 | Eye follow | Pupils track your cursor across all monitors, and it leans toward a moving cursor |
-| 3 | Mochi drag | Grab and fling the critter; it squashes and wobbles, and lifting it up pulls it long and thin |
+| 3 | Mochi drag | Grab and fling the critter; it wobbles, and lifting it up pulls it long and thin while you hold it |
 | 4 | Mouse hunt | Whip the cursor past it and it crouches, wiggles and pounces |
-| 5 | Purring pets | Rub the cursor back and forth over its head: hearts and a purr |
-| 6 | Mini keyboard | Typing makes it tap along on a tiny keyboard (key counts only, never key content) |
+| 5 | Petting | Rub the cursor back and forth over its head for a couple of seconds; each character reacts its own way (Yoda draws his lightsaber) |
+| 6 | Mini keyboard | Typing makes it tap two big keys under its paws (key counts only, never key content) |
 | 7 | Overheat | Sustained fast typing turns it red and makes it steam |
 | 8 | Stretch reminder | Grows big, stretches, and nags you politely |
 | 9 | Water reminder | Holds up a cup on your schedule |

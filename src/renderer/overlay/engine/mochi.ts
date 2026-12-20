@@ -1,26 +1,23 @@
 // "Mochi" body physics for dragging (pure, no DOM). The window itself follows the cursor on a
 // critically damped spring in the shell (src-tauri/src/motion.rs); this turns that window motion into
 // a soft-body deformation of the sprite:
-// - squash/stretch along the direction of travel, volume preserving (sx * sy = 1), clamped to
-//   [MIN_SQUASH, MAX_STRETCH];
+// - a vertical stretch while moving up or down, volume preserving (sx * sy = 1), clamped to
+//   [MIN_SQUASH, MAX_STRETCH]; sideways motion only leans, it never stretches the body wide;
 // - a gentle lean (row shear) against horizontal velocity;
 // - an under-damped jelly spring, so a stop or a release wobbles briefly and settles;
 // - impulses for pick-up (stretch) and landing (soft squash);
-// - a "pull": lifting the critter upward stretches it long and thin (like pulling mochi), growing with how
-//   far it has been lifted, then springs back with a wobble once it stops or is let go.
+// - a "pull": while held, lifting the critter above where it was grabbed stretches it long and thin (like
+//   pulling mochi). It follows the lift height, stays while the critter is held up, and springs back with
+//   a wobble on release. Shaking up and down nets out to no lift, so it only jiggles.
 // Input velocities are low-pass filtered so cursor noise never reaches the pixels.
 
 export const MAX_STRETCH = 1.25;
 export const MIN_SQUASH = 1 / MAX_STRETCH; // 0.8: keeps sx * sy = 1 at both clamps
 /** tallest the upward pull may make the sprite (it must still fit the 112 px stage above the feet) */
 export const MAX_PULL = 1.6;
-/** logical px of upward lift for ~76% of the full pull */
-const PULL_PX = 140;
-/** how fast the remembered lift fades when the critter is not moving up (s) */
-const PULL_FADE_S = 0.35;
-/** a vertical direction flip this recent means a shake, not a lift: no pull (s) */
-const SHAKE_HOLD_S = 0.45;
-/** ln-deformation per logical px/s of (|vy| - |vx|): 1000 px/s ~ 13% stretch */
+/** logical px lifted above the grab point for ~76% of the full pull */
+const PULL_PX = 55;
+/** ln-deformation per logical px/s of |vy|: 1000 px/s ~ 13% stretch */
 const K_VEL = 1.2e-4;
 /** shear px at the head top per logical px/s of horizontal velocity */
 const K_LEAN = 0.006;
@@ -70,11 +67,9 @@ export class Mochi {
   private readonly deform = new Jelly(17, 0.38); // log(sy)
   private readonly tilt = new Jelly(13, 0.45); // lean px
   private readonly pull = new Jelly(11, 0.32); // log of the extra upward stretch
-  /** logical px lifted upward in this drag (fades while not rising) */
-  private lifted = 0;
-  private clock = 0;
-  private flippedAt = -1e9;
-  private lastDir = 0;
+  /** logical px the critter is held above (+) or below (-) where it was grabbed; 0 when not held */
+  private rise = 0;
+  private held = false;
   private rawVx = 0;
   private rawVy = 0;
 
@@ -86,15 +81,25 @@ export class Mochi {
     if (!moving) this.rawVx = this.rawVy = 0;
   }
 
-  /** Picked up: a small upward stretch. */
+  /** Picked up: a small upward stretch; the lift height counts from here. */
   lift(): void {
     this.deform.v += 2.2;
+    this.held = true;
+    this.rise = 0;
+  }
+
+  /** Let go: the pull springs back (the window may still be settling). */
+  drop(): void {
+    this.held = false;
+    this.rise = 0;
   }
 
   /** Reached its resting place: a soft landing squash. `impact` 0..1 scales it. */
   land(impact = 1): void {
     this.deform.v -= 2.6 * clamp(impact, 0.3, 1);
     this.moving = false;
+    this.held = false;
+    this.rise = 0;
     this.rawVx = this.rawVy = 0;
   }
 
@@ -103,18 +108,11 @@ export class Mochi {
     const a = 1 - Math.exp(-dt / TAU);
     this.vx += (this.rawVx - this.vx) * a;
     this.vy += (this.rawVy - this.vy) * a;
-    const target = clamp(K_VEL * (Math.abs(this.vy) - Math.abs(this.vx)), Math.log(MIN_SQUASH), Math.log(MAX_STRETCH));
+    const target = clamp(K_VEL * Math.abs(this.vy), 0, Math.log(MAX_STRETCH));
     this.deform.step(target, dt);
-    this.clock += dt;
-    const dir = this.rawVy < -150 ? -1 : this.rawVy > 150 ? 1 : 0;
-    if (dir !== 0 && this.lastDir !== 0 && dir !== this.lastDir) this.flippedAt = this.clock;
-    if (dir !== 0) this.lastDir = dir;
-    const shaking = this.clock - this.flippedAt < SHAKE_HOLD_S;
-    if (shaking) this.lifted *= Math.exp(-dt / 0.08);
-    else if (this.moving && this.vy < -40) this.lifted = Math.min(4 * PULL_PX, this.lifted - this.vy * dt);
-    else this.lifted *= Math.exp(-dt / PULL_FADE_S);
-    if (!this.moving) this.lifted = 0;
-    this.pull.step(Math.log(1 + (MAX_PULL - 1) * Math.tanh(this.lifted / PULL_PX)), dt);
+    // screen y grows downward: rising (vy < 0) adds lift; dropping back below the grab point clears it
+    if (this.held) this.rise = clamp(this.rise - this.rawVy * dt, -1e4, 1e4);
+    this.pull.step(Math.log(1 + (MAX_PULL - 1) * Math.tanh(Math.max(0, this.rise) / PULL_PX)), dt);
     this.pull.x = clamp(this.pull.x, -0.15, Math.log(MAX_PULL));
     this.tilt.step(clamp(-this.vx * K_LEAN, -MAX_LEAN, MAX_LEAN), dt);
     // keep the state bounded so a long fling cannot wind the springs up
@@ -134,6 +132,7 @@ export class Mochi {
   get active(): boolean {
     return (
       this.moving ||
+      this.rise > 0.5 ||
       Math.abs(this.vx) > 2 ||
       Math.abs(this.vy) > 2 ||
       !this.deform.settled(0) ||
@@ -148,7 +147,7 @@ export class Mochi {
     this.deform.reset();
     this.tilt.reset();
     this.pull.reset();
-    this.lifted = this.lastDir = 0;
-    this.flippedAt = -1e9;
+    this.rise = 0;
+    this.held = false;
   }
 }

@@ -5,7 +5,7 @@
 import type { Palette } from '@shared/types';
 import { GridBuilder, makePart, type Part } from '../engine/rig';
 import type { EarPose, MouthName } from '../engine/types';
-import { createRigCharacter, defaultPoses, mirrorArm, splitLR, type ArmSpec, type Pt, type RigDef } from './kit';
+import { createRigCharacter, defaultPoses, mirrorArm, splitLR, type ArmSpec, type FrameCtx, type Pt, type RigDef, type RigFrame } from './kit';
 import { buildCup, buildLaptop, buildNote, buildRoll } from './props';
 
 /* ---------- face geometry (shared by head, eyes and anchors) ---- */
@@ -168,6 +168,13 @@ const ARMS: ArmSpec = {
   },
 };
 
+/** Petted: ears flatten back, a huge toothy grin and a happy little side-to-side wiggle. */
+const PET_WIGGLE_HZ = 4;
+const PET_L: RigFrame = { ears: { L: 'back', R: 'back' }, mouth: 'grin', head: { dx: -1 } };
+const PET_R: RigFrame = { ears: { L: 'back', R: 'back' }, mouth: 'grin', head: { dx: 1 } };
+const petFrame = (c: FrameCtx): RigFrame | null => (c.st.petted ? (Math.floor(c.t * PET_WIGGLE_HZ) % 2 ? PET_L : PET_R) : null);
+const petMotion = (c: FrameCtx): number => (c.st.petted ? 1 / PET_WIGGLE_HZ - (c.t % (1 / PET_WIGGLE_HZ)) : Infinity);
+
 export function createStitchRig(): RigDef {
   return {
     id: 'stitch',
@@ -195,6 +202,8 @@ export function createStitchRig(): RigDef {
     face: { blushY: 40, blushDx: 5, sweat: [45, 28], vein: [38, 25], tearY: 39, steam: [17, 16] },
     headCy: HEAD_CY,
     shadowW: 13,
+    frame: petFrame,
+    motion: petMotion,
   };
 }
 

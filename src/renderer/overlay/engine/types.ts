@@ -22,7 +22,7 @@ export type PawPose =
   | 'hold-paper'
   | 'chin'
   | 'wave';
-export type PropName = 'cup' | 'paper' | 'laptop' | 'cane' | 'note' | 'keys';
+export type PropName = 'cup' | 'paper' | 'laptop' | 'cane' | 'note' | 'keys' | 'saber';
 
 export type EyeKind =
   | 'open'
@@ -125,6 +125,8 @@ export interface PoseState {
   tint?: { color: string; amount: number };
   scale: number;
   prop?: PropName;
+  /** being petted: each character shows its own reaction (characters/*.ts frame hooks) */
+  petted?: boolean;
   /** 0..1, paper roll length / generic prop progress */
   propProgress?: number;
   /** peek amount 0 (not peeking) .. 1 (fully peeking); see engine/peek.ts */
