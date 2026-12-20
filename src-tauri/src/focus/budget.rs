@@ -170,6 +170,16 @@ impl Tracker {
         self.snoozed = [false; 3];
     }
 
+    /// How far the current stretch in `c` is through its budget, 0..1 (1 = at or over budget). A budget of
+    /// 0 minutes (category off) reads as 0.
+    pub fn streak_fraction(&self, c: Category, cfg: &Cfg) -> f64 {
+        let budget = cfg.budget_min[c.idx()] as f64 * 60_000.0;
+        if budget <= 0.0 {
+            return 0.0;
+        }
+        (self.streak_ms[c.idx()] as f64 / budget).clamp(0.0, 1.0)
+    }
+
     /// Is "5 more minutes" still on offer for the current episode?
     pub fn can_snooze(&self) -> bool {
         self.episode.is_some_and(|e| !self.snoozed[e.cat.idx()])

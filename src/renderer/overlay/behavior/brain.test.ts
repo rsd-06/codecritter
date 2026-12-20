@@ -634,7 +634,7 @@ describe('Brain: mochi drag deformation', () => {
     r.brain.handleMotion({ vx: 0, vy: 0, moving: false, land: 0.8 });
     r.advance(3);
     expect(r.brain.fps()).toBe(12);
-    expect(r.pose.lean ?? 0).toBe(0);
+    expect(Math.abs(r.pose.lean ?? 0)).toBe(0);
   });
 });
 
@@ -765,6 +765,46 @@ describe('Brain: petting / purr', () => {
     const r = rig({ reactions: { ...DEFAULT_SETTINGS.reactions, purr: false } });
     rub(r, 14, 8);
     expect(r.brain.stateId).not.toBe('purr');
+  });
+});
+
+describe('Brain: v0.4 motion', () => {
+  it('types on two mini keys under its paws', () => {
+    const r = rig();
+    r.type(0.6);
+    expect(r.brain.stateId).toBe('knead');
+    expect(r.pose.prop).toBe('keys');
+    r.advance(3);
+    expect(r.pose.prop).not.toBe('keys');
+  });
+
+  it('leans toward a moving cursor and eases back once the mouse rests', () => {
+    const r = rig();
+    r.advance(0.5);
+    for (let n = 0; n < 6; n++) {
+      r.cursor(900 + n * 20, 160);
+      r.advance(0.05);
+    }
+    r.advance(0.4);
+    expect(r.pose.lean ?? 0).toBeGreaterThan(0);
+    r.advance(2);
+    expect(Math.abs(r.pose.lean ?? 0)).toBe(0);
+  });
+
+  it('the scroll paper only reaches the ground as a feed stretch nears its Focus Guard budget', () => {
+    const unroll = (fraction: number): number => {
+      const r = rig();
+      r.brain.handleFocus({ kind: 'streak', category: 'shortVideo', fraction });
+      for (let n = 0; n < 20; n++) {
+        r.input({ scrollDelta: 6 });
+        r.advance(0.1);
+      }
+      r.advance(0.6);
+      return r.pose.propProgress ?? 0;
+    };
+    expect(unroll(0)).toBeCloseTo(0.6, 1);
+    expect(unroll(0.5)).toBeCloseTo(0.8, 1);
+    expect(unroll(1)).toBeCloseTo(1, 1);
   });
 });
 

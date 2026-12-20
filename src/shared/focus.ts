@@ -99,7 +99,9 @@ export type FocusEvent =
   | { kind: 'close-cancelled' }
   | { kind: 'closed' }
   | { kind: 'visit-end'; reason: FocusEndReason }
-  | { kind: 'home' };
+  | { kind: 'home' }
+  /** how far the current stretch in a watched category is through its budget (0..1, 5% steps); null = none */
+  | { kind: 'streak'; category: FocusCategory | null; fraction: number };
 
 export type FocusEndReason = 'back' | 'stop' | 'snooze' | 'left' | 'closed' | 'peek' | 'dragged' | 'off';
 

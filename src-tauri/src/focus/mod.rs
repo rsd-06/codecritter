@@ -205,6 +205,8 @@ struct Loop {
     logged: Option<Option<Category>>,
     saved: Stats,
     saved_at: i64,
+    /// last streak signal sent to the overlay (category, fraction in 5% steps)
+    streak: Option<(Option<Category>, Option<f64>)>,
 }
 
 fn step(app: &AppHandle, st: &mut Loop) -> bool {
@@ -234,12 +236,19 @@ fn step(app: &AppHandle, st: &mut Loop) -> bool {
         st.logged = Some(sample.category);
         eprintln!("[focus] category={}", sample.category.map_or("none", Category::key));
     }
-    let (acts, stats) = {
+    let (acts, stats, fraction) = {
         let mut t = tracker().lock();
         let acts = t.tick(mono_ms(), day_key(), &sample, &conf.cfg, &gate);
-        (acts, t.stats.clone())
+        let fraction = sample.category.map(|c| t.streak_fraction(c, &conf.cfg));
+        (acts, t.stats.clone(), fraction)
     };
     perform_all(app, acts);
+    // the overlay's scroll paper grows as a stretch nears its budget: category + a coarse fraction only
+    let streak = (sample.category, fraction.map(|f| (f * 20.0).round() / 20.0));
+    if st.streak != Some(streak) {
+        st.streak = Some(streak);
+        emit(app, json!({ "kind": "streak", "category": sample.category.map(Category::key), "fraction": streak.1.unwrap_or(0.0) }));
+    }
     // counters (never titles) go to disk at most once a minute, or right away when an action happened
     let now = mono_ms();
     if stats != st.saved && now - st.saved_at >= 60_000 {
@@ -432,6 +441,7 @@ pub fn start(app: AppHandle) {
                 logged: None,
                 saved: tracker().lock().stats.clone(),
                 saved_at: mono_ms(),
+                streak: None,
             };
             loop {
                 let on = step(&app, &mut st);

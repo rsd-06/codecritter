@@ -28,7 +28,7 @@ const chars = Object.fromEntries(IDS.map((id) => [id, createCharacter(id, DEFAUL
   ReturnType<typeof createCharacter>
 >;
 
-const PROPS: PropName[] = ['cup', 'paper', 'laptop', 'cane', 'note'];
+const PROPS: PropName[] = ['cup', 'paper', 'laptop', 'cane', 'note', 'keys'];
 
 function render(): void {
   const scale = Number(scaleSel.value);
@@ -58,7 +58,7 @@ function render(): void {
         st.prop = name as PropName;
         st.propProgress = Number(params.get('progress') ?? 0.7);
         if (name === 'paper') st.paws = 'hold-paper';
-        if (name === 'laptop') st.paws = 'knead-L';
+        if (name === 'laptop' || name === 'keys') st.paws = 'knead-L';
       }
       chars[id].draw(ctx, st, 0);
       row.append(c);

@@ -857,6 +857,8 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
         blit(def.props.roll, 0, bodyDy);
       }
 
+      if (st.prop === 'keys') drawKeys(sctx, def.arms, st.paws);
+
       if (!armsBehind) drawArms();
       if (fr?.front) for (const l of fr.front) layer(l);
 
@@ -878,6 +880,38 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       ctx.restore();
     },
   };
+}
+
+/* ---------------------------------------------------------------- mini keyboard ---- */
+
+const KEY_INK = '#2a2540';
+const KEY_TOP = '#e4e6ee';
+const KEY_SIDE = '#9a9fb3';
+
+/**
+ * A tiny keyboard on the ground in front of the feet (typing): a dark base with a row of keycaps, centred
+ * between the front paws. The cap under the pressing paw is drawn pushed in. Fixed colours, so it reads on
+ * any palette.
+ */
+function drawKeys(g: CanvasRenderingContext2D, arms: ArmSpec, paws: PoseState['paws']): void {
+  const press = arms.poses['knead-L'];
+  if (!press) return;
+  const lx = press.L[1][0];
+  const rx = 64 - lx;
+  const left = Math.round(lx) - 5;
+  const right = Math.round(rx) + 5;
+  const top = FEET_Y - 3;
+  g.fillStyle = KEY_INK;
+  g.fillRect(left, top, right - left, FEET_Y + 2 - top);
+  const down = paws === 'knead-L' ? lx : paws === 'knead-R' ? rx : -99;
+  for (let x = left + 1; x + 3 <= right - 1; x += 4) {
+    const pressed = Math.abs(x + 1.5 - down) < 2.5;
+    const y = top + (pressed ? 2 : 1);
+    g.fillStyle = KEY_SIDE;
+    g.fillRect(x, y, 3, 2);
+    g.fillStyle = KEY_TOP;
+    g.fillRect(x, y, 3, 1);
+  }
 }
 
 /** Static metrics from the parts: top-most pixel (head, hair, neutral ears) and peek depth. */

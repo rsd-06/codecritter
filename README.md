@@ -23,7 +23,7 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 ---
 
-CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, kneads the air while you type, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
+CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, types along on a tiny keyboard, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
 The default character is the original deadpan **Cat**, and there is an original **Dog** too. **Stitch** and **Yoda** are optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)) you can switch to. Four characters ship in the box, listed in this order: Cat, Dog, Stitch, Yoda. Pick one in Settings → Character or from the tray; new installs start as the Cat, and existing installs keep the character they already chose. The character system is pluggable.
 
@@ -39,15 +39,15 @@ The default character is the original deadpan **Cat**, and there is an original 
 | # | Feature | What it does |
 | --- | --- | --- |
 | 1 | Colours | Per-character palette editor with presets and a live preview |
-| 2 | Eye follow | Pupils track your cursor across all monitors |
-| 3 | Mochi drag | Grab and fling the critter; it squashes, stretches and wobbles |
+| 2 | Eye follow | Pupils track your cursor across all monitors, and it leans toward a moving cursor |
+| 3 | Mochi drag | Grab and fling the critter; it squashes and wobbles, and lifting it up pulls it long and thin |
 | 4 | Mouse hunt | Whip the cursor past it and it crouches, wiggles and pounces |
 | 5 | Purring pets | Rub the cursor back and forth over its head: hearts and a purr |
-| 6 | Keyboard kneading | Typing makes it knead/type along (key counts only, never key content) |
+| 6 | Mini keyboard | Typing makes it tap along on a tiny keyboard (key counts only, never key content) |
 | 7 | Overheat | Sustained fast typing turns it red and makes it steam |
 | 8 | Stretch reminder | Grows big, stretches, and nags you politely |
 | 9 | Water reminder | Holds up a cup on your schedule |
-| 10 | Paper unroll | Scrolling unspools a paper roll (a scroll for Yoda) |
+| 10 | Paper unroll | Scrolling unspools a paper roll (a scroll for Yoda); on a Shorts or social feed it unrolls further as you near your Focus Guard limit |
 | 11 | Thinking along | Shows a thought bubble while your AI agent works |
 | 12 | Agent done jump | Hops, chirps and shows a bubble when the agent finishes; alert pose on errors |
 | 13 | Pomodoro | Focus/break/long-break loops with a pixel timer beside the critter and tray controls |
