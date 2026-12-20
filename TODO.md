@@ -45,6 +45,19 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [ ] Focus Guard: Shorts detection by address on macOS and Linux (Windows reads the address bar since v0.3.1); installed web-app windows (no address bar) still count Shorts as video
 - [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
 
+## Update 3.5 (v0.3.5): bug fixes, before v0.4
+
+- [ ] Download button gets the file straight away: today every Download button on the site opens the GitHub release page. Detect the visitor's OS and link straight to the latest installer (`https://github.com/rsd-06/codecritter/releases/latest/download/<file>`: Windows `-setup.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb`), with small "other platforms" links underneath. Installer file names carry the version, so either publish version-free copies of the assets in the release workflow or have the site read the latest version at build time
+- [ ] Auto-update not reaching installed copies: a friend's laptop was still on 0.3.0 days after 0.3.1 shipped. Investigate on a real install: it only checks 30 s after start and every 6 h while running, and installs only after 2 min idle, so it never updates if the app is not running (see the autostart bug below); also check the per-machine install in Program Files (needs elevation to install silently?), the signature/endpoint in `latest.json`, and add a visible "Check for updates" result + log in Settings
+- [ ] Start with the computer, on every platform, on by default: today `autostart` defaults to `false`, so after a restart the app does not come back unless the user turned it on. Default it to `true` (existing installs that never touched the setting get it switched on once, via `store::migrate`), keep the Settings toggle to turn it off, and verify on Windows (Run key / NSIS + MSI), macOS (Login Item) and Linux (`~/.config/autostart`)
+- [ ] Bigger critter during a Focus Guard visit: the 80 px perched size (v0.3.1) is still too easy to ignore, which defeats the point. Raise it (e.g. full pet size, or larger), keep it clear of the caption buttons and the address bar, and re-check the patrol span and the ✕ / +5 button placement at the new size
+
+### Motion & props (original art, drawn in our own style for every character)
+- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
+- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
+- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
+- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
+
 ## Next update (v0.4)
 
 ### Top priority: trusted, signed installers
@@ -73,15 +86,6 @@ Constraint: free routes only (no paid Apple Developer Program or paid certificat
 - [ ] Check that the auto-updater still works across the signed/unsigned switch: the minisign updater signatures are separate and stay the same. Also check that macOS keeps the Input Monitoring grant after the signing identity changes, or tell users to re-grant it.
 - [ ] Verify on clean machines: a fresh Windows user account (no SmartScreen prompt, publisher name shown) and a fresh Mac (opens without the right-click → Open workaround).
 - [ ] Remove the "how to get past the warning" notes from the README, the site and the release notes once the signed builds are out.
-
-### Focus Guard
-- [ ] Bigger critter during a Focus Guard visit: the 80 px perched size (v0.3.1) is still too easy to ignore, which defeats the point. Raise it (e.g. full pet size, or larger), keep it clear of the caption buttons and the address bar, and re-check the patrol span and the ✕ / +5 button placement at the new size
-
-### Motion & props (original art, drawn in our own style for every character)
-- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
-- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
-- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
-- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
 
 ### Website
 - [ ] Focus Guard clip in "Look what it can do", as one of the top 4 clips: a Shorts tab goes over budget, the critter walks to the window and patrols its top edge, ✕ / +5 buttons
