@@ -69,6 +69,15 @@ The feature release: new motion and props. New characters moved to v1.0.0; signe
 
 - Mavis (Hotel Transylvania) is not on the roadmap. Her v0.3 work is kept on the branch `worktree-agent-a916e74569547abf8` and will not ship unless the rights situation changes.
 
+## Update 4.1 (v0.4.1): motion polish
+
+- [ ] Mochi drag, sideways: pulling the critter left or right should stretch it long in the direction of the pull (like the reference image), not only squash; it springs back with a wobble on release, the same way the upward pull does
+- [ ] Mini keyboard: bigger, clearly visible keycaps with strong contrast; plain black or white only, picked per character so it stands out against that character's colours (e.g. white keys under the black cat, black keys under the light characters)
+- [ ] Petting: the critter should only start enjoying it after about 2 s of steady rubbing (today it reacts almost immediately), then hearts and purr as now
+- [ ] Petting reactions per character instead of one shared look:
+  - Yoda: draws his lightsaber and holds it up in a ready stance while being petted
+  - Cat, dog, Stitch: each gets its own petting reaction too (to be designed; today all four look the same)
+
 ## Verification update 4.5 (v0.4.5)
 
 ### Trusted, signed installers (moved from v0.4)
