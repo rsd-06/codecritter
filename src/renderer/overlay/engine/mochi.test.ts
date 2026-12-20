@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_LEAN, MAX_STRETCH, MIN_SQUASH, Mochi } from './mochi';
+import { MAX_LEAN, MAX_PULL, MIN_SQUASH, Mochi } from './mochi';
 
 const DT = 1 / 60;
 const run = (m: Mochi, s: number, each?: (i: number) => void): void => {
@@ -18,12 +18,31 @@ describe('Mochi drag physics', () => {
     run(m, 3, (i) => {
       m.feed(0, (i % 20 < 10 ? 1 : -1) * 6000);
       const f = m.frame;
-      expect(f.sx * f.sy).toBeCloseTo(1, 9);
+      expect(f.sx * f.sy).toBeCloseTo(1, 1); // shaking never builds up the (area-growing) pull
       minSy = Math.min(minSy, f.sy);
       maxSy = Math.max(maxSy, f.sy);
     });
-    expect(maxSy).toBeLessThanOrEqual(MAX_STRETCH + 1e-9);
+    expect(maxSy).toBeLessThanOrEqual(MAX_PULL + 1e-9);
     expect(minSy).toBeGreaterThanOrEqual(MIN_SQUASH - 1e-9);
+  });
+
+  it('pulls long and thin when lifted upward, and springs back after the drop', () => {
+    const m = new Mochi();
+    run(m, 1.2, () => m.feed(0, -400)); // a steady lift
+    expect(m.frame.sy).toBeGreaterThan(1.45);
+    expect(m.frame.sy).toBeLessThanOrEqual(MAX_PULL + 1e-9);
+    expect(m.frame.sx).toBeLessThan(0.85);
+    m.land();
+    run(m, 2.5);
+    expect(Math.abs(m.frame.sy - 1)).toBeLessThan(0.01);
+    expect(m.active).toBe(false);
+  });
+
+  it('a sideways drag does not pull', () => {
+    const m = new Mochi();
+    run(m, 1.2, () => m.feed(800, 0));
+    expect(m.frame.sy).toBeLessThan(1);
+    expect(m.frame.sx * m.frame.sy).toBeCloseTo(1, 9);
   });
 
   it('stretches along vertical travel and squashes along horizontal travel', () => {

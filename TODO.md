@@ -60,10 +60,10 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 The feature release: new motion and props, new characters. Signed installers moved to v0.4.5.
 
 ### Motion & props (original art, drawn in our own style for every character)
-- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
-- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
-- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
-- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
+- [x] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
+- [x] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
+- [x] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
+- [x] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
 
 ### New original characters
 

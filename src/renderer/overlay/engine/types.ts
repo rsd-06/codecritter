@@ -22,7 +22,7 @@ export type PawPose =
   | 'hold-paper'
   | 'chin'
   | 'wave';
-export type PropName = 'cup' | 'paper' | 'laptop' | 'cane' | 'note';
+export type PropName = 'cup' | 'paper' | 'laptop' | 'cane' | 'note' | 'keys';
 
 export type EyeKind =
   | 'open'

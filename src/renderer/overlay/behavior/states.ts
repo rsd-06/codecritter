@@ -388,7 +388,10 @@ class Overheat extends Base {
       b.sinks.sound.play('overheat');
       this.nextRattle = t + 2.6;
     }
-    if (b.typing) b.kneadPaws();
+    if (b.typing) {
+      b.i.prop = 'keys';
+      b.kneadPaws();
+    }
     if (b.heat > 1.2 && t >= this.nextSteam) {
       b.emitAtHead('steam', -22, -12);
       b.emitAtHead('steam', 22, -12);
@@ -452,6 +455,7 @@ class Knead extends Base {
   }
   update(_dt: number, b: Brain): void {
     b.i.expression = 'focused';
+    b.i.prop = 'keys';
     b.kneadPaws();
   }
   animates(b: Brain): boolean {

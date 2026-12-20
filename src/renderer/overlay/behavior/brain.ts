@@ -60,6 +60,11 @@ export const TAKEOVER_HOLD_S = 20;
 export const NEAR_LOGICAL = 75; // "curious" radius (= 150 screen px at 2x)
 export const HUNT_SPEED_LOGICAL = 600; // cursor speed (logical px/s)
 export const HUNT_NEAR_LOGICAL = 110;
+/** cursor-follow lean: px the head top shifts toward a moving cursor, and how long it holds after the mouse stops */
+const CURSOR_LEAN_PX = 2;
+/** scroll paper length cap with no Focus Guard streak (1 = down to the ground) */
+const PAPER_BASE_MAX = 0.6;
+const CURSOR_LEAN_HOLD_S = 0.8;
 export const FAST_MOUSE_PX_S = 2500; // global mouse speed -> surprised
 export const KEY_ACTIVE_S = 1.2;
 const STALE_KPS_S = 2.5;
@@ -207,6 +212,8 @@ export class Brain {
   private lastInputAt: number;
   lastKeyAt = -1e9;
   lastScrollAt = -1e9;
+  /** Focus Guard: how far a short-video / social feed stretch is through its budget (0..1) */
+  feedStreak = 0;
   /** displayed sheet length 0..1 (eases toward paperTarget) */
   paper = 0;
   /** where the sheet is heading: + on scroll down (unroll), - on scroll up (roll up), eases back to 0 when idle */
@@ -350,7 +357,17 @@ export class Brain {
   }
 
   handleFocus(e: FocusEvent): void {
+    if (e.kind === 'streak') {
+      this.feedStreak = e.category === 'shortVideo' ? Math.max(0, Math.min(1, e.fraction)) : 0;
+      return;
+    }
     this.focus.handle(e);
+  }
+
+  /** Longest the scroll paper may unroll: a normal sheet, growing to the full drop as a short-video / social
+   *  feed stretch nears its Focus Guard budget (a gentle "you have been scrolling a while"). */
+  get paperMax(): number {
+    return PAPER_BASE_MAX + (1 - PAPER_BASE_MAX) * this.feedStreak;
   }
 
   /** Extrapolated: main goes quiet when idle, so idleMs keeps growing between samples. */
@@ -481,6 +498,21 @@ export class Brain {
     this.lookC.target = this.lookTc;
   }
 
+  /**
+   * Cursor moving (anywhere on screen): lean a little toward it and look attentive, like a cat tracking a
+   * toy. Only on calm states that set no posture of their own; eases back once the mouse rests.
+   */
+  private followLean(i: Intent): void {
+    if (!this.settings.reactions.eyeFollow || this.dragging || this.peeking || i.bend !== 0) return;
+    const id = this.state.id;
+    if (id !== 'idle' && id !== 'knead' && id !== 'paper' && id !== 'thinking') return;
+    if (!this.cursorHave || this.t() - this.cursorMovedAt > CURSOR_LEAN_HOLD_S) return;
+    const toward = Math.max(-1, Math.min(1, this.lookTx));
+    if (Math.abs(toward) < 0.15) return;
+    i.bend = Math.round(toward * CURSOR_LEAN_PX);
+    if (id === 'idle' && i.expression === 'neutral') i.expression = 'focused';
+  }
+
   /** Cursor close to the character and moving: "curious". */
   cursorCurious(): boolean {
     const t = this.t();
@@ -521,7 +553,7 @@ export class Brain {
     this.scrollIntensity = clamp(Math.max(this.scrollIntensity, (mag * 10) / 30), 0, 1); // notches/s over ~30
     if (this.paperTarget < 0.01 && this.paper < 0.01) this.paperTarget = d < 0 ? 0.55 : 0.22; // something to roll
     const step = clamp(mag * 0.12, 0.04, 0.35);
-    this.paperTarget = clamp(this.paperTarget + (d > 0 ? step : -step), 0.15, 1);
+    this.paperTarget = clamp(this.paperTarget + (d > 0 ? step : -step), 0.15, this.paperMax);
   }
 
   /** Ease the sheet toward its target and roll it back once the wheel has been quiet for a while. */
@@ -1046,6 +1078,8 @@ export class Brain {
       this.lastPose = i.pose;
     }
 
+    this.followLean(i);
+
     // springs
     this.growSpring.target = i.grow;
     this.lean.target = i.slideX;
@@ -1094,7 +1128,7 @@ export class Brain {
     // body deformation = hop/landing springs x drag mochi x posture; volume preserving, clamped
     const mf = this.mochi.frame;
     const reach = this.reach.value;
-    const sy = clamp(this.sqy.value * mf.sy * reach, MIN_SQUASH, MAX_STRETCH);
+    const sy = clamp(this.sqy.value * mf.sy * reach, MIN_SQUASH, Math.max(MAX_STRETCH, mf.sy));
     const sx = clamp(this.sqx.value * mf.sx * (1 / reach), MIN_SQUASH, MAX_STRETCH);
     sp.squashX = q(sx, 1 / 64);
     sp.squashY = q(sy, 1 / 64);
@@ -1193,6 +1227,7 @@ export class Brain {
     d = soonest(d, t, this.alertUntil);
     d = soonest(d, t, this.purrUntil);
     d = soonest(d, t, this.huntActiveUntil);
+    if (this.bend.target !== 0) d = soonest(d, t, this.cursorMovedAt + CURSOR_LEAN_HOLD_S);
     d = Math.min(d, this.nag.nextIn(t), this.waitTap.nextIn(t));
     if (this.paperTarget > 0 || this.paper > 0) d = Math.min(d, 0.25);
     // pending requests that a busy higher state is holding back
