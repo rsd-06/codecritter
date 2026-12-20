@@ -3,7 +3,7 @@ import { DEFAULT_PALETTES, DEFAULT_SETTINGS, normalizeSettings } from './default
 
 describe('DEFAULT_SETTINGS', () => {
   it('has the expected shape', () => {
-    expect(DEFAULT_SETTINGS.version).toBe(1);
+    expect(DEFAULT_SETTINGS.version).toBe(2);
     expect(DEFAULT_SETTINGS.character).toBe('cat');
     expect([1, 2, 3, 4]).toContain(DEFAULT_SETTINGS.scale);
     expect(DEFAULT_SETTINGS.agents.port).toBe(47626);

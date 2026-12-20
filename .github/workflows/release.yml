@@ -90,6 +90,25 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+      # Version-free copies of the installers, so the website can link releases/latest/download/<name> and the
+      # click downloads the newest file directly (the versioned names change every release).
+      - name: Attach version-free installer names
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p stable
+          copy() { f=$(ls $1 2>/dev/null | head -1); [ -n "$f" ] && cp "$f" "stable/$2" && echo "$f -> $2"; }
+          B=src-tauri/target/release/bundle
+          M=src-tauri/target/universal-apple-darwin/release/bundle
+          case "$RUNNER_OS" in
+            Windows) copy "$B/nsis/*_x64-setup.exe" CodeCritter_x64-setup.exe; copy "$B/msi/*.msi" CodeCritter_x64_en-US.msi ;;
+            macOS)   copy "$M/dmg/*_universal.dmg" CodeCritter_universal.dmg ;;
+            Linux)   copy "$B/appimage/*.AppImage" CodeCritter_amd64.AppImage; copy "$B/deb/*.deb" CodeCritter_amd64.deb ;;
+          esac
+          gh release upload "${{ github.ref_name }}" stable/* --clobber --repo "${{ github.repository }}"
       - name: Check the macOS artifacts
         if: runner.os == 'macOS'
         run: |

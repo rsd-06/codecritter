@@ -11,6 +11,7 @@ import type { CharacterId, Palette, Settings } from '@shared/types';
 import { OverlayDriver } from '../../src/renderer/overlay/behavior/driver';
 import { createCharacter } from '../../src/renderer/overlay/characters';
 import { drawText, textWidth } from '../../src/renderer/overlay/engine/font';
+import { FocusUi } from '../../src/renderer/overlay/engine/focusUi';
 import { Stage } from '../../src/renderer/overlay/engine/stage';
 import { STAGE_H, STAGE_W } from '../../src/renderer/overlay/engine/types';
 
@@ -962,7 +963,73 @@ const goodDog: ClipDef = {
   },
 };
 
-const CLIPS: ClipDef[] = [eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt, deadpanCat, goodDog];
+/* ----- 12 focus guard */
+// A Shorts tab went over its budget: the critter stands on the browser's top edge and patrols it, left and
+// right, with the X (stop nudging) and +5 (5 more min) buttons riding along.
+const FG_SCALE = 2;
+const FG_TOP = 58; // browser window top edge (scene px)
+const FG_LEFT = 6;
+const FG_RIGHT = 122;
+const FG_WALK = 3.4; // s per leg
+const FG_REST = 1.0;
+const fgWinX = (cx: number): number => Math.round(cx - (STAGE_W * FG_SCALE) / 2);
+const FG_L = fgWinX((FG_LEFT + 20) * K);
+const FG_R = fgWinX((FG_RIGHT - 34) * K);
+
+const focusGuard: ClipDef = {
+  id: 'focus-guard',
+  title: 'Focus Guard',
+  seconds: 2 * (FG_WALK + FG_REST),
+  character: 'cat',
+  seed: 1212,
+  poster: 1.7,
+  heartbeat: true,
+  setup(rig) {
+    setLook(rig, 'cat', DEFAULT_PALETTES.cat, FG_SCALE);
+    const ui = new FocusUi();
+    rig.stage.overlay = ui;
+    rig.driver.brain.focus.attach(ui, () => undefined);
+  },
+  script(rig, s, prev) {
+    rig.cursor.visible = false;
+    const f = rig.driver.brain;
+    if (crossed(0, s, prev)) {
+      f.handleFocus({ kind: 'visit-start', category: 'shortVideo', closable: false, canSnooze: true });
+      f.handleFocus({ kind: 'arrived' });
+      f.handleFocus({ kind: 'patrol', dir: 1, ms: FG_WALK * 1000 });
+    }
+    if (crossed(FG_WALK + FG_REST, s, prev)) f.handleFocus({ kind: 'patrol', dir: -1, ms: FG_WALK * 1000 });
+    const leg2 = FG_WALK + FG_REST;
+    let x: number;
+    if (s < FG_WALK) x = lerp(FG_L, FG_R, s / FG_WALK);
+    else if (s < leg2) x = FG_R;
+    else if (s < leg2 + FG_WALK) x = lerp(FG_R, FG_L, (s - leg2) / FG_WALK);
+    else x = FG_L;
+    // feet (stage y 110) a few px inside the window's top edge
+    rig.win = { x: Math.round(x), y: FG_TOP * K + 4 * K - 110 * FG_SCALE };
+  },
+  back(g, _rig, s) {
+    blit(g, cached('teal', WALLPAPERS.teal));
+    g.setTransform(K, 0, 0, K, 0, 0);
+    const w = FG_RIGHT - FG_LEFT;
+    windowFrame(g, FG_LEFT, FG_TOP, w, TASKBAR_Y - FG_TOP - 2, 'Shorts - YouTube', C.ink);
+    // address bar
+    rect(g, FG_LEFT + 3, FG_TOP + 9, w - 6, 7, '#26304f');
+    drawText(g, 'youtube.com/shorts/', FG_LEFT + 6, FG_TOP + 10, '#c9d2ff');
+    // the portrait short, centred
+    const vw = 34;
+    const vh = TASKBAR_Y - FG_TOP - 22;
+    const vx = FG_LEFT + Math.round((w - vw) / 2);
+    const vy = FG_TOP + 18;
+    videoScene(g, vx, vy, vw, vh, s * 3);
+    rect(g, vx + 2, vy + vh - 4, vw - 4, 1, 'rgba(10,14,36,0.7)');
+    rect(g, vx + 2, vy + vh - 4, Math.round((vw - 4) * clamp01(s / focusGuard.seconds)), 1, C.red);
+    blit(g, cached('taskbar', taskbarLayer));
+    clock(g, 23 * 60 + 47);
+  },
+};
+
+const CLIPS: ClipDef[] = [eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt, deadpanCat, goodDog, focusGuard];
 
 /* ------------------------------------------------------------------ player ---- */
 

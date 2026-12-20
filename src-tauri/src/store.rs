@@ -99,7 +99,22 @@ pub fn validate(s: &mut Value) {
 pub fn migrate(raw: Value) -> Value {
     let mut raw = if raw.is_object() { raw } else { Value::Object(Map::new()) };
     add_rule_urls(&mut raw);
+    autostart_on_by_default(&mut raw);
     raw
+}
+
+/// Settings v2 (v0.3.5): starting with the computer became the default. Before it the default was off, so a
+/// saved `false` almost always means "never looked at it": turn it on once and stamp v2, after which the
+/// user's choice sticks.
+fn autostart_on_by_default(raw: &mut Value) {
+    let Some(o) = raw.as_object_mut() else { return };
+    if o.get("version").and_then(Value::as_i64).unwrap_or(1) >= 2 {
+        return;
+    }
+    if o.contains_key("autostart") {
+        o.insert("autostart".into(), json!(true));
+    }
+    o.insert("version".into(), json!(2));
 }
 
 /// v0.4 added address patterns to some built-in Focus Guard rules (YouTube Shorts tabs only say "Shorts" in
@@ -291,7 +306,16 @@ mod tests {
         assert_eq!(s["palettes"]["stitch"]["body"], "#000000");
         assert_eq!(s["palettes"]["stitch"]["outline"], "#1b2a5c");
         assert_eq!(s["reminders"]["water"]["everyMin"], 40);
-        assert_eq!(load_from(json!("garbage"))["version"], 1);
+        assert_eq!(load_from(json!("garbage"))["version"], 2);
+    }
+
+    #[test]
+    fn starts_with_the_computer_by_default_and_once_for_older_settings() {
+        assert_eq!(load_from(Value::Null)["autostart"], true);
+        let old = load_from(json!({ "version": 1, "autostart": false }));
+        assert_eq!((old["autostart"].clone(), old["version"].clone()), (json!(true), json!(2)));
+        assert_eq!(load_from(json!({ "version": 2, "autostart": false }))["autostart"], false, "a choice made on v2 sticks");
+        assert_eq!(load_from(old)["autostart"], true);
     }
 
     #[test]

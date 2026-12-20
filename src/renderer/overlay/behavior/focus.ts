@@ -16,18 +16,15 @@ const ANTIC_S: Record<Antic, number> = { hop: 1.3, wave: 2, wiggle: 1.6, peek: 2
 const NUDGE_S = 4.5;
 const TRAVEL_FAILSAFE_S = 6;
 const LEAVE_FAILSAFE_S = 7;
-/** Height the critter's 64 px canvas should have on the window edge (logical px): small enough to sit on a
- * browser's top bar, big enough to be clearly seen (about 60% of the default 2x pet). */
-const PERCH_PX = 80;
 const FIRST_NAG_S = 20;
 const NAG_EVERY_S = 26;
 const ANTIC_GAP_S = 0.8;
 
-/** Size factor on the window edge: the same on-screen size at any pet size, never bigger than the pet itself. */
-export function shrinkFor(scale: number): number {
-  return Math.min(1, Math.max(0.4, PERCH_PX / (64 * Math.max(1, scale))));
+/** Size on the window edge: the critter's full size, so the nudge is hard to ignore (a little bigger still
+ * for the smallest, 1x pet). */
+export function perchGrow(scale: number): number {
+  return scale <= 1 ? 1.25 : 1;
 }
-
 export class FocusDirector {
   phase: FocusPhase = 'idle';
   category: FocusCategory = 'shortVideo';
@@ -256,7 +253,7 @@ export class FocusDirector {
     const b = this.b;
     const t = this.t();
     const i = b.i;
-    const small = shrinkFor(b.settings.scale);
+    const small = perchGrow(b.settings.scale);
     if (this.phase === 'nudge' && t >= this.until) {
       this.phase = 'idle';
       return;

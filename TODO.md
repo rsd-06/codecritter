@@ -47,16 +47,43 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 
 ## Update 3.5 (v0.3.5): bug fixes, before v0.4
 
-- [ ] Download button gets the file straight away: today every Download button on the site opens the GitHub release page. Detect the visitor's OS and link straight to the latest installer (`https://github.com/rsd-06/codecritter/releases/latest/download/<file>`: Windows `-setup.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb`), with small "other platforms" links underneath. Installer file names carry the version, so either publish version-free copies of the assets in the release workflow or have the site read the latest version at build time
-- [ ] Auto-update not reaching installed copies: a friend's laptop was still on 0.3.0 days after 0.3.1 shipped. Investigate on a real install: it only checks 30 s after start and every 6 h while running, and installs only after 2 min idle, so it never updates if the app is not running (see the autostart bug below); also check the per-machine install in Program Files (needs elevation to install silently?), the signature/endpoint in `latest.json`, and add a visible "Check for updates" result + log in Settings
-- [ ] Start with the computer, on every platform, on by default: today `autostart` defaults to `false`, so after a restart the app does not come back unless the user turned it on. Default it to `true` (existing installs that never touched the setting get it switched on once, via `store::migrate`), keep the Settings toggle to turn it off, and verify on Windows (Run key / NSIS + MSI), macOS (Login Item) and Linux (`~/.config/autostart`)
-- [ ] Bigger critter during a Focus Guard visit: the 80 px perched size (v0.3.1) is still too easy to ignore, which defeats the point. Raise it (e.g. full pet size, or larger), keep it clear of the caption buttons and the address bar, and re-check the patrol span and the ✕ / +5 button placement at the new size
+- [x] Download buttons download the newest installer for the visitor's system directly (version-free release assets, then the download page with install steps)
+- [x] Auto-update: updates only arrive while the app runs, and it was not starting with the computer (below); the 6 h check now uses the wall clock so a laptop that slept still checks on wake
+- [x] Starts with the computer by default on every platform; existing installs switched on once (settings v2), the Settings toggle still turns it off
+- [x] Bigger critter during a Focus Guard visit: full pet size (1.25x for the 1x pet), more headroom above the window edge
+- [x] Website: Focus Guard clip (#02 in "Look what it can do")
+- [x] Website: "Buy me a coffee" link with an animated pixel cup, top right and in the footer
+- [ ] Buy me a coffee: put the real payment link in the `data-coffee` links of `site/index.html` and `site/download.html` (placeholder `#buy-me-a-coffee` today)
 
-## Next update (v0.4)
+## Feature update 4.0 (v0.4)
 
-### Top priority: trusted, signed installers
+The feature release: new motion and props, new characters. Signed installers moved to v0.4.5.
 
-Friends and new users see "unknown publisher" warnings on install. That makes a bad first impression, so this ships before anything else in v0.4.
+### Motion & props (original art, drawn in our own style for every character)
+- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
+- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
+- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
+- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
+
+### New original characters
+
+Every new character is an original design with the full kit (18 expressions, poses, typing/overheat, scroll prop, sleep, peek, petting, drag/mochi, eye tracking, stretch takeover, Focus Guard antics), coat or colour presets, voice lines and a gallery image. No look-alikes of studio characters.
+
+- [ ] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
+- [ ] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
+- [ ] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines.
+- [ ] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
+- [ ] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
+
+### Not planned
+
+- Mavis (Hotel Transylvania) is not on the roadmap. Her v0.3 work is kept on the branch `worktree-agent-a916e74569547abf8` and will not ship unless the rights situation changes.
+
+## Verification update 4.5 (v0.4.5)
+
+### Trusted, signed installers (moved from v0.4)
+
+Friends and new users see "unknown publisher" warnings on install. That makes a bad first impression. Moved out of v0.4 so the feature release ships first.
 
 Constraint: free routes only (no paid Apple Developer Program or paid certificates for now).
 
@@ -80,30 +107,6 @@ Constraint: free routes only (no paid Apple Developer Program or paid certificat
 - [ ] Check that the auto-updater still works across the signed/unsigned switch: the minisign updater signatures are separate and stay the same. Also check that macOS keeps the Input Monitoring grant after the signing identity changes, or tell users to re-grant it.
 - [ ] Verify on clean machines: a fresh Windows user account (no SmartScreen prompt, publisher name shown) and a fresh Mac (opens without the right-click → Open workaround).
 - [ ] Remove the "how to get past the warning" notes from the README, the site and the release notes once the signed builds are out.
-
-### Motion & props (original art, drawn in our own style for every character)
-- [ ] Typing on mini keys: while you type, the critter taps a couple of small pixel keycaps under its paws (key presses dip in time with typing bursts) instead of paws moving in the air
-- [ ] Focused lean on cursor movement: when the mouse moves, the critter bends slightly toward the cursor and looks more attentive; eases back when the mouse stops
-- [ ] Taller stretch when dragged up: dragging upward stretches the body much further (long, thin "mochi" pull) before it lets go and springs back; keep the wobble on side-to-side shakes
-- [ ] Paper unroll while scrolling: when you scroll a feed (X, Instagram, messages), the critter holds a small paper roll and unspools it in time with the scroll. Tie it into Focus Guard: on a feed in a watched category, the unroll gets longer as the streak grows, as a gentle hint before the budget runs out
-
-### Website
-- [ ] Focus Guard clip in "Look what it can do", as one of the top 4 clips: a Shorts tab goes over budget, the critter walks to the window and patrols its top edge, ✕ / +5 buttons
-- [ ] "Buy me a coffee" donation link, top right in the header and again in the footer: an animated pixel-art coffee cup (steam loop) that shakes on hover, next to the text "Buy me a coffee". Payment link/details to be added by the maintainer when implementing
-
-### New original characters
-
-Every new character is an original design with the full kit (18 expressions, poses, typing/overheat, scroll prop, sleep, peek, petting, drag/mochi, eye tracking, stretch takeover, Focus Guard antics), coat or colour presets, voice lines and a gallery image. No look-alikes of studio characters.
-
-- [ ] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
-- [ ] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
-- [ ] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines.
-- [ ] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
-- [ ] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
-
-### Not planned
-
-- Mavis (Hotel Transylvania) is not on the roadmap. Her v0.3 work is kept on the branch `worktree-agent-a916e74569547abf8` and will not ship unless the rights situation changes.
 
 ## Later
 

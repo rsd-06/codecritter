@@ -46,7 +46,7 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1,
+  version: 2,
   character: 'cat',
   userName: '',
   palettes: DEFAULT_PALETTES,
@@ -75,7 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dnd: { enabled: false, from: '22:00', to: '08:00' },
   peek: { auto: true, edge: 'bottom' },
   agents: { enabled: true, port: AGENT_PORT, token: '' },
-  autostart: false,
+  autostart: true,
   reducedMotion: false,
   updates: { auto: true },
   syncFolder: null,

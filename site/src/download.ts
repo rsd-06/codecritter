@@ -1,8 +1,8 @@
-// Download page: detects the visitor's OS, then resolves the exact release asset names/sizes from the
-// GitHub API (names contain the version) and points every button at the stable
-// releases/latest/download/<name> URL. Without the API the buttons keep their static releases/latest link.
+// Download page: detects the visitor's OS and lists it first. Every button already points at a version-free
+// releases/latest/download/<name> file; the GitHub API only adds the version and file sizes.
 import './style.css';
 import './analytics';
+import { wireDirectDownloads } from './direct';
 import { OS_NAMES, currentOs, type Os } from './os';
 
 const REPO = 'rsd-06/codecritter';
@@ -85,18 +85,25 @@ function applyRelease(rel: Release): void {
   const v = $('#dl-version');
   v.textContent = `Latest version ${version}${when ? `, released ${when}` : ''}.`;
   document.querySelectorAll<HTMLAnchorElement>('[data-asset]').forEach((a) => {
-    const asset = rel.assets.find((x) => MATCH[a.dataset.asset!]!.test(x.name));
-    if (!asset) return; // keeps the releases-page link
-    a.href = `https://github.com/${REPO}/releases/latest/download/${encodeURIComponent(asset.name)}`;
-    a.removeAttribute('rel');
-    $('[data-file]', a).textContent = asset.name;
+    const stable = $('[data-file]', a).textContent?.trim();
+    const asset = rel.assets.find((x) => x.name === stable) ?? rel.assets.find((x) => MATCH[a.dataset.asset!]!.test(x.name));
+    if (!asset) return;
+    // a release made before the version-free copies existed: link its versioned file instead
+    if (asset.name !== stable) a.href = `https://github.com/${REPO}/releases/latest/download/${encodeURIComponent(asset.name)}`;
     $('[data-size]', a).textContent = `${mb(asset.size)}, v${version}`;
   });
 }
 
+function showStarted(): void {
+  $('#dl-started').hidden = false;
+}
+
 applyOs(currentOs());
+wireDirectDownloads(true);
+document.addEventListener('critter:download-started', showStarted);
+document.querySelectorAll('[data-asset]').forEach((a) => a.addEventListener('click', showStarted));
+if (new URLSearchParams(location.search).has('started')) showStarted();
 
 loadRelease().then(applyRelease, () => {
-  $('#dl-fallback').hidden = false;
   $('#dl-version').textContent = 'Latest version on GitHub.';
 });

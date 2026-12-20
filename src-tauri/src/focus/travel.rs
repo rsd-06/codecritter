@@ -23,11 +23,11 @@ use tauri::{AppHandle, Manager};
 pub type Rect = (i32, i32, i32, i32);
 
 /// Stage geometry the overlay window is drawn with (src/renderer/overlay/engine/types.ts): the feet sit at
-/// stage y 110 of 112; a small critter's head plus a two line bubble or the button panel need about 56
-/// stage px above the feet.
+/// stage y 110 of 112; the full-size critter's head plus the icon buttons above it need about 82 stage px
+/// above the feet.
 const STAGE_H: f64 = 112.0;
 const FEET_Y: f64 = 110.0;
-const HEADROOM: f64 = 56.0;
+const HEADROOM: f64 = 82.0;
 
 /// Top-left of the overlay so the critter stands on the top edge of `win` (near the tab strip / title bar),
 /// clear of the caption buttons, never off its monitor. `size` is the overlay's outer size, `sf` the DPI
@@ -52,7 +52,7 @@ pub fn target_position(win: Rect, size: (i32, i32), mon: Rect, sf: f64) -> (i32,
 pub fn patrol_span(win: Rect, size: (i32, i32), mon: Rect, sf: f64) -> (i32, i32, i32) {
     let (mid_x, y) = target_position(win, size, mon, sf);
     let half = size.0 as f64 / 2.0;
-    let cx_min = win.0 as f64 + 50.0 * sf;
+    let cx_min = win.0 as f64 + 70.0 * sf;
     let cx_max = win.2 as f64 - 170.0 * sf;
     if cx_max - cx_min < 40.0 * sf {
         return (mid_x, mid_x, y);
@@ -384,9 +384,9 @@ mod tests {
     fn maximised_window_keeps_head_and_bubble_on_screen() {
         let win = (0, 0, 1920, 1080);
         let (_, y) = target_position(win, SIZE, MON, 1.0);
-        // bubble top (56 stage px above the feet, 112 px) must not be above the monitor
+        // head and buttons (82 stage px above the feet, 164 px) must not be above the monitor
         let feet = y + 220;
-        assert!(feet - 112 >= 0, "feet {feet}");
+        assert!(feet - 164 >= 0, "feet {feet}");
         assert!(feet < 200, "still near the top: {feet}");
     }
 
@@ -417,7 +417,7 @@ mod tests {
         let win = (300, 400, 1300, 900);
         let (l, r, y) = patrol_span(win, SIZE, MON, 1.0);
         assert_eq!(y + 220, 406, "same height as the first stop");
-        assert_eq!(l + 128, 350);
+        assert_eq!(l + 128, 370);
         assert_eq!(r + 128, 1300 - 170);
         assert!(l < r);
         // too narrow to walk: one spot

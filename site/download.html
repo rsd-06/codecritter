@@ -116,7 +116,8 @@
         <a href="/#agents">AI agents</a>
         <a href="/#open-source">Open source</a>
       </nav>
-      <a class="btn btn-small btn-primary" href="/download" data-dl-label="Download">Download</a>
+      <a class="coffee coffee-nav" href="#buy-me-a-coffee" data-coffee aria-label="Buy me a coffee"><svg class="coffee-cup" viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="steam"><path class="wisp w1" fill="currentColor" opacity=".55" d="M5 1h1v1h-1zM4 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z"/><path class="wisp w2" fill="currentColor" opacity=".55" d="M9 0h1v1h-1zM8 1h1v1h-1zM9 2h1v1h-1zM8 3h1v1h-1z"/></g><g class="cup"><path fill="currentColor" d="M2 6h11v1h-11zM2 7h1v6h-1zM12 7h1v6h-1zM3 12h9v1h-9zM13 8h2v1h-2zM15 9h1v2h-1zM13 11h2v1h-2zM0 13h16v1h-16zM1 14h14v1h-14z"/><path fill="#fffaf0" d="M3 8h9v4h-9z"/><path fill="#7a4a2e" d="M3 7h9v1h-9z"/><path fill="#c98a5a" d="M5 9h1v2h-1zM7 9h1v2h-1zM9 9h1v2h-1z"/><path fill="#e7d9c4" d="M1 13h14v1h-14z"/></g></svg><span class="coffee-text">Buy me a coffee</span></a>
+      <a class="btn btn-small btn-primary" href="/download" data-dl-direct>Download</a>
     </header>
 
     <main id="main" class="dl">
@@ -126,6 +127,9 @@
         <p class="dl-meta" id="dl-meta" aria-live="polite">
           <span id="dl-detect"></span>
           <span id="dl-version"></span>
+        </p>
+        <p class="dl-note dl-started" id="dl-started" role="status" hidden>
+          Your download has started. When it finishes, open the file and follow the steps for your system below.
         </p>
         <p class="dl-note" id="dl-mobile" hidden>
           CodeCritter is a desktop app. Open this page on your computer to install it, or download a file below and
@@ -142,12 +146,12 @@
             <span class="os-tag">Windows 10 and 11, 64-bit</span>
           </div>
           <div class="os-btns">
-            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="win-exe">
+            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_x64-setup.exe" data-asset="win-exe">
               <span class="dl-label">Installer (.exe) <em>recommended</em></span>
               <span class="dl-file" data-file>CodeCritter_x64-setup.exe</span>
               <span class="dl-size" data-size></span>
             </a>
-            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="win-msi">
+            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_x64_en-US.msi" data-asset="win-msi">
               <span class="dl-label">MSI package (.msi)</span>
               <span class="dl-file" data-file>CodeCritter_x64_en-US.msi</span>
               <span class="dl-size" data-size></span>
@@ -168,12 +172,12 @@
             <a class="os-tag beta" href="https://github.com/rsd-06/codecritter/issues/2" rel="noopener">Beta: untested, feedback welcome</a>
           </div>
           <div class="os-btns">
-            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="mac-dmg">
+            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_universal.dmg" data-asset="mac-dmg">
               <span class="dl-label">Disk image (.dmg) <em>recommended</em></span>
               <span class="dl-file" data-file>CodeCritter_universal.dmg</span>
               <span class="dl-size" data-size></span>
             </a>
-            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="mac-tar">
+            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_universal.app.tar.gz" data-asset="mac-tar">
               <span class="dl-label">App archive (.app.tar.gz)</span>
               <span class="dl-file" data-file>CodeCritter_universal.app.tar.gz</span>
               <span class="dl-size" data-size></span>
@@ -194,12 +198,12 @@
             <a class="os-tag beta" href="https://github.com/rsd-06/codecritter/issues/3" rel="noopener">Beta: untested, feedback welcome</a>
           </div>
           <div class="os-btns">
-            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="linux-appimage">
+            <a class="dl-btn dl-primary" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_amd64.AppImage" data-asset="linux-appimage">
               <span class="dl-label">AppImage <em>runs anywhere</em></span>
               <span class="dl-file" data-file>CodeCritter_amd64.AppImage</span>
               <span class="dl-size" data-size></span>
             </a>
-            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener" data-asset="linux-deb">
+            <a class="dl-btn" href="https://github.com/rsd-06/codecritter/releases/latest/download/CodeCritter_amd64.deb" data-asset="linux-deb">
               <span class="dl-label">Debian / Ubuntu (.deb)</span>
               <span class="dl-file" data-file>CodeCritter_amd64.deb</span>
               <span class="dl-size" data-size></span>
@@ -216,9 +220,7 @@
       <p class="fine dl-foot">
         Prefer GitHub?
         <a href="https://github.com/rsd-06/codecritter/releases/latest" rel="noopener">All files, release notes and checksums are on the releases page</a>.
-        <span id="dl-fallback" hidden>
-          Could not reach GitHub to look up the newest file names, so the buttons open the releases page instead.
-        </span>
+
       </p>
       <p class="fine dl-foot">
         Everything runs locally: no account, no telemetry. Curious how it works with your AI agent?
@@ -232,6 +234,7 @@
           <p class="foot-title">Made by rsd-06</p>
           <p class="fine">Say hi or follow along.</p>
         </div>
+        <a class="coffee coffee-foot" href="#buy-me-a-coffee" data-coffee aria-label="Buy me a coffee"><svg class="coffee-cup" viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="steam"><path class="wisp w1" fill="currentColor" opacity=".55" d="M5 1h1v1h-1zM4 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z"/><path class="wisp w2" fill="currentColor" opacity=".55" d="M9 0h1v1h-1zM8 1h1v1h-1zM9 2h1v1h-1zM8 3h1v1h-1z"/></g><g class="cup"><path fill="currentColor" d="M2 6h11v1h-11zM2 7h1v6h-1zM12 7h1v6h-1zM3 12h9v1h-9zM13 8h2v1h-2zM15 9h1v2h-1zM13 11h2v1h-2zM0 13h16v1h-16zM1 14h14v1h-14z"/><path fill="#fffaf0" d="M3 8h9v4h-9z"/><path fill="#7a4a2e" d="M3 7h9v1h-9z"/><path fill="#c98a5a" d="M5 9h1v2h-1zM7 9h1v2h-1zM9 9h1v2h-1z"/><path fill="#e7d9c4" d="M1 13h14v1h-14z"/></g></svg><span class="coffee-text">Buy me a coffee</span></a>
         <ul class="contact">
           <li><a href="https://github.com/rsd-06" rel="noopener me">GitHub: github.com/rsd-06</a></li>
           <li><a href="https://www.instagram.com/rsd_exe/" rel="noopener me">Instagram: @rsd_exe</a></li>
