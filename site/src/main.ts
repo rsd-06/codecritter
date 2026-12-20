@@ -2,6 +2,7 @@
 // and feeds it page input the same way the desktop app feeds it OS input.
 import './style.css';
 import './analytics';
+import { wireDirectDownloads } from './direct';
 import { DEFAULT_SETTINGS } from '@shared/defaults';
 import type { AgentEvent, AgentId, CharacterId, ReminderKind, Settings } from '@shared/types';
 import { MockBridge } from '../../src/renderer/overlay/bridge';
@@ -292,3 +293,4 @@ if (reduceMotion.matches) {
   clipVideos.forEach((v) => io.observe(v));
 }
 
+wireDirectDownloads();

@@ -61,7 +61,6 @@ pub fn check_due(since_start: Duration, since_last: Option<Duration>) -> bool {
 #[derive(Default)]
 struct Inner {
     last_checked_ms: Option<i64>,
-    last_check_at: Option<Instant>,
     available: Option<(String, Option<String>)>,
     update: Option<Update>,
     bytes: Option<Vec<u8>>,
@@ -107,7 +106,6 @@ async fn check_inner(app: &AppHandle, download: bool) -> Result<Value, String> {
     // Record the outcome synchronously (the guard must not live across an await).
     let (outcome, to_download) = {
         let mut g = st().lock();
-        g.last_check_at = Some(Instant::now());
         g.last_checked_ms = Some(now_ms());
         match result {
             Err(e) => {
@@ -294,7 +292,11 @@ pub fn start(app: AppHandle) {
                 if !auto_on(&app) {
                     continue;
                 }
-                let since_last = st().lock().last_check_at.map(|t| t.elapsed());
+                // wall clock, not Instant: a laptop that slept through the 6 h still checks when it wakes
+                let since_last = st()
+                    .lock()
+                    .last_checked_ms
+                    .map(|t| Duration::from_millis(now_ms().saturating_sub(t).max(0) as u64));
                 if check_due(t0.elapsed(), since_last) {
                     let app2 = app.clone();
                     let _ = tauri::async_runtime::block_on(async move { check_inner(&app2, true).await });

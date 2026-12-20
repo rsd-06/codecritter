@@ -32,5 +32,5 @@ fn apply_plugin(app: &AppHandle, enabled: bool) {
 }
 
 pub fn init(app: &AppHandle) {
-    apply(app, store::get_ptr(app, "/autostart").as_bool().unwrap_or(false));
+    apply(app, store::get_ptr(app, "/autostart").as_bool().unwrap_or(true));
 }

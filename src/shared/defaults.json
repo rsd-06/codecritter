@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "character": "cat",
   "userName": "",
   "palettes": {
@@ -101,7 +101,7 @@
     "port": 47626,
     "token": ""
   },
-  "autostart": false,
+  "autostart": true,
   "reducedMotion": false,
   "updates": {
     "auto": true

@@ -16,7 +16,7 @@ import { layoutText } from '../engine/font';
 import { defaultPoseState } from '../engine/types';
 import { Brain, type Sinks } from './brain';
 import { FOCUS_STRINGS, WHAT, formatFocus, type FocusStringKey } from './focusStrings';
-import { shrinkFor } from './focus';
+import { perchGrow } from './focus';
 
 const CHARS: CharacterId[] = ['stitch', 'yoda', 'cat', 'dog'];
 
@@ -96,7 +96,7 @@ describe('Focus Guard director', () => {
     r.advance(1.5);
     expect(r.brain.stateId).toBe('focus');
     expect(r.brain.focus.phase).toBe('travel');
-    expect(r.pose.scale).toBeCloseTo(shrinkFor(2), 1);
+    expect(r.pose.scale).toBeCloseTo(perchGrow(2), 1);
     r.brain.handleFocus({ kind: 'arrived' });
     expect(r.brain.focus.phase).toBe('antics');
     const seen = new Set<string>();
@@ -109,7 +109,7 @@ describe('Focus Guard director', () => {
     r.brain.handleFocus({ kind: 'visit-end', reason: 'back' });
     expect(r.brain.focus.phase).toBe('leaving');
     r.advance(1);
-    expect(r.pose.scale).toBeCloseTo(shrinkFor(2), 1); // still small while walking home
+    expect(r.pose.scale).toBeCloseTo(perchGrow(2), 1); // still small while walking home
     r.brain.handleFocus({ kind: 'home' });
     r.advance(2);
     expect(r.brain.focus.phase).toBe('idle');
@@ -222,11 +222,10 @@ describe('Focus Guard director', () => {
     expect(r.brain.focus.phase).toBe('travel');
   });
 
-  it('perches at one clear size (80 px canvas) at any pet size, never bigger than the pet', () => {
-    expect(64 * 2 * shrinkFor(2)).toBeCloseTo(80, 5);
-    expect(64 * 3 * shrinkFor(3)).toBeCloseTo(80, 5);
-    expect(shrinkFor(1)).toBe(1);
-    expect(shrinkFor(4)).toBe(0.4);
+  it('perches at full pet size, a bit bigger for the smallest pet', () => {
+    expect(perchGrow(1)).toBe(1.25);
+    expect(perchGrow(2)).toBe(1);
+    expect(perchGrow(3)).toBe(1);
   });
 });
 

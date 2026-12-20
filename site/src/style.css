@@ -284,6 +284,7 @@ p {
   color: var(--ink);
   text-decoration: none;
   font-weight: 500;
+  white-space: nowrap;
 }
 .nav nav a:hover {
   text-decoration: underline;
@@ -1169,4 +1170,74 @@ main {
 }
 .faq-item[open] {
   box-shadow: 6px 6px 0 var(--glow);
+}
+
+/* ---------- buy me a coffee (payment link: set data-coffee hrefs when the account exists) ---------- */
+.coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font: 700 0.85rem var(--font-display);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.coffee-cup {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.coffee-nav {
+  padding: 2px 10px 2px 6px;
+  border: 2px dashed var(--line);
+}
+.coffee-nav:hover {
+  border-color: var(--ink);
+}
+.coffee .wisp {
+  animation: coffee-steam 1.6s steps(4) infinite;
+}
+.coffee .w2 {
+  animation-delay: -0.8s;
+}
+.coffee:hover .cup,
+.coffee:focus-visible .cup {
+  animation: coffee-shake 0.36s steps(2) infinite;
+  transform-origin: 50% 90%;
+}
+.coffee:hover .coffee-text {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.coffee-foot {
+  color: var(--bg);
+  font-size: 0.95rem;
+}
+.coffee-foot .coffee-cup {
+  width: 40px;
+  height: 40px;
+}
+@keyframes coffee-steam {
+  0% { transform: translateY(1px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-2px); opacity: 0; }
+}
+@keyframes coffee-shake {
+  0% { transform: translateX(-1px) rotate(-6deg); }
+  100% { transform: translateX(1px) rotate(6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coffee .wisp,
+  .coffee:hover .cup {
+    animation: none;
+  }
+}
+@media (max-width: 1100px) {
+  .coffee-nav .coffee-text {
+    display: none;
+  }
+  .coffee-nav {
+    padding: 2px 4px;
+  }
 }

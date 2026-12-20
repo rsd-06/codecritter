@@ -88,7 +88,7 @@ export interface CustomMessage {
 }
 
 export interface Settings {
-  version: 1;
+  version: 2;
   character: CharacterId;
   userName: string;
   palettes: Record<CharacterId, Palette>;
