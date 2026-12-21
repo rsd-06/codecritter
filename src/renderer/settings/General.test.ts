@@ -64,6 +64,7 @@ describe('update copy without an update', () => {
     // A downloaded-and-ready update is impossible on a package install, but if one is ever reported the
     // auto-install wording must not be silently changed for the platforms that do self-update.
     expect(updateStatusLine(status({ downloaded: true, version: '0.3.0' }), t, L)).toContain('installs when you are away');
+    expect(updateStatusLine(status({ downloaded: true, version: '0.3.0', needsPermission: true }), t, L)).toContain('when you quit');
   });
 });
 

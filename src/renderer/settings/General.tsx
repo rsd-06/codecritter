@@ -22,7 +22,9 @@ export const AUTOSTART_LABEL = 'Start at login';
 /** One line describing the last update check. */
 export function updateStatusLine(s: UpdateStatus | null, t: TFunction, locale: string): string {
   if (!s) return t('updates.status.never');
-  if (s.downloaded && s.version) return t('updates.status.downloaded', { version: s.version });
+  if (s.downloaded && s.version) {
+    return t(s.needsPermission ? 'updates.status.downloadedAsk' : 'updates.status.downloaded', { version: s.version });
+  }
   if (s.available && s.version) {
     return t(s.manualInstall ? 'updates.status.availableManual' : 'updates.status.available', {
       version: s.version,

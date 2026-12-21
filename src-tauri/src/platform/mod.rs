@@ -4,6 +4,8 @@
 pub mod macos;
 #[cfg(target_os = "linux")]
 pub mod linux;
+#[cfg(windows)]
+pub mod windows;
 
 /// State of the permission the global input listener needs: "granted", "denied", or "not-needed"
 /// (Windows / Linux). Cheap; safe to call from any thread.

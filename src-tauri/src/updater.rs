@@ -33,6 +33,31 @@ fn self_updating() -> bool {
     }
 }
 
+/// An install into a folder this user cannot write (the per-machine MSI under Program Files) makes Windows
+/// ask for permission. Nobody answers that prompt during an away-moment, so such copies install only on
+/// quit or from the settings button, while the user is there.
+fn install_needs_permission() -> bool {
+    #[cfg(windows)]
+    {
+        let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())) else {
+            return false;
+        };
+        !dir_writable(&dir)
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+#[cfg(windows)]
+fn dir_writable(dir: &std::path::Path) -> bool {
+    let probe = dir.join(format!(".critter-write-test-{}", std::process::id()));
+    let ok = std::fs::write(&probe, b"").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    ok
+}
+
 /// The releases this build consumes. Must stay in step with `plugins.updater.endpoints` in
 /// tauri.conf.json (the check itself) and is what the settings window shows the user, because a copy
 /// built from a fork consumes the *upstream* project's releases: installing an update replaces the
@@ -217,6 +242,7 @@ pub fn status() -> Value {
         "available": g.available.is_some(),
         "downloaded": g.bytes.is_some(),
         "manualInstall": !self_updating(),
+        "needsPermission": install_needs_permission(),
         "source": RELEASES_PAGE,
     });
     if let Some((ver, _)) = &g.available {
@@ -247,6 +273,8 @@ pub fn tray_check(app: &AppHandle) {
                 let ver = v["version"].as_str().unwrap_or("").to_string();
                 if !self_updating() {
                     format!("v{ver} is available. Download it from the releases page.")
+                } else if auto_on(&app) && install_needs_permission() {
+                    format!("v{ver} found. It installs when you quit, or from Settings.")
                 } else if auto_on(&app) {
                     format!("v{ver} found. Installs when you are away.")
                 } else {
@@ -287,6 +315,8 @@ pub fn start(app: AppHandle) {
         .name("updater".into())
         .spawn(move || {
             let t0 = Instant::now();
+            let needs_permission = install_needs_permission();
+            let mut told_ready = false;
             loop {
                 std::thread::sleep(TICK);
                 if !auto_on(&app) {
@@ -302,7 +332,14 @@ pub fn start(app: AppHandle) {
                     let _ = tauri::async_runtime::block_on(async move { check_inner(&app2, true).await });
                 }
                 let ready = st().lock().bytes.is_some();
-                if ready && quiet_moment(scheduler::idle_ms_now(), scheduler::pomodoro_running()) {
+                if ready && needs_permission {
+                    if !told_ready {
+                        told_ready = true;
+                        let ver = st().lock().available.as_ref().map(|(v, _)| v.clone()).unwrap_or_default();
+                        let text = format!("v{ver} is ready. It installs when you quit, or from Settings (Windows asks first).");
+                        winmgr::emit_overlay(&app, "critter:reminder", json!({ "kind": "message", "text": text, "durationMs": 8000 }));
+                    }
+                } else if ready && quiet_moment(scheduler::idle_ms_now(), scheduler::pomodoro_running()) {
                     log("quiet moment: installing");
                     let app2 = app.clone();
                     let _ = tauri::async_runtime::block_on(async move { install_inner(&app2).await });

@@ -217,6 +217,7 @@
   "updates.version": "バージョン {version}。{status}",
   "updates.status.never": "まだ確認していません。",
   "updates.status.downloaded": "v{version} をダウンロード済みです。離席中（または終了時）にインストールされます。",
+  "updates.status.downloadedAsk": "v{version} をダウンロード済みです。CodeCritter の終了時か「インストール」を押すとインストールされます（先に Windows が許可を求めます）。",
   "updates.status.available": "v{version} が利用可能です。",
   "updates.status.error": "確認できませんでした（オフラインですか？）。自動的に再試行します。",
   "updates.status.upToDate": "最新です（{time} に確認）。",
