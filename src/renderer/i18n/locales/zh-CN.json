@@ -217,6 +217,7 @@
   "updates.version": "版本 {version}。{status}",
   "updates.status.never": "尚未检查。",
   "updates.status.downloaded": "v{version} 已下载，将在你离开时（或退出时）安装。",
+  "updates.status.downloadedAsk": "v{version} 已下载。退出 CodeCritter 或点击“安装”时安装（Windows 会先请求许可）。",
   "updates.status.available": "v{version} 可用。",
   "updates.status.error": "无法检查（离线？）。将自动重试。",
   "updates.status.upToDate": "已是最新（检查时间：{time}）。",

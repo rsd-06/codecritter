@@ -184,6 +184,8 @@ export interface UpdateStatus {
    * in-app install. Optional: absent means the platform self-updates (Windows, macOS, Linux AppImage).
    */
   manualInstall?: boolean;
+  /** Installing needs an OS permission prompt (Windows per-machine install), so it waits for quit or the button. */
+  needsPermission?: boolean;
   /**
    * Releases page this build consumes (single source of truth: `updater::RELEASES_PAGE`, which must
    * match `plugins.updater.endpoints`). A build made from a fork consumes the *upstream* project's

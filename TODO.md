@@ -81,6 +81,11 @@ The feature release: new motion and props. New characters moved to v1.0.0; signe
   - Stitch: ears flattened back, big toothy grin, happy side-to-side wiggle
 - [x] Start with the computer: re-register 2 min after launch as well (an update or another copy's uninstall deletes the startup entry, and that can land after the launch check)
 
+## Update 4.2 (v0.4.2): startup and updates on Windows
+
+- [x] Start with Windows: the app now writes its own startup entry for the current user (quoted path), instead of relying on the autostart plugin, which tried the machine-wide key first, wrote the path unquoted and hid every error. On some launches the entry never appeared. Re-checked at launch, after 2 min and hourly; failures go to `autostart.log` in the app's local data folder
+- [x] Updates on Program Files installs (the `.msi`): installing there needs Windows' permission prompt, which nobody answers while away, so the install hung and the installer crashed. These copies now install on quit or from the Settings button, and say so with a bubble and a status line. Per-user installs (`setup.exe`) still install silently while away
+
 ## Verification update 4.5 (v0.4.5)
 
 ### Trusted, signed installers (moved from v0.4)

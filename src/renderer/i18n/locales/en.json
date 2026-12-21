@@ -217,6 +217,7 @@
   "updates.version": "Version {version}. {status}",
   "updates.status.never": "Not checked yet.",
   "updates.status.downloaded": "v{version} is downloaded and installs when you are away (or on quit).",
+  "updates.status.downloadedAsk": "v{version} is downloaded. It installs when you quit CodeCritter or click Install (Windows asks for permission first).",
   "updates.status.available": "v{version} is available.",
   "updates.status.error": "Could not check (offline?). Will retry automatically.",
   "updates.status.upToDate": "Up to date (checked {time}).",

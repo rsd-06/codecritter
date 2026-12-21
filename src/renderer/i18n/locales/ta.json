@@ -217,6 +217,7 @@
   "updates.version": "பதிப்பு {version}. {status}",
   "updates.status.never": "இன்னும் சரிபார்க்கப்படவில்லை.",
   "updates.status.downloaded": "v{version} பதிவிறக்கப்பட்டது; நீங்கள் இல்லாதபோது (அல்லது வெளியேறும்போது) நிறுவப்படும்.",
+  "updates.status.downloadedAsk": "v{version} பதிவிறக்கப்பட்டது. CodeCritter-ஐ மூடும்போது அல்லது Install அழுத்தும்போது நிறுவப்படும் (Windows முதலில் அனுமதி கேட்கும்).",
   "updates.status.available": "v{version} கிடைக்கிறது.",
   "updates.status.error": "சரிபார்க்க முடியவில்லை (ஆஃப்லைனா?). தானாக மீண்டும் முயலும்.",
   "updates.status.upToDate": "புதிய பதிப்பே உள்ளது ({time} மணிக்குச் சரிபார்க்கப்பட்டது).",

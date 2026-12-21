@@ -4,8 +4,8 @@
 #
 # Per release: bump `version` and `sha256` (shasum -a 256 CodeCritter_<version>_universal.dmg).
 cask "codecritter" do
-  version "0.4.1"
-  sha256 "ba2296a6043c3f92ebb2426cc53bba29c9f42f7b0989d7e276c77246775d5a70"
+  version "0.4.2"
+  sha256 "7ca038580b728a527706bd90f11bc67213064b0a0875c8a074ac4ada8b68dfa5"
 
   url "https://github.com/rsd-06/codecritter/releases/download/v#{version}/CodeCritter_#{version}_universal.dmg",
       verified: "github.com/rsd-06/codecritter/"

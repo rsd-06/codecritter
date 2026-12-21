@@ -217,6 +217,7 @@
   "updates.version": "Version {version}. {status}",
   "updates.status.never": "Noch nicht geprüft.",
   "updates.status.downloaded": "v{version} ist heruntergeladen und wird installiert, wenn du nicht da bist (oder beim Beenden).",
+  "updates.status.downloadedAsk": "v{version} ist heruntergeladen. Sie wird beim Beenden von CodeCritter oder über „Installieren“ installiert (Windows fragt vorher nach Erlaubnis).",
   "updates.status.available": "v{version} ist verfügbar.",
   "updates.status.error": "Prüfung nicht möglich (offline?). Es wird automatisch erneut versucht.",
   "updates.status.upToDate": "Auf dem neuesten Stand (geprüft um {time}).",

@@ -217,6 +217,7 @@
   "updates.version": "Versão {version}. {status}",
   "updates.status.never": "Ainda não verificado.",
   "updates.status.downloaded": "A v{version} foi baixada e será instalada quando você estiver ausente (ou ao sair).",
+  "updates.status.downloadedAsk": "A v{version} foi baixada. Ela será instalada quando você fechar o CodeCritter ou clicar em Instalar (o Windows pede permissão antes).",
   "updates.status.available": "A v{version} está disponível.",
   "updates.status.error": "Não foi possível verificar (sem conexão?). Tentaremos novamente automaticamente.",
   "updates.status.upToDate": "Atualizado (verificado às {time}).",

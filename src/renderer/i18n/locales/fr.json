@@ -217,6 +217,7 @@
   "updates.version": "Version {version}. {status}",
   "updates.status.never": "Pas encore vérifié.",
   "updates.status.downloaded": "v{version} est téléchargée et s'installera quand vous serez absent (ou à la fermeture).",
+  "updates.status.downloadedAsk": "v{version} est téléchargée. Elle s'installe quand vous quittez CodeCritter ou cliquez sur Installer (Windows demande d'abord l'autorisation).",
   "updates.status.available": "v{version} est disponible.",
   "updates.status.error": "Vérification impossible (hors ligne ?). Nouvelle tentative automatique.",
   "updates.status.upToDate": "À jour (vérifié à {time}).",

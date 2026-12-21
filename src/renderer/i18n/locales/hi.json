@@ -217,6 +217,7 @@
   "updates.version": "संस्करण {version}। {status}",
   "updates.status.never": "अभी तक जाँचा नहीं गया।",
   "updates.status.downloaded": "v{version} डाउनलोड हो चुका है और आपके दूर होने पर (या बंद करते समय) इंस्टॉल होगा।",
+  "updates.status.downloadedAsk": "v{version} डाउनलोड हो चुका है। यह CodeCritter बंद करने पर या Install दबाने पर इंस्टॉल होगा (Windows पहले अनुमति माँगेगा)।",
   "updates.status.available": "v{version} उपलब्ध है।",
   "updates.status.error": "जाँच नहीं हो सकी (ऑफ़लाइन?)। अपने-आप फिर कोशिश होगी।",
   "updates.status.upToDate": "अप-टू-डेट ({time} पर जाँचा गया)।",
