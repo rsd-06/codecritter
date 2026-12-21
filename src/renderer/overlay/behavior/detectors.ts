@@ -68,8 +68,12 @@ export class ReversalCounter {
   }
 }
 
-/** Petting = >= 3 reversals in 1.5 s while the cursor is over the head region. */
+/** Petting = >= 3 reversals in 1.5 s while the cursor is over the head region, after rubbing steadily
+ *  for PET_SETTLE_S (it takes a moment to start enjoying it; a quick swipe is not a pet). */
 export const PET_REVERSALS = 3;
+export const PET_SETTLE_S = 2;
+/** a pause in the rubbing this long starts the settle-in over */
+const PET_GAP_S = 0.8;
 export const PET_WINDOW_S = 1.5;
 export const PET_MIN_SEG = 4; // logical px
 
@@ -77,6 +81,7 @@ export class PettingDetector {
   private readonly x = new ReversalCounter(PET_MIN_SEG, PET_WINDOW_S);
   private readonly y = new ReversalCounter(PET_MIN_SEG, PET_WINDOW_S);
   private inside = false;
+  private rubSince = -1;
 
   /** (lx, ly) = cursor offset from the head centre in logical stage px. */
   push(lx: number, ly: number, t: number): boolean {
@@ -87,18 +92,24 @@ export class PettingDetector {
         this.y.reset();
       }
       this.inside = false;
+      this.rubSince = -1;
       return false;
     }
     this.inside = true;
     this.x.push(lx, t);
     this.y.push(ly, t);
-    return this.x.count(t) >= PET_REVERSALS || this.y.count(t) >= PET_REVERSALS;
+    const last = Math.max(this.x.last, this.y.last);
+    if (t - last > PET_GAP_S) this.rubSince = -1;
+    else if (this.rubSince < 0) this.rubSince = last;
+    const rubbing = this.x.count(t) >= PET_REVERSALS || this.y.count(t) >= PET_REVERSALS;
+    return rubbing && this.rubSince >= 0 && t - this.rubSince >= PET_SETTLE_S;
   }
 
   reset(): void {
     this.x.reset();
     this.y.reset();
     this.inside = false;
+    this.rubSince = -1;
   }
 }
 

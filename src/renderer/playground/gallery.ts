@@ -28,7 +28,7 @@ const chars = Object.fromEntries(IDS.map((id) => [id, createCharacter(id, DEFAUL
   ReturnType<typeof createCharacter>
 >;
 
-const PROPS: PropName[] = ['cup', 'paper', 'laptop', 'cane', 'note', 'keys'];
+const PROPS: PropName[] = ['cup', 'paper', 'laptop', 'cane', 'note', 'keys', 'saber'];
 
 function render(): void {
   const scale = Number(scaleSel.value);
@@ -52,6 +52,7 @@ function render(): void {
       ctx.imageSmoothingEnabled = false;
       const st = defaultPoseState();
       st.expression = mode === 'expressions' ? (name as ExpressionName) : baseExpr;
+      st.petted = params.get('petted') === '1';
       st.pose = (mode === 'poses' ? name : poseSel.value) as PoseName;
       st.paws = (mode === 'paws' ? name : mode === 'props' && name === 'cup' ? 'hold-cup' : pawsSel.value) as PawPose;
       if (mode === 'props') {
@@ -59,6 +60,7 @@ function render(): void {
         st.propProgress = Number(params.get('progress') ?? 0.7);
         if (name === 'paper') st.paws = 'hold-paper';
         if (name === 'laptop' || name === 'keys') st.paws = 'knead-L';
+        if (name === 'saber') st.paws = 'hold-cup';
       }
       chars[id].draw(ctx, st, 0);
       row.append(c);

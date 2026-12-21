@@ -220,6 +220,16 @@ function buildCane(): Part {
   return makePart(b.rows(), { outlineCh: 'D' });
 }
 
+/** Green lightsaber held up in a ready stance: hilt in both hands at the chest, blade up past the right ear. */
+function buildSaber(): Part {
+  const b = new GridBuilder();
+  b.capsule(38.5, 46.5, 53.5, 19.5, 1.4, 'L');
+  b.capsule(38.5, 46.5, 53.5, 19.5, 0.55, 'W', { over: 'L' });
+  b.capsule(31.5, 53, 38, 47, 1.2, 'G');
+  b.set(33, 51, 'g').set(35, 49, 'g').set(37, 47, 'g');
+  return makePart(b.rows(), { outlineCh: 'g' });
+}
+
 export function createYodaRig(): RigDef {
   return {
     id: 'yoda',
@@ -232,7 +242,7 @@ export function createYodaRig(): RigDef {
     eye: { style: 'sclera', ...EYE, irisR: 1.9, baseLid: 2, browDy: 2, browW: 5 },
     arms: ARMS,
     poses: defaultPoses(),
-    props: { cup: buildCup(29, 47), laptop: buildLaptop(), note: buildNote(47), cane: buildCane(), roll: buildRoll(50) },
+    props: { cup: buildCup(29, 47), laptop: buildLaptop(), note: buildNote(47), cane: buildCane(), roll: buildRoll(50), saber: buildSaber() },
     sheet: { x: 26, y: 54, w: 12 },
     autoProp: 'cane',
     face: { blushY: 37, blushDx: 3, sweat: [41, 27], vein: [36, 24], tearY: 37, steam: [14, 22] },

@@ -172,6 +172,7 @@ const WAG: ReadonlySet<ExpressionName> = new Set(['happy', 'excited', 'proud', '
 const TILT: ReadonlySet<ExpressionName> = new Set(['curious', 'thinking', 'worried']);
 const SAD: ReadonlySet<ExpressionName> = new Set(['worried', 'stressed', 'annoyed', 'sleepy', 'bored', 'dizzy']);
 const WAG_HZ = 6;
+const PET_WAG_HZ = 10;
 
 function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c: FrameCtx) => number } {
   const tails = Object.fromEntries((Object.keys(TAILS) as TailName[]).map((k) => [k, tailPart(TAILS[k])])) as Record<TailName, Part>;
@@ -187,11 +188,15 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
     // mid-hop "fetch": ears fly up, tail up
     airA: { back: [{ part: tails.wagA }], ears: { L: 'flare', R: 'flare' } } as RigFrame,
     airB: { back: [{ part: tails.wagB }], ears: { L: 'flare', R: 'flare' } } as RigFrame,
+    // petted: leans its head into your hand, ears flopped, tongue out, tail going like mad
+    petA: { back: [{ part: tails.wagA }], ears: { L: 'droop', R: 'droop' }, head: { dx: 1, dy: 1 }, mouth: 'tongue' } as RigFrame,
+    petB: { back: [{ part: tails.wagB }], ears: { L: 'droop', R: 'droop' }, head: { dx: 1, dy: 1 }, mouth: 'tongue' } as RigFrame,
   };
   const wagging = (c: FrameCtx): boolean => !!c.name && WAG.has(c.name) && c.st.pose !== 'sleep';
   const frame = (c: FrameCtx): RigFrame | null => {
     const { st, name } = c;
     const phase = Math.floor(c.t * WAG_HZ) % 2;
+    if (st.petted) return Math.floor(c.t * PET_WAG_HZ) % 2 ? F.petA : F.petB;
     if (st.offsetY <= -3) return phase ? F.airA : F.airB;
     if (st.pose === 'sleep') return F.down;
     if (wagging(c)) return phase ? F.wagA : F.wagB;
@@ -201,6 +206,7 @@ function createTouches(): { frame: (c: FrameCtx) => RigFrame | null; motion: (c:
     return F.rest;
   };
   const motion = (c: FrameCtx): number => {
+    if (c.st.petted) return 1 / PET_WAG_HZ - (c.t % (1 / PET_WAG_HZ));
     if (c.st.offsetY <= -3 || wagging(c)) return 1 / WAG_HZ - (c.t % (1 / WAG_HZ));
     return Infinity;
   };

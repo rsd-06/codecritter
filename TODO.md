@@ -71,12 +71,15 @@ The feature release: new motion and props. New characters moved to v1.0.0; signe
 
 ## Update 4.1 (v0.4.1): motion polish
 
-- [ ] Mochi drag, sideways: pulling the critter left or right should stretch it long in the direction of the pull (like the reference image), not only squash; it springs back with a wobble on release, the same way the upward pull does
-- [ ] Mini keyboard: bigger, clearly visible keycaps with strong contrast; plain black or white only, picked per character so it stands out against that character's colours (e.g. white keys under the black cat, black keys under the light characters)
-- [ ] Petting: the critter should only start enjoying it after about 2 s of steady rubbing (today it reacts almost immediately), then hearts and purr as now
-- [ ] Petting reactions per character instead of one shared look:
-  - Yoda: draws his lightsaber and holds it up in a ready stance while being petted
-  - Cat, dog, Stitch: each gets its own petting reaction too (to be designed; today all four look the same)
+- [x] Mochi drag, upward: lifting the critter above where it was grabbed pulls it long and thin (up to 1.6x), it stays stretched while held up and springs back with a wobble on release (0.4.0 only stretched while it was moving, so a lift-and-hold barely showed). Sideways drags no longer stretch the body, they only lean
+- [x] Mini keyboard: one big keycap under each paw, plain white or black picked from the character's coat (white under the cat and Stitch, black under the dog and Yoda); the pressing paw's key goes down
+- [x] Petting: the critter only starts enjoying it after about 2 s of steady rubbing
+- [x] Petting reactions per character:
+  - Yoda: draws a green lightsaber and holds it up in a ready stance (determined face, no hearts)
+  - Cat: pushes its head up into your hand, ears back, eyes squeezed shut, purrs
+  - Dog: leans in, ears flopped, tongue out, tail wagging fast
+  - Stitch: ears flattened back, big toothy grin, happy side-to-side wiggle
+- [x] Start with the computer: re-register 2 min after launch as well (an update or another copy's uninstall deletes the startup entry, and that can land after the launch check)
 
 ## Verification update 4.5 (v0.4.5)
 

@@ -134,6 +134,7 @@ export interface Intent {
   /** posture targets the body eases toward (engine transforms, every character): vertical reach, lean px */
   reach: number;
   bend: number;
+  petted: boolean;
 }
 
 const resetIntent = (i: Intent): void => {
@@ -149,6 +150,7 @@ const resetIntent = (i: Intent): void => {
   i.glance = 1;
   i.reach = 1;
   i.bend = 0;
+  i.petted = false;
 };
 
 /** min(d, until - t) when `until` is in the future */
@@ -184,6 +186,7 @@ export class Brain {
     glance: 1,
     reach: 1,
     bend: 0,
+    petted: false,
   };
   readonly i = this.intent;
   readonly blender: ExpressionBlender;
@@ -873,6 +876,7 @@ export class Brain {
     const t = this.t();
     if (this.shake.dizzy(t)) this.dizzyUntil = t + 2.5;
     this.dragging = false;
+    this.mochi.drop();
     this.sinks.sound.play('drop');
     this.wakeFn();
   }
@@ -1118,6 +1122,7 @@ export class Brain {
     sp.pose = i.pose;
     sp.paws = i.paws;
     sp.prop = i.prop;
+    sp.petted = i.petted;
     sp.propProgress = this.paper;
     sp.expression = this.blender.current;
     sp.mouth = i.mouth;

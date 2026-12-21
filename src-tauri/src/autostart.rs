@@ -31,6 +31,16 @@ fn apply_plugin(app: &AppHandle, enabled: bool) {
     }
 }
 
+/// Register at launch, and once more a little later: an update or an uninstall of another copy removes
+/// the startup entry (the installers delete it), and that can land after this launch already checked.
 pub fn init(app: &AppHandle) {
-    apply(app, store::get_ptr(app, "/autostart").as_bool().unwrap_or(true));
+    let wanted = |app: &AppHandle| store::get_ptr(app, "/autostart").as_bool().unwrap_or(true);
+    apply(app, wanted(app));
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("autostart-recheck".into()).spawn(move || {
+        std::thread::sleep(RECHECK_AFTER);
+        apply(&app, wanted(&app));
+    });
 }
+
+const RECHECK_AFTER: std::time::Duration = std::time::Duration::from_secs(120);

@@ -294,6 +294,21 @@ async function simShake(ms: number): Promise<void> {
   }
   overlay.driver.dragEnd();
 }
+/** What the shell sends while you lift the critter and hold it up: window velocity at ~60 Hz, then release. */
+async function simLift(): Promise<void> {
+  overlay.driver.dragStart();
+  const send = (vy: number): void => bridge.emitMotion({ vx: 0, vy, moving: true });
+  for (let k = 0; k < 18; k++) {
+    send(-420);
+    await sleep(16);
+  }
+  for (let k = 0; k < 90; k++) {
+    send(0);
+    await sleep(16);
+  }
+  overlay.driver.dragEnd();
+  bridge.emitMotion({ vx: 0, vy: 0, moving: false, land: 0.5 });
+}
 async function simMultiAgent(): Promise<void> {
   const ev = (agent: AgentId, type: AgentEventType, session: string): void =>
     bridge.emitAgent({ agent, type, session });
@@ -312,6 +327,7 @@ async function simMultiAgent(): Promise<void> {
 const behRow = row(beh, undefined, 'chips');
 btn(behRow, 'hunt (fast cursor)', () => void simHunt());
 btn(behRow, 'petting', () => void simPetting());
+btn(behRow, 'lift drag', () => void simLift());
 btn(behRow, 'shake drag 1s', () => void simShake(1000));
 btn(behRow, 'shake drag 3s (dizzy)', () => void simShake(3200));
 btn(behRow, 'multi-agent', () => void simMultiAgent());
