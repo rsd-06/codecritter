@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { FixedStepper } from '../engine/spring';
 import { defaultPoseState } from '../engine/types';
 import { AgentTracker } from './agents';
+import type { StretchView } from '../engine/stretchUi';
+import { STRETCH_INTRO_S } from './stretchRoutine';
 import { Brain, TAKEOVER_HOLD_S, type Sinks } from './brain';
 import { ClickFrenzyDetector, FRENZY_HOLD_S, PettingDetector, ReversalCounter } from './detectors';
 import { STRINGS, format, pick, stripName, truncate, type StringKey } from './strings';
@@ -28,6 +30,7 @@ function rig(patch: Partial<Settings> = {}, hour = 12) {
     sounds: [] as string[],
     pomodoro: [] as unknown[],
     note: '',
+    stretch: null as StretchView | null,
   };
   const pose = defaultPoseState();
   const bubbleState = { active: false };
@@ -59,6 +62,7 @@ function rig(patch: Partial<Settings> = {}, hour = 12) {
       purr: (on) => log.sounds.push(on ? 'purr-on' : 'purr-off'),
     },
     setPomodoro: (v) => log.pomodoro.push(v),
+    setStretch: (v) => (log.stretch = v),
     setNote: (t) => {
       log.note = t;
     },
@@ -122,7 +126,7 @@ const lastBubble = (r: ReturnType<typeof rig>): string => r.log.bubbles[r.log.bu
 /* ------------------------------------------------------------------ strings */
 
 describe('strings', () => {
-  const chars = ['stitch', 'yoda', 'cat', 'dog'] as const;
+  const chars = ['stitch', 'yoda', 'cat', 'dog', 'owl', 'frog', 'count'] as const;
   const keys = Object.keys(STRINGS.stitch) as StringKey[];
 
   it('has 3+ variants for every key and character', () => {
@@ -332,7 +336,7 @@ describe('Brain: priorities and interruptions', () => {
 });
 
 describe('Brain: reminder queue', () => {
-  it('stretch + water in the same tick show one after the other, ~6 s apart', () => {
+  it('stretch + water in the same tick: water waits until the stretch break is over', () => {
     const r = rig();
     r.brain.handleReminder({ kind: 'stretch', text: '', durationMs: 6000 });
     r.brain.handleReminder({ kind: 'water', text: '', durationMs: 6000 });
@@ -340,7 +344,9 @@ describe('Brain: reminder queue', () => {
     r.advance(3);
     expect(r.log.bubbles.length).toBe(1);
     expect(r.brain.reminder.kind).toBe('stretch');
-    r.advance(3.5);
+    r.advance(15);
+    expect(r.brain.reminder.kind).toBe('stretch');
+    r.advance(8);
     expect(r.log.bubbles.length).toBe(2);
     expect(r.brain.reminder.kind).toBe('water');
     r.advance(10);
@@ -383,10 +389,26 @@ describe('Brain: reminders', () => {
     expect(r.pose.scale).toBeGreaterThan(1.3);
     expect(r.pose.scale).toBeLessThanOrEqual(1.5);
     expect(lastBubble(r)).toContain('Sam');
-    r.advance(8);
+    const paws = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      r.advance(0.5);
+      paws.add(r.pose.paws);
+    }
+    expect([...paws]).toEqual(expect.arrayContaining(['up', 'side-L', 'side-R', 'roll', 'toes']));
+    r.advance(6);
     expect(r.brain.stateId).toBe('idle');
     r.advance(2);
     expect(r.pose.scale).toBeCloseTo(1, 1);
+  });
+
+  it('a click ends the stretch break early', () => {
+    const r = rig();
+    r.brain.handleReminder({ kind: 'stretch', text: '', durationMs: 6000 });
+    r.advance(3);
+    expect(r.brain.stateId).toBe('reminder');
+    r.brain.acknowledge();
+    r.advance(0.3);
+    expect(r.brain.stateId).toBe('idle');
   });
 
   it('water holds a cup, message uses its own text with a chirp', () => {
@@ -639,6 +661,27 @@ describe('Brain: mochi drag deformation', () => {
     expect(r.brain.fps()).toBe(12);
     expect(Math.abs(r.pose.lean ?? 0)).toBe(0);
   });
+
+  it('a late landing event from the previous drop does not cancel the pull of a new grab', () => {
+    const r = rig();
+    r.brain.dragStart();
+    r.brain.handleMotion({ vx: 0, vy: 0, moving: false, land: 0.8 }); // queued before the re-grab
+    r.brain.handleMotion({ vx: 0, vy: -20, moving: true, pull: 2 });
+    r.advance(1.2);
+    expect(r.pose.pull).toBeGreaterThan(1.8);
+  });
+
+  it('the pull comes back even when most motion samples are lost', () => {
+    const r = rig();
+    r.brain.dragStart();
+    r.advance(0.5);
+    r.brain.handleMotion({ vx: 0, vy: 0, moving: true, pull: 2.1 });
+    r.advance(1.5);
+    expect(r.pose.pull).toBeGreaterThan(1.9);
+    r.brain.dragEnd();
+    r.advance(3);
+    expect(r.pose.pull).toBeCloseTo(1, 1);
+  });
 });
 
 describe('Brain: stretch takeover', () => {
@@ -651,16 +694,31 @@ describe('Brain: stretch takeover', () => {
     r.advance(0.5);
     expect(r.brain.stateId).toBe('takeover');
     r.brain.handleTakeover('arrived');
-    r.advance(1);
-    expect(r.pose.pose).toBe('stretch');
+    r.advance(STRETCH_INTRO_S + 2);
+    expect(r.log.stretch?.label).toBe('Reach up high');
     expect(r.pose.paws).toBe('up');
+    expect(r.pose.pull).toBeGreaterThan(1.3);
+    r.advance(5);
+    expect(r.log.stretch?.label).toBe('Lean left');
+    expect(r.pose.lean).toBeLessThan(-6);
     r.brain.acknowledge();
+    expect(r.log.stretch).toBeNull();
     expect(ends).toBe(1);
     r.brain.acknowledge();
     expect(ends).toBe(1);
     r.brain.handleTakeover('home');
     r.advance(2);
     expect(r.brain.stateId).not.toBe('takeover');
+  });
+
+  it('praises you at the end and takes the panel down', () => {
+    const r = rig();
+    r.brain.handleTakeover('travel');
+    r.brain.handleTakeover('arrived');
+    r.advance(TAKEOVER_HOLD_S - 1);
+    expect(r.log.stretch).toBeNull();
+    expect(r.log.emits).toContain('sparkle');
+    expect(r.log.bubbles).toHaveLength(1);
   });
 
   it('goes home on its own after the hold time', () => {
@@ -737,8 +795,8 @@ describe('Brain: petting / purr', () => {
     const r = rig();
     r.advance(0.2);
     rub(r, 14, 8);
-    expect(r.brain.stateId).not.toBe('purr'); // under 2 s: not enjoying it yet
-    rub(r, 14, 12);
+    expect(r.brain.stateId).not.toBe('purr'); // a second in: not enjoying it yet
+    rub(r, 14, 7);
     expect(r.brain.stateId).toBe('purr');
     expect(r.brain.i.expression).toBe('love');
     expect(r.log.emits).toContain('heart');

@@ -1,6 +1,6 @@
 pkgbase = codecritter-bin
 	pkgdesc = Open-source pixel desktop companion (Stitch & Yoda) for developers - prebuilt release
-	pkgver = 0.4.2
+	pkgver = 1.0.0
 	pkgrel = 1
 	url = https://github.com/rsd-06/codecritter
 	arch = x86_64
@@ -16,11 +16,11 @@ pkgbase = codecritter-bin
 	optdepends = nodejs: run agent hooks through the bundled critter-hook.mjs (a curl script is used otherwise)
 	optdepends = jq: include the prompt text in agent hook events
 	optdepends = xorg-xwayland: required on Wayland sessions (CodeCritter runs through XWayland)
-	provides = codecritter=0.4.2
+	provides = codecritter=1.0.0
 	conflicts = codecritter
 	options = !strip
 	options = !debug
-	source_x86_64 = codecritter-0.4.2-amd64.deb::https://github.com/rsd-06/codecritter/releases/download/v0.4.2/CodeCritter_0.4.2_amd64.deb
-	sha256sums_x86_64 = f80e62696f2d12323123a4ab52b830314c9bee2c6eee7416348a8ffe2e80e9d0
+	source_x86_64 = codecritter-1.0.0-amd64.deb::https://github.com/rsd-06/codecritter/releases/download/v1.0.0/CodeCritter_1.0.0_amd64.deb
+	sha256sums_x86_64 = cdc61d94a500f385275b7fb8de70e6dce1557cdbfa056a070879f111cdc9d7f7
 
 pkgname = codecritter-bin

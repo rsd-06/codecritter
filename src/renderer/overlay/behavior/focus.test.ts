@@ -18,7 +18,7 @@ import { Brain, type Sinks } from './brain';
 import { FOCUS_STRINGS, WHAT, formatFocus, type FocusStringKey } from './focusStrings';
 import { perchGrow } from './focus';
 
-const CHARS: CharacterId[] = ['stitch', 'yoda', 'cat', 'dog'];
+const CHARS: CharacterId[] = ['stitch', 'yoda', 'cat', 'dog', 'owl', 'frog', 'count'];
 
 function rig(patch: Partial<Settings> = {}) {
   let T = 1000;
@@ -52,6 +52,7 @@ function rig(patch: Partial<Settings> = {}) {
       purr: () => undefined,
     },
     setPomodoro: () => undefined,
+      setStretch: () => undefined,
     setNote: () => undefined,
   };
   let seed = 3;

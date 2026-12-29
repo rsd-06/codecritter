@@ -127,8 +127,7 @@ export function makeT(locale: LocaleCode): TFunction {
 
 /**
  * Map one BCP-47 tag to a shipped locale, or null. Chain: exact -> known regional alias -> same base language.
- * pt / pt-PT -> pt-BR; zh / zh-Hans / zh-SG -> zh-CN; zh-TW / zh-HK / zh-Hant have no catalog yet -> null (English)
- * until a Traditional Chinese catalog is added.
+ * pt / pt-PT -> pt-BR; zh / zh-Hans / zh-SG -> zh-CN; zh-HK / zh-MO / zh-Hant -> zh-TW.
  */
 export function matchLocale(tag: string): LocaleCode | null {
   const norm = tag
@@ -143,7 +142,7 @@ export function matchLocale(tag: string): LocaleCode | null {
   const [base, ...rest] = lower.split('-');
   if (base === 'zh') {
     const traditional = rest.some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant');
-    return traditional ? null : 'zh-CN';
+    return traditional ? 'zh-TW' : 'zh-CN';
   }
   if (base === 'pt') return 'pt-BR';
   return LOCALE_CODES.find((c) => c.toLowerCase() === base) ?? null;

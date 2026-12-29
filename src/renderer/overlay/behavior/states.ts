@@ -4,6 +4,7 @@
 import type { ReminderKind } from '@shared/types';
 import type { Brain } from './brain';
 import { FocusState } from './focusState';
+import { STRETCH_INTRO_S } from './stretchRoutine';
 import { agentLabel, pick, truncate } from './strings';
 
 export type StateId =
@@ -48,6 +49,8 @@ export const STATE_ORDER: readonly StateId[] = [
 
 export const BORED_AFTER_MS = 120_000;
 export const SLEEP_AFTER_MS = 300_000;
+/** The frog drops off long before the others. */
+const sleepAfter = (b: Brain): number => (b.character === 'frog' ? 150_000 : SLEEP_AFTER_MS);
 export const OVERHEAT_AFTER_S = 3;
 export const PAPER_ROLLBACK_AFTER_S = 4;
 /** The scroll reaction is always shown at least this long after the last wheel event. */
@@ -163,10 +166,8 @@ class Reminder extends Base {
     const i = b.i;
     switch (k) {
       case 'stretch':
-        i.pose = 'stretch';
-        i.paws = 'up';
+        b.stretchPose(STRETCH_INTRO_S + (b.t() - b.stateSince), false);
         i.grow = 1.4;
-        i.expression = 'happy';
         break;
       case 'water':
         i.paws = 'hold-cup';
@@ -196,7 +197,7 @@ class Reminder extends Base {
     b.reminder.kind = null;
   }
   animates(b: Brain): boolean {
-    return b.reminder.kind === 'message';
+    return b.reminder.kind === 'message' || b.reminder.kind === 'stretch';
   }
   nextEvent(b: Brain): number {
     return Math.max(0.05, b.reminder.until - b.t());
@@ -560,7 +561,7 @@ class Bored extends Base {
   private nextYawn = 0;
   private yawnUntil = 0;
   wants(b: Brain): boolean {
-    return b.settings.reactions.sleep && b.idleMs >= BORED_AFTER_MS && b.idleMs < SLEEP_AFTER_MS;
+    return b.settings.reactions.sleep && b.idleMs >= BORED_AFTER_MS && b.idleMs < sleepAfter(b);
   }
   enter(b: Brain): void {
     this.nextYawn = b.t() + 2;
@@ -595,7 +596,7 @@ class Sleep extends Base {
   private flip = 0;
   private snored = false;
   wants(b: Brain): boolean {
-    return b.settings.reactions.sleep && b.idleMs >= SLEEP_AFTER_MS;
+    return b.settings.reactions.sleep && b.idleMs >= sleepAfter(b);
   }
   enter(b: Brain): void {
     this.nextZ = b.t() + 5;

@@ -98,6 +98,51 @@ export const FOCUS_STRINGS: Record<CharacterId, Record<FocusStringKey, readonly 
     left: ['Yay, you left it! Woof!', 'Good job leaving, {name}!', 'Away from it! So proud!'],
     dragged: ['Whoa! Okay okay! 5 min!', 'Wheee! Carry me! Back in 5!', 'Okay! I will go! Woof!'],
   },
+  // bookish and kind
+  owl: {
+    nudge: ['{min} min of {what}, {name}. Hoo.', 'Ahem. {min} min of {what}.', 'You have been {what} for {min} min.', 'My notes say: {min} min of {what}.'],
+    nudgeDaily: ['Your daily limit, {name}. Hoo.', '{min} min today. I kept count.', 'Enough for one day, {name}.'],
+    arrive: ['Hoo! I shall wait right here.', 'Excuse me. I perch here now.', 'A visit from your owl, {name}.'],
+    nag: ['I am still watching, {name}.', 'A wise one would stop here.', 'Shall we go back, {name}?'],
+    hint: ['Click me to stop it.', 'Click me to cancel, {name}.', 'One click saves the tab.'],
+    cancelled: ['Very well. The tab stays.', 'Cancelled. A fair choice.', 'Saved, {name}. Just in time.'],
+    closed: ['Closed, like a finished book.', 'The tab is shut. Onward!', 'Done. Back to it, {name}.'],
+    back: ['Splendid. Back to work, {name}.', 'A wise choice, {name}!', 'Hoo-ray for focus!'],
+    stop: ['As you wish. No more nudges.', 'Understood. I fly home.', 'I shall trust you, {name}.'],
+    snooze: ['Five minutes. I have a watch.', 'Five more, then, {name}.', 'Five min. I read meanwhile.'],
+    left: ['Well done leaving it, {name}.', 'Wisely left. Hoo!', 'That took will. Bravo.'],
+    dragged: ['Oh! Very well. Five min.', 'Relocated! Back in five.', 'Hoo! I will go. Five min.'],
+  },
+  // sleepy, never in a hurry
+  frog: {
+    nudge: ['{min} min of {what}... ribbit.', 'Mmm. {min} min of {what}, {name}.', 'You drifted: {min} min of {what}.', '{name}... {min} min of {what}.'],
+    nudgeDaily: ['Daily limit... ribbit, {name}.', '{min} min today. Big pond.', 'That is enough for today.'],
+    arrive: ['Plop. I live here now.', 'Hi. I sat on your tab.', '*plop* Hello, {name}.'],
+    nag: ['Still here... still a frog.', 'Hop back to work, {name}?', 'I can sit here all day.'],
+    hint: ['Tap me to stop... ribbit.', 'Click the frog to cancel.', 'Click me, {name}. Quick-ish.'],
+    cancelled: ['Okay. The tab floats on.', 'Phew... that was fast.', 'Saved. Back to blinking.'],
+    closed: ['Gulp. Tab gone.', 'Plop. Closed it, {name}.', 'Yum. One tab less.'],
+    back: ['Hop hop, back to work!', 'Good. I can nap now.', 'Nice hop, {name}.'],
+    stop: ['Okay... no more nudges.', 'I will float away, then.', 'Fine by me. Zzz.'],
+    snooze: ['Five min... I will nap.', 'Okay. Five more. Zzz.', 'Five min. Wake me, {name}.'],
+    left: ['You hopped away. Nice.', 'Good leap, {name}.', 'Calm water again. Ahh.'],
+    dragged: ['Whoa... okay. Five min.', 'Ribbit! Going, going.', 'Carried off. Back in five.'],
+  },
+  // theatrical and very polite
+  count: {
+    nudge: ['{min} min of {what}! The horror!', '{name}! {min} min of {what}!', 'Ve have been {what} {min} min!', 'Alas! {min} min of {what}, {name}.'],
+    nudgeDaily: ['The daily limit has fallen!', '{min} min today, {name}! Gasp!', 'Enough! The day is spent.'],
+    arrive: ['Good evening. I have arrived!', 'I vas invited. By your tab.', 'Behold! I stand on your tab!'],
+    nag: ['I am immortal. I can vait.', 'Vork calls, {name}! Hear it?', 'Still here! Still dramatic!'],
+    hint: ['Click to break the spell!', 'Click me, {name}! Hurry!', 'One click stops me!'],
+    cancelled: ['Mercy! The tab lives on!', 'Spared! You are kind, {name}.', 'Curses! Vell, vell. It stays.'],
+    closed: ['The tab is dust! Bleh!', 'Gone, vith a puff of smoke!', 'It is done. To vork, {name}!'],
+    back: ['Bravo! You return to vork!', 'The spell is broken, {name}!', 'Such discipline! I bow.'],
+    stop: ['I vithdraw. Good night!', 'As you command, {name}.', 'No more nudges. My vord.'],
+    snooze: ['Five minutes, {name}! Tick tock!', 'Five more. I count them all.', 'Five min. Then I rise again!'],
+    left: ['You escaped it, {name}! Bravo!', 'Free at last! Vonderful!', 'A noble exit, {name}.'],
+    dragged: ['Unhand me! Fine, five min.', 'Vhoosh! I return in five!', 'My cape! Very vell, five min.'],
+  },
 };
 
 export const WHAT: Record<FocusCategory, string> = { shortVideo: 'scrolling', video: 'watching', games: 'playing' };

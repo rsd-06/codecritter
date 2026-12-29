@@ -10,6 +10,7 @@ import ja from './locales/ja.json';
 import ptBR from './locales/pt-BR.json';
 import ta from './locales/ta.json';
 import zhCN from './locales/zh-CN.json';
+import zhTW from './locales/zh-TW.json';
 
 /** Every translatable key (keys starting with "_" are catalog metadata, not messages). */
 export type MessageKey = Exclude<keyof typeof en, `_${string}`>;
@@ -29,7 +30,7 @@ function defineLocale<T extends Catalog>(
   return c;
 }
 
-export const LOCALE_CODES = ['en', 'hi', 'ta', 'es', 'de', 'fr', 'ja', 'pt-BR', 'zh-CN'] as const;
+export const LOCALE_CODES = ['en', 'hi', 'ta', 'es', 'de', 'fr', 'ja', 'pt-BR', 'zh-CN', 'zh-TW'] as const;
 export type LocaleCode = (typeof LOCALE_CODES)[number];
 
 export const CATALOGS: Record<LocaleCode, Catalog> = {
@@ -42,6 +43,7 @@ export const CATALOGS: Record<LocaleCode, Catalog> = {
   ja: defineLocale(ja),
   'pt-BR': defineLocale(ptBR),
   'zh-CN': defineLocale(zhCN),
+  'zh-TW': defineLocale(zhTW),
 };
 
 export const isLocaleCode = (s: string): s is LocaleCode =>

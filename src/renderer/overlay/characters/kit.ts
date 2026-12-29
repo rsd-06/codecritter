@@ -14,7 +14,8 @@ import {
   type ColorMap,
   type Part,
 } from '../engine/rig';
-import { FEET_Y } from '../engine/types';
+import { pullRows, pullY, type PullShape } from '../engine/pull';
+import { BOX_Y, FEET_Y } from '../engine/types';
 import type {
   BrowKind,
   CharAnchors,
@@ -111,6 +112,10 @@ export interface RigFrame {
   mouth?: MouthName;
   /** multiplies the eye openness (slow blink) */
   eyeOpen?: number;
+  /** a different look for each eye [left, right], drawn even while asleep */
+  eyeKinds?: readonly [EyeKind, EyeKind];
+  /** hang from the feet */
+  upsideDown?: boolean;
 }
 
 export interface FrameCtx {
@@ -170,6 +175,8 @@ export interface RigDef {
   headCy: number;
   /** half width of the ground shadow */
   shadowW: number;
+  /** sleeps hanging upside down (its frame() returns `upsideDown` for the sleep pose) */
+  hangs?: boolean;
   /** optional per-frame touches (tail, loaf, tilt); must be cheap and allocation-light */
   frame?(c: FrameCtx): RigFrame | null;
   /** seconds until frame() changes on its own (wag/flick/slow blink); Infinity/absent = static */
@@ -177,6 +184,9 @@ export interface RigDef {
 }
 
 export { FEET_Y };
+
+/** Rows from here down are feet: they stay put while the body is pulled long. */
+const FOOT_Y = 59;
 
 /* ---------------------------------------------------------------- small sprites ---- */
 
@@ -232,6 +242,40 @@ export function buildArms(spec: ArmSpec): Map<string, Part> {
   for (const [name, p] of Object.entries(spec.poses)) {
     out.set(`${name}:L`, buildArm(spec, p.L[0], p.L[1]));
     out.set(`${name}:R`, buildArm(spec, p.R[0], p.R[1]));
+  }
+  for (const [name, p] of Object.entries(sharedPoses(spec))) {
+    out.set(`${name}:L`, buildArm(spec, p.L[0], p.L[1]));
+    out.set(`${name}:R`, buildArm(spec, p.R[0], p.R[1]));
+  }
+  return out;
+}
+
+/** Frames of the shoulder roll. */
+const ROLL_N = 8;
+/** How far the critter stands up over its keys while typing. */
+const TYPE_LIFT = 6;
+
+/** Arm poses every character gets, worked out from where its shoulders are. */
+function sharedPoses(spec: ArmSpec): Record<string, { L: [Pt, Pt]; R: [Pt, Pt] }> {
+  const s = spec.poses['down']!.L[0];
+  const both = (l: [Pt, Pt]): { L: [Pt, Pt]; R: [Pt, Pt] } => ({ L: l, R: mirrorArm(l) });
+  const hip: [Pt, Pt] = [s, [s[0] - 6, s[1] + 5]];
+  const over: [Pt, Pt] = [s, [19, 20]];
+  // typing: the arms are drawn with the lifted body, so aim that much lower
+  const key = (side: 'L' | 'R', down: boolean): [Pt, Pt] => {
+    const to = keyPaw(side, down);
+    return [side === 'L' ? s : mx(s), [to[0], to[1] + TYPE_LIFT]];
+  };
+  const out: Record<string, { L: [Pt, Pt]; R: [Pt, Pt] }> = {
+    'side-L': { L: hip, R: mirrorArm(over) },
+    'side-R': { L: over, R: mirrorArm(hip) },
+    toes: both([s, [s[0] - 3, 60]]),
+    'type-L': { L: key('L', true), R: key('R', false) },
+    'type-R': { L: key('L', false), R: key('R', true) },
+  };
+  for (let k = 0; k < ROLL_N; k++) {
+    const a = (k / ROLL_N) * Math.PI * 2;
+    out[`roll${k}`] = both([s, [s[0] - 8 - Math.cos(a) * 2.5, s[1] - 4 - Math.sin(a) * 5]]);
   }
   return out;
 }
@@ -426,13 +470,16 @@ function drawEyes(
   t: number,
   brows: BrowKind = 'none',
   eyeDy: readonly [number, number] = [0, 0],
+  kinds?: readonly [EyeKind, EyeKind],
 ): void {
   for (const side of [-1, 1] as const) {
+    const k = kinds ? kinds[side < 0 ? 0 : 1] : kind;
+    const o = kinds ? 1 : open;
     const cx = (side < 0 ? spec.lx : spec.rx) + dx;
     const cy = spec.cy + dy + (side < 0 ? eyeDy[0] : eyeDy[1]);
-    const lx = eyeLookX(kind, lookX, conv, side);
-    if (spec.style === 'solid') drawSolidEye(ctx, spec, kind, open, lx, lookY, colors, cx, cy, side, t);
-    else drawScleraEye(ctx, spec, kind, open, lx, lookY, colors, cx, cy, t, side, brows);
+    const lx = eyeLookX(k, lookX, conv, side);
+    if (spec.style === 'solid') drawSolidEye(ctx, spec, k, o, lx, lookY, colors, cx, cy, side, t);
+    else drawScleraEye(ctx, spec, k, o, lx, lookY, colors, cx, cy, t, side, brows);
   }
 }
 
@@ -727,6 +774,15 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
   };
 
   const metrics = computeMetrics(def);
+  // a pull gives way between the head and the feet, and never past the top of the stage
+  const pullShape: PullShape = {
+    top: metrics.top,
+    neck: Math.min(FOOT_Y - 6, def.head.oy + def.head.rows.length),
+    foot: FOOT_Y,
+  };
+  const maxPull = (FOOT_Y + BOX_Y - 2) / (FOOT_Y - metrics.top);
+  const flipSum = metrics.top + FEET_Y + 1;
+  const pullOf = (st: PoseState): number => Math.max(1, Math.min(maxPull / Math.max(1, st.scale), st.pull ?? 1));
 
   /** Destination rect of the 64x64 scratch box (squash/scale about the feet anchor, whole pixels). */
   const blitRect = (st: PoseState): { dx0: number; dy0: number; dw: number; dh: number } => {
@@ -749,9 +805,19 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       const r = blitRect({ ...st, offsetX: 0, offsetY: 0 });
       const kx = r.dw / 64;
       const ky = r.dh / 64;
-      const P = (x: number, y: number): Pt2 => ({ x: r.dx0 + x * kx, y: r.dy0 + y * ky });
+      const pull = pullOf(st);
+      const P = (x: number, y: number): Pt2 => ({ x: r.dx0 + x * kx, y: r.dy0 + pullY(y, pull, pullShape) * ky });
       const hdx = pp.headDx;
       const hdy = pp.headDy;
+      if (def.hangs && st.pose === 'sleep') {
+        const F = (x: number, y: number): Pt2 => ({ x, y: flipSum - y });
+        return {
+          headTop: metrics.top,
+          head: F(32 + hdx, def.headCy + hdy),
+          eyes: [F(def.eye.lx + hdx, def.eye.cy + hdy), F(def.eye.rx + hdx, def.eye.cy + hdy)],
+          eyeR: Math.min(def.eye.hw, def.eye.hh),
+        };
+      }
       return {
         headTop: P(32, metrics.top + hdy).y,
         head: P(32 + hdx, def.headCy + hdy),
@@ -779,19 +845,23 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       const mouth = st.mouth ?? fr?.mouth ?? ex.mouth;
       const pp = def.poses[st.pose];
       const br = breathFrame(st.pose, t);
-      const bodyDy = pp.bodyDy + (st.pose === 'sleep' ? Math.min(br, 1) : 0);
-      const headDy = pp.headDy + (br > 0 ? 1 : 0) + (fr?.head?.dy ?? 0);
-      const hdx = pp.headDx + (fr?.head?.dx ?? 0);
+      // typing: up on the front legs, head leaning over the key being pressed
+      const typing = st.prop === 'keys' && (st.paws === 'knead-L' || st.paws === 'knead-R');
+      const lift = typing ? TYPE_LIFT : 0;
+      const bodyDy = pp.bodyDy - lift + (st.pose === 'sleep' ? Math.min(br, 1) : 0);
+      const headDy = pp.headDy - lift + (typing ? 1 : 0) + (br > 0 ? 1 : 0) + (fr?.head?.dy ?? 0);
+      const hdx = pp.headDx + (typing ? (st.paws === 'knead-L' ? -1 : 1) : 0) + (fr?.head?.dx ?? 0);
       const layer = (l: Layer): void =>
         blit(l.part, (l.dx ?? 0) + (l.at === 'head' ? hdx : 0), (l.dy ?? 0) + (l.at === 'head' ? headDy : l.at === 'fixed' ? 0 : bodyDy));
 
       sctx.clearRect(0, 0, 64, 64);
 
       if (fr?.back) for (const l of fr.back) layer(l);
+      const armsBehind = st.paws === 'up' || st.paws === 'side-L' || st.paws === 'side-R';
 
       // ears (behind head), follow the head
       // raised arms need clear space: fold the ears back while stretching
-      const fold = (e: EarPose): EarPose => (st.paws === 'up' && (e === 'neutral' || e === 'perk') ? 'back' : e);
+      const fold = (e: EarPose): EarPose => (armsBehind && (e === 'neutral' || e === 'perk') ? 'back' : e);
       const earL = fold(fr?.ears?.L ?? ex.ears);
       const earR = fold(fr?.ears?.R ?? ex.ears);
       blit(def.ears[earL].L, hdx, headDy);
@@ -807,11 +877,13 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       if (feet) blit(feet, 0, 0);
 
       const armKey = (side: 'L' | 'R'): string => {
-        const name = st.paws === 'wave' ? `wave${Math.floor(t * 4) % 2}` : st.paws;
+        let name: string = st.paws;
+        if (name === 'wave') name = `wave${Math.floor(t * 4) % 2}`;
+        else if (name === 'roll') name = `roll${Math.floor(t * 6) % ROLL_N}`;
+        else if (typing) name = name.replace('knead', 'type');
         return `${name}:${side}`;
       };
       const armDy = st.paws === 'chin' ? headDy : bodyDy;
-      const armsBehind = st.paws === 'up';
       const drawArms = (): void => {
         if (fr?.arms === false) return;
         for (const side of ['L', 'R'] as const) {
@@ -841,6 +913,7 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
         t,
         ex.brows,
         fr?.eyeDy,
+        fr?.eyeKinds,
       );
       // lid-brow characters (the cat) show brows through the lid slant instead
       if (!def.eye.lidBrows) drawBrows(sctx, def.eye, ex.brows, C, hdx, headDy);
@@ -880,7 +953,22 @@ export function createRigCharacter(def: RigDef, initial: Palette): Character {
       const { dx0, dy0, dw, dh } = blitRect(st);
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(scratch, dx0, dy0, dw, dh);
+      if (fr?.upsideDown) {
+        // swap the feet and the top of the head, so it hangs in the space it stands in
+        ctx.translate(0, flipSum);
+        ctx.scale(1, -1);
+      }
+      const pull = pullOf(st);
+      if (pull <= 1) ctx.drawImage(scratch, dx0, dy0, dw, dh);
+      else {
+        const cx = dx0 + dw / 2;
+        for (const r of pullRows(pull, pullShape)) {
+          const a = Math.round(dy0 + (r.y0 * dh) / 64);
+          const b = Math.round(dy0 + (r.y1 * dh) / 64);
+          const w = Math.round((dw * r.kx) / 2) * 2;
+          if (b > a) ctx.drawImage(scratch, 0, r.y, 64, 1, Math.round(cx - w / 2), a, w, b - a);
+        }
+      }
       ctx.restore();
     },
   };
@@ -896,37 +984,54 @@ export function keyInkFor(body: string): 'white' | 'black' {
 }
 
 const KEY_LOOK = {
-  white: { face: '#ffffff', side: '#b9bcc6', edge: '#000000' },
-  black: { face: '#2b2b2b', side: '#000000', edge: '#000000', shine: '#5a5a5a' },
+  white: { top: '#c9ccd4', shine: '#eef0f4', front: '#8a8e99', side: '#666a75', edge: '#17171d' },
+  black: { top: '#4b4e59', shine: '#7d818e', front: '#2b2d35', side: '#1b1c22', edge: '#0a0a0d' },
 } as const;
-const KEY_W = 11;
-/** key centres either side of the middle: under each front paw, with a 2 px gap between the keys */
-const KEY_DX = 6.5;
+/** width of a key's front, rows of its top face, and how far that face slants back to the right */
+const KEY_W = 14;
+const KEY_TOP = 5;
+const KEY_SLANT = 3;
+const KEY_X = { L: 15, R: 32 } as const;
+/** first row of the top face: a key at rest stands tall, a pressed one is pushed into the ground */
+const KEY_Y = { up: 50, down: 55 } as const;
 
-/**
- * One big keycap on the ground under each front paw (typing). The key under the pressing paw is pushed
- * in. Plain black or white per character (keyInkFor), so it reads clearly on that character's coat.
- */
-function drawKeys(g: CanvasRenderingContext2D, paws: PoseState['paws'], ink: 'white' | 'black'): void {
-  const look = KEY_LOOK[ink];
-  for (const [cx, down] of [
-    [32 - KEY_DX, paws === 'knead-L'],
-    [32 + KEY_DX, paws === 'knead-R'],
-  ] as const) {
-    const x = Math.round(cx - KEY_W / 2);
-    const top = FEET_Y - (down ? 3 : 5);
-    const bottom = FEET_Y + 1;
-    g.fillStyle = look.edge;
-    g.fillRect(x, top, KEY_W, bottom - top + 1);
-    g.fillStyle = look.side;
-    g.fillRect(x + 1, top + 1, KEY_W - 2, bottom - top - 1);
-    g.fillStyle = look.face;
-    g.fillRect(x + 1, top + 1, KEY_W - 2, down ? 2 : 3);
-    if ('shine' in look) {
-      g.fillStyle = look.shine;
-      g.fillRect(x + 2, top + 1, KEY_W - 4, 1);
-    }
+/** Where a paw rests on its key (middle of the top face). */
+const keyPaw = (side: 'L' | 'R', down: boolean): Pt => [
+  KEY_X[side] + (KEY_W + KEY_SLANT) / 2,
+  (down ? KEY_Y.down : KEY_Y.up) + 1.4,
+];
+
+/** One chunky keycap seen from the front and slightly above: lit top, front wall, dark right side. */
+function drawKey(g: CanvasRenderingContext2D, x: number, y: number, ink: 'white' | 'black'): void {
+  const c = KEY_LOOK[ink];
+  const bottom = FEET_Y + 1;
+  const row = (color: string, rx: number, ry: number, w: number): void => {
+    g.fillStyle = color;
+    g.fillRect(rx, ry, w, 1);
+  };
+  const shift = (j: number): number => Math.round((KEY_SLANT * (KEY_TOP - 1 - j)) / (KEY_TOP - 1));
+  // silhouette first, one pixel bigger all round, so the key reads on any desktop
+  row(c.edge, x + KEY_SLANT + 1, y - 1, KEY_W - 2);
+  for (let j = 0; j < KEY_TOP; j++) row(c.edge, x + shift(j) - 1, y + j, KEY_W + KEY_SLANT - shift(j) + 2);
+  for (let r = y + KEY_TOP; r <= bottom; r++) {
+    const left = r === bottom ? 1 : 0;
+    row(c.edge, x - 1 + left, r, KEY_W + 2 - left + Math.max(0, KEY_SLANT - Math.max(0, r - bottom + KEY_SLANT)));
   }
+  for (let j = 0; j < KEY_TOP; j++) {
+    row(c.side, x + shift(j), y + j, KEY_W + KEY_SLANT - shift(j));
+    row(c.top, x + shift(j), y + j, KEY_W);
+  }
+  row(c.shine, x + KEY_SLANT, y, KEY_W);
+  row(c.shine, x, y + KEY_TOP - 1, KEY_W);
+  for (let r = y + KEY_TOP; r < bottom; r++) {
+    row(c.side, x + KEY_W, r, Math.max(0, KEY_SLANT - Math.max(0, r - bottom + KEY_SLANT)));
+    row(c.front, x, r, KEY_W);
+  }
+}
+
+/** A big keycap under each front paw while typing; the pressing paw's key is pushed down. */
+function drawKeys(g: CanvasRenderingContext2D, paws: PoseState['paws'], ink: 'white' | 'black'): void {
+  for (const side of ['L', 'R'] as const) drawKey(g, KEY_X[side], paws === `knead-${side}` ? KEY_Y.down : KEY_Y.up, ink);
 }
 
 /** Static metrics from the parts: top-most pixel (head, hair, neutral ears) and peek depth. */

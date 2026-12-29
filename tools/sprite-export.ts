@@ -25,6 +25,8 @@ interface State {
   op: string;
   tx: number;
   ty: number;
+  /** 1, or -1 while drawing upside down */
+  sy: number;
 }
 
 class SoftCanvas {
@@ -56,7 +58,7 @@ function parseColor(c: string): [number, number, number] {
 
 class SoftCtx {
   imageSmoothingEnabled = false;
-  private s: State = { fill: [0, 0, 0], alpha: 1, op: 'source-over', tx: 0, ty: 0 };
+  private s: State = { fill: [0, 0, 0], alpha: 1, op: 'source-over', tx: 0, ty: 0, sy: 1 };
   private stack: State[] = [];
   constructor(public canvas: SoftCanvas) {}
   set fillStyle(c: string) {
@@ -77,7 +79,14 @@ class SoftCtx {
   }
   translate(x: number, y: number): void {
     this.s.tx += x;
-    this.s.ty += y;
+    this.s.ty += y * this.s.sy;
+  }
+  /** Only mirroring is needed: whole pixels stay whole pixels. */
+  scale(_x: number, y: number): void {
+    this.s.sy *= Math.sign(y);
+  }
+  private row(y: number): number {
+    return this.s.sy > 0 ? y + this.s.ty : this.s.ty - 1 - y;
   }
   clearRect(x: number, y: number, w: number, h: number): void {
     const c = this.canvas;
@@ -104,7 +113,7 @@ class SoftCtx {
   fillRect(x: number, y: number, w: number, h: number): void {
     const [r, g, b] = this.s.fill;
     for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) this.plot(x + i + this.s.tx, y + j + this.s.ty, r, g, b, 255);
+      for (let i = 0; i < w; i++) this.plot(x + i + this.s.tx, this.row(y + j), r, g, b, 255);
   }
   putImageData(img: { data: Uint8ClampedArray; width: number; height: number }, x: number, y: number): void {
     const c = this.canvas;
@@ -122,7 +131,7 @@ class SoftCtx {
         const sx = Math.floor(((i + 0.5) * src.width) / w);
         const p = (sy * src.width + sx) * 4;
         const a = src.data[p + 3]!;
-        if (a) this.plot(x + i + this.s.tx, y + j + this.s.ty, src.data[p]!, src.data[p + 1]!, src.data[p + 2]!, a);
+        if (a) this.plot(x + i + this.s.tx, this.row(y + j), src.data[p]!, src.data[p + 1]!, src.data[p + 2]!, a);
       }
     }
   }
@@ -309,6 +318,8 @@ function exportCharacter(id: CharacterId): void {
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-for (const id of CHARACTER_IDS) exportCharacter(id);
+// `node tools/out/.sprite-export.mjs owl frog` exports only those characters
+const only = process.argv.slice(2);
+for (const id of CHARACTER_IDS) if (!only.length || only.includes(id)) exportCharacter(id);
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
 console.log(`sprite-export: ${manifest.entries.length} frames -> tools/out/`);

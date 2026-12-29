@@ -22,7 +22,15 @@ const TRAY_ICON: &[u8] = include_bytes!("../../resources/tray/cat-16@2x.png");
 const TRAY_ICON: &[u8] = include_bytes!("../../resources/tray/cat-32.png");
 
 /// Character ids and their menu labels (tray order = settings picker order).
-pub const CHARACTERS: [(&str, &str); 4] = [("cat", "Cat"), ("dog", "Dog"), ("stitch", "Stitch"), ("yoda", "Yoda")];
+pub const CHARACTERS: [(&str, &str); 7] = [
+    ("cat", "Cat"),
+    ("dog", "Dog"),
+    ("owl", "Owl"),
+    ("frog", "Frog"),
+    ("count", "Count Dusk"),
+    ("stitch", "Stitch"),
+    ("yoda", "Yoda"),
+];
 
 fn tray_icon() -> Option<Image<'static>> {
     Image::from_bytes(TRAY_ICON).ok()
@@ -36,10 +44,12 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
     let mut chars = Vec::with_capacity(CHARACTERS.len());
     for (id, label) in CHARACTERS {
-        // Stitch / Yoda are proper names; Cat and Dog are plain words and come from the catalog.
+        // plain words come from the catalog; the rest are proper names
         let label = match id {
             "cat" => tr(app, "tray.cat"),
             "dog" => tr(app, "tray.dog"),
+            "owl" => tr(app, "tray.owl"),
+            "frog" => tr(app, "tray.frog"),
             _ => label.to_string(),
         };
         chars.push(CheckMenuItem::with_id(app, format!("char:{id}"), label, true, character == id, None::<&str>)?);

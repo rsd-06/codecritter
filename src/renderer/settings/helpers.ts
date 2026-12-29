@@ -173,6 +173,99 @@ export const PRESETS: Record<CharacterId, PalettePreset[]> = {
       },
     },
   ],
+  owl: [
+    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.owl },
+    {
+      name: 'Snowy',
+      labelKey: 'preset.snowy',
+      palette: {
+        outline: '#4a5166',
+        body: '#eef1f6',
+        bodyShade: '#c9d0de',
+        belly: '#ffffff',
+        earInner: '#aab4c8',
+        eye: '#e0a92a',
+        pupil: '#fffdf4',
+        accent: '#6f86b8',
+      },
+    },
+    {
+      name: 'Midnight',
+      labelKey: 'preset.midnight',
+      palette: {
+        outline: '#141626',
+        body: '#3d4468',
+        bodyShade: '#2b3050',
+        belly: '#b9c0de',
+        earInner: '#242843',
+        eye: '#e8c34a',
+        pupil: '#fffaf0',
+        accent: '#c08a3a',
+      },
+    },
+  ],
+  frog: [
+    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.frog },
+    {
+      name: 'Strawberry',
+      labelKey: 'preset.strawberry',
+      palette: {
+        outline: '#5a1f22',
+        body: '#e0604f',
+        bodyShade: '#b94538',
+        belly: '#ffe3c4',
+        earInner: '#b94538',
+        eye: '#33160f',
+        pupil: '#fff6e0',
+        accent: '#3f8f63',
+      },
+    },
+    {
+      name: 'Blue pond',
+      labelKey: 'preset.bluePond',
+      palette: {
+        outline: '#152c4a',
+        body: '#4f8fd0',
+        bodyShade: '#386fa8',
+        belly: '#d9f0f2',
+        earInner: '#386fa8',
+        eye: '#1c1a2e',
+        pupil: '#f7fbff',
+        accent: '#3b9a78',
+      },
+    },
+  ],
+  count: [
+    { name: 'Classic', labelKey: 'preset.classic', palette: DEFAULT_PALETTES.count },
+    {
+      name: 'Midnight',
+      labelKey: 'preset.midnight',
+      palette: {
+        outline: '#10131f',
+        body: '#c9d6e6',
+        bodyShade: '#a1b2c9',
+        belly: '#f3f6fb',
+        earInner: '#25314f',
+        eye: '#4a7fb5',
+        pupil: '#f7fbff',
+        accent: '#5fb6b0',
+      },
+    },
+    {
+      name: 'Rose',
+      labelKey: 'preset.rose',
+      palette: {
+        outline: '#2a1420',
+        body: '#f0d2d2',
+        bodyShade: '#d1a9ae',
+        belly: '#fff6f2',
+        earInner: '#7a2f4c',
+        eye: '#8a4b9a',
+        pupil: '#fff8f0',
+        accent: '#f0b9c4',
+      },
+    },
+  ],
 };
 
 /** Per-character names for the palette fields (the dog's "Inner ear" is its tongue, etc.), as message keys. */
@@ -181,6 +274,9 @@ export function paletteLabelKey(id: CharacterId, key: keyof Palette): MessageKey
     yoda: { accent: 'palette.robe' },
     cat: { belly: 'palette.muzzleChest', accent: 'palette.stripes', eye: 'palette.pupils' },
     dog: { belly: 'palette.muzzlePaws', accent: 'palette.ears', earInner: 'palette.tongue' },
+    owl: { belly: 'palette.faceChest', accent: 'palette.spectacles', earInner: 'palette.earTufts' },
+    frog: { accent: 'palette.lilyPad', earInner: 'palette.bodyShade' },
+    count: { body: 'palette.skin', bodyShade: 'palette.skinShade', belly: 'palette.shirt', earInner: 'palette.capeHair', accent: 'palette.capeLining' },
   };
   return over[id]?.[key] ?? PALETTE_LABEL_KEYS[key];
 }

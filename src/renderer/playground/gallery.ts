@@ -8,7 +8,7 @@ import { defaultPoseState, type ExpressionName, type PawPose, type PoseName, typ
 const only = new URLSearchParams(location.search).get('only') as CharacterId | null;
 const IDS: CharacterId[] = only ? [only] : [...CHARACTER_IDS];
 const POSES: PoseName[] = ['sit', 'crouch', 'pounce', 'sleep', 'stretch', 'alert'];
-const PAWS: PawPose[] = ['down', 'knead-L', 'knead-R', 'up', 'hold-cup', 'hold-paper', 'chin', 'wave'];
+const PAWS: PawPose[] = ['down', 'knead-L', 'knead-R', 'up', 'hold-cup', 'hold-paper', 'chin', 'wave', 'side-L', 'side-R', 'roll', 'toes'];
 
 const grid = document.getElementById('grid')!;
 const scaleSel = document.getElementById('gscale') as HTMLSelectElement;
@@ -45,14 +45,17 @@ function render(): void {
     for (const id of IDS) {
       const c = document.createElement('canvas');
       c.width = 64;
-      c.height = 64;
+      c.height = 112;
       c.style.width = `${64 * scale}px`;
-      c.style.height = `${64 * scale}px`;
+      c.style.height = `${112 * scale}px`;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
+      ctx.translate(0, 48);
       const st = defaultPoseState();
       st.expression = mode === 'expressions' ? (name as ExpressionName) : baseExpr;
       st.petted = params.get('petted') === '1';
+      st.pull = Number(params.get('pull') ?? 1);
+      if (params.get('keys') === '1') st.prop = 'keys';
       st.pose = (mode === 'poses' ? name : poseSel.value) as PoseName;
       st.paws = (mode === 'paws' ? name : mode === 'props' && name === 'cup' ? 'hold-cup' : pawsSel.value) as PawPose;
       if (mode === 'props') {

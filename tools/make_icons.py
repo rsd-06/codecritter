@@ -34,7 +34,7 @@ for d in (BUILD, TRAY, MEDIA):
     d.mkdir(parents=True, exist_ok=True)
 
 # README media shows only the original characters (Stitch / Yoda are fan art: text-only in the README)
-CHARS = ("cat", "dog")
+CHARS = ("cat", "dog", "owl", "frog", "count")
 PAGE_BG = (38, 42, 56, 255)
 
 

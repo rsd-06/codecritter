@@ -121,6 +121,45 @@ export const STYLE_OVERRIDES: Record<CharacterId, Partial<Record<ExpressionName,
     sneaky: { mouth: 'smirk', ears: 'back' },
     bored: { ears: 'droop' },
   },
+  // bookish: round eyes, calm beak, tufts do the talking
+  owl: {
+    happy: { eyes: 'happy', mouth: 'happy', ears: 'perk' },
+    focused: { eyes: 'half', mouth: 'neutral' },
+    excited: { eyes: 'wide', mouth: 'open', ears: 'flare' },
+    curious: { eyes: 'wide', brows: 'none', mouth: 'neutral' },
+    love: { eyes: 'closed', mouth: 'happy', ears: 'droop', extras: ['blush'] },
+    thinking: { eyes: 'half', brows: 'raised', mouth: 'neutral' },
+    proud: { eyes: 'happy', mouth: 'happy' },
+    sleepy: { eyes: 'sleepy', mouth: 'yawn' },
+    relaxed: { mouth: 'happy' },
+  },
+  // half asleep: heavy lids by default, wide open only when something really happens
+  frog: {
+    neutral: { mouth: 'neutral' },
+    happy: { eyes: 'happy', mouth: 'happy' },
+    focused: { eyes: 'half', brows: 'none', mouth: 'flat' },
+    excited: { eyes: 'wide', mouth: 'open' },
+    curious: { eyes: 'open', mouth: 'neutral' },
+    love: { eyes: 'closed', mouth: 'cat-smile', extras: ['blush'] },
+    thinking: { eyes: 'half', brows: 'none', mouth: 'flat' },
+    proud: { eyes: 'happy', mouth: 'happy' },
+    bored: { eyes: 'sleepy', mouth: 'neutral' },
+    determined: { eyes: 'half', mouth: 'smirk' },
+    relaxed: { mouth: 'happy' },
+  },
+  // theatrical: brows and fangs
+  count: {
+    neutral: { mouth: 'neutral' },
+    happy: { eyes: 'happy', mouth: 'grin' },
+    excited: { eyes: 'sparkle', brows: 'raised', mouth: 'open', ears: 'perk' },
+    curious: { eyes: 'open', brows: 'raised', mouth: 'smirk' },
+    surprised: { mouth: 'o', ears: 'flare' },
+    love: { eyes: 'closed', mouth: 'cat-smile', ears: 'droop', extras: ['blush'] },
+    annoyed: { brows: 'angry', mouth: 'flat', ears: 'back' },
+    proud: { eyes: 'half', brows: 'raised', mouth: 'grin' },
+    thinking: { eyes: 'side-eye', brows: 'furrowed', mouth: 'smirk' },
+    relaxed: { mouth: 'cat-smile' },
+  },
 };
 
 export function resolveExpression(id: CharacterId, e: ExpressionName | Expression): Expression {

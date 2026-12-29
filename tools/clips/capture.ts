@@ -9,11 +9,13 @@
 import { DEFAULT_PALETTES, DEFAULT_SETTINGS } from '@shared/defaults';
 import type { CharacterId, Palette, Settings } from '@shared/types';
 import { OverlayDriver } from '../../src/renderer/overlay/behavior/driver';
-import { createCharacter } from '../../src/renderer/overlay/characters';
+import { CHARACTER_NAMES, createCharacter } from '../../src/renderer/overlay/characters';
 import { drawText, textWidth } from '../../src/renderer/overlay/engine/font';
+import { pullFor } from '../../src/renderer/overlay/engine/pull';
 import { FocusUi } from '../../src/renderer/overlay/engine/focusUi';
 import { Stage } from '../../src/renderer/overlay/engine/stage';
 import { STAGE_H, STAGE_W } from '../../src/renderer/overlay/engine/types';
+import { PRESETS } from '../../src/renderer/settings/helpers';
 
 /* ------------------------------------------------------------------ constants & helpers ---- */
 
@@ -435,7 +437,7 @@ const eyeFollow: ClipDef = {
   id: 'eye-follow',
   title: 'Eye follow',
   seconds: 5.5,
-  character: 'stitch',
+  character: 'owl',
   seed: 101,
   poster: 1.2,
   heartbeat: true,
@@ -454,11 +456,12 @@ const eyeFollow: ClipDef = {
 };
 
 /* ----- 02 mochi drag */
+const LIFT = 230; // px the hand rises
 const dragClip: ClipDef = {
   id: 'mochi-drag',
   title: 'Mochi drag',
   seconds: 5.3,
-  character: 'yoda',
+  character: 'cat',
   seed: 202,
   poster: 2.2,
   heartbeat: true,
@@ -467,35 +470,40 @@ const dragClip: ClipDef = {
     rig.mem.py = rig.win.y;
   },
   script(rig, s, prev) {
-    const grab = { x: rig.base.x + 256, y: rig.base.y + 372 };
-    // window offset while dragged
+    const grab = { x: rig.base.x + 256, y: rig.base.y + 300 };
+    // how far the hand has lifted it, and sideways shake
+    let lift = 0;
     let dx = 0;
-    let dy = 0;
-    if (s >= 0.5 && s < 1.0) dy = -120 * smooth((s - 0.5) / 0.5);
-    else if (s >= 1.0 && s < 3.6) {
-      const env = Math.min(1, (3.6 - s) / 0.3);
-      dx = 46 * Math.sin(2 * Math.PI * 2.7 * (s - 1.0)) * env;
-      dy = -120 + 5 * Math.sin(2 * Math.PI * 1.3 * (s - 1.0));
-    } else if (s >= 3.6 && s < 4.1) dy = -120 * (1 - smooth((s - 3.6) / 0.5));
-    const px = rig.base.x + dx;
-    const py = rig.base.y + dy;
+    if (s >= 0.5 && s < 1.5) lift = LIFT * smooth((s - 0.5) / 1.0);
+    else if (s >= 1.5 && s < 3.8) lift = LIFT;
+    else if (s >= 3.8 && s < 4.1) lift = LIFT * (1 - smooth((s - 3.8) / 0.3));
+    if (s >= 2.4 && s < 3.8) dx = 46 * Math.sin(2 * Math.PI * 2.7 * (s - 2.4)) * Math.min(1, (3.8 - s) / 0.3);
     const dragging = s >= 0.5 && s < 4.1;
     if (crossed(0.5, s, prev)) rig.driver.dragStart();
+    // like the shell: the held spot stays under the hand while the feet hang back
+    const pull = dragging ? pullFor(lift / rig.scale) : 1;
+    const held = (rig.base.y + STAGE_H * rig.scale - grab.y) * (pull - 1);
+    const px = rig.base.x + dx;
+    const py = rig.base.y - Math.max(0, lift - held);
     const nx = Math.round(px);
     const ny = Math.round(py);
     if (dragging) {
       const mx = nx - rig.win.x;
       const my = ny - rig.win.y;
       if (mx || my) rig.driver.dragMove(mx, my);
+      rig.driver.handleMotion({ vx: mx / DT, vy: my / DT, moving: true, pull });
     }
-    if (crossed(4.1, s, prev)) rig.driver.dragEnd();
+    if (crossed(4.1, s, prev)) {
+      rig.driver.dragEnd();
+      rig.driver.handleMotion({ vx: 0, vy: 0, moving: false, land: 0.6 });
+    }
     rig.win = { x: nx, y: ny };
     // cursor: arrives, grabs (hand), lets go and leaves
     if (s < 0.5) {
       const p = path([[0, 440, 200], [0.5, grab.x, grab.y]], s);
       Object.assign(rig.cursor, { x: p.x, y: p.y, kind: 'arrow', visible: true, feed: true });
     } else if (dragging) {
-      Object.assign(rig.cursor, { x: grab.x + (px - rig.base.x), y: grab.y + (py - rig.base.y), kind: 'hand', visible: true, feed: false });
+      Object.assign(rig.cursor, { x: grab.x + (px - rig.base.x), y: grab.y - lift, kind: 'hand', visible: true, feed: false });
     } else {
       const p = path([[4.1, grab.x, grab.y], [4.45, grab.x + 20, grab.y - 10], [5.3, 440, 200]], s);
       Object.assign(rig.cursor, { x: p.x, y: p.y, kind: 'arrow', visible: true, feed: true });
@@ -531,7 +539,7 @@ const typing: ClipDef = {
   id: 'typing-overheat',
   title: 'Typing and overheat',
   seconds: 6.2,
-  character: 'stitch',
+  character: 'dog',
   seed: 303,
   poster: 4.9,
   heartbeat: false,
@@ -560,7 +568,7 @@ const petting: ClipDef = {
   id: 'petting',
   title: 'Petting',
   seconds: 5.5,
-  character: 'yoda',
+  character: 'cat',
   seed: 404,
   poster: 2.6,
   heartbeat: true,
@@ -606,7 +614,7 @@ const agent: ClipDef = {
   id: 'ai-agent',
   title: 'AI agent',
   seconds: 6,
-  character: 'stitch',
+  character: 'owl',
   seed: 505,
   poster: 2.9,
   heartbeat: true,
@@ -650,7 +658,7 @@ const sleepClip: ClipDef = {
   id: 'idle-sleep-wake',
   title: 'Idle, sleep, wake',
   seconds: 6.2,
-  character: 'yoda',
+  character: 'count',
   seed: 606,
   poster: 3.6,
   heartbeat: false,
@@ -690,10 +698,10 @@ const sleepClip: ClipDef = {
 const reminders: ClipDef = {
   id: 'reminders-pomodoro',
   title: 'Reminders and Pomodoro',
-  seconds: 6,
-  character: 'stitch',
+  seconds: 12.5,
+  character: 'count',
   seed: 707,
-  poster: 1.5,
+  poster: 2.6,
   heartbeat: true,
   script(rig, s, prev) {
     rig.cursor.visible = false;
@@ -702,9 +710,13 @@ const reminders: ClipDef = {
       rig.driver.handlePomodoro({ phase: 'focus', endsAt: EPOCH + rig.t * 1000 + total - 3000, cycle: 1, paused: false, remainingMs: total });
     }
     if (crossed(0.4, s, prev)) {
+      rig.driver.handleTakeover('travel');
       rig.driver.handleReminder({ kind: 'stretch', text: '', durationMs: 2600 });
-      rig.driver.handleReminder({ kind: 'water', text: '', durationMs: 2600 });
+      rig.driver.handleTakeover('arrived');
     }
+    if (s > 1.4 && s < 8.6) rig.t += DT * 2.6; // the 27 s break, sped up
+    if (crossed(9.6, s, prev)) rig.driver.handleTakeover('home');
+    if (crossed(9.8, s, prev)) rig.driver.handleReminder({ kind: 'water', text: '', durationMs: 2300 });
   },
   back(g, _rig, s) {
     blit(g, cached('teal', WALLPAPERS.teal));
@@ -754,7 +766,7 @@ const peek: ClipDef = {
   id: 'peek-mode',
   title: 'Peek mode',
   seconds: 6.5,
-  character: 'yoda',
+  character: 'frog',
   seed: 808,
   poster: 3.2,
   heartbeat: true,
@@ -801,30 +813,25 @@ const peek: ClipDef = {
 };
 
 /* ----- 09 make it yours */
-const STITCH_PINK: Palette = { outline: '#5c1b3d', body: '#e46aa0', bodyShade: '#bb4a7e', belly: '#ffd3e6', earInner: '#8f3fb0', eye: '#151521', pupil: '#ffffff', accent: '#a03f7a' };
-const STITCH_AMBER: Palette = { outline: '#5a2b0f', body: '#f2a03d', bodyShade: '#c97a22', belly: '#ffe3b0', earInner: '#b0468f', eye: '#151521', pupil: '#ffffff', accent: '#7a3f1a' };
-const STITCH_MINT: Palette = { outline: '#0f4a3f', body: '#3fcfa6', bodyShade: '#2aa383', belly: '#c9fbe9', earInner: '#b0468f', eye: '#151521', pupil: '#ffffff', accent: '#1f7a64' };
-const YODA_SAND: Palette = { outline: '#4a3414', body: '#d9b36a', bodyShade: '#b38c45', belly: '#f3e0b0', earInner: '#c9a07a', eye: '#2a1d10', pupil: '#ffffff', accent: '#7a3b2b' };
-const YODA_PLUM: Palette = { outline: '#3a1b4a', body: '#a67ad9', bodyShade: '#8458b8', belly: '#e0d0f5', earInner: '#d9a07a', eye: '#2a1d10', pupil: '#ffffff', accent: '#2b5a8a' };
-
+const coat = (id: CharacterId, n: number): Palette => PRESETS[id][n]!.palette;
 const LOOKS: { at: number; id: CharacterId; pal: Palette; scale: number }[] = [
-  { at: 0, id: 'stitch', pal: DEFAULT_PALETTES.stitch, scale: 4 },
-  { at: 0.8, id: 'stitch', pal: STITCH_PINK, scale: 4 },
-  { at: 1.6, id: 'stitch', pal: STITCH_AMBER, scale: 4 },
-  { at: 2.4, id: 'stitch', pal: STITCH_MINT, scale: 4 },
-  { at: 3.2, id: 'stitch', pal: STITCH_MINT, scale: 3 },
-  { at: 3.9, id: 'yoda', pal: DEFAULT_PALETTES.yoda, scale: 3 },
-  { at: 4.6, id: 'yoda', pal: YODA_SAND, scale: 3 },
-  { at: 5.3, id: 'yoda', pal: YODA_PLUM, scale: 3 },
-  { at: 6.0, id: 'yoda', pal: YODA_PLUM, scale: 4 },
-  { at: 6.7, id: 'stitch', pal: DEFAULT_PALETTES.stitch, scale: 4 },
+  { at: 0, id: 'owl', pal: coat('owl', 0), scale: 4 },
+  { at: 0.8, id: 'owl', pal: coat('owl', 1), scale: 4 },
+  { at: 1.6, id: 'owl', pal: coat('owl', 2), scale: 4 },
+  { at: 2.4, id: 'frog', pal: coat('frog', 0), scale: 4 },
+  { at: 3.2, id: 'frog', pal: coat('frog', 2), scale: 3 },
+  { at: 3.9, id: 'count', pal: coat('count', 0), scale: 3 },
+  { at: 4.6, id: 'count', pal: coat('count', 2), scale: 3 },
+  { at: 5.3, id: 'cat', pal: coat('cat', 2), scale: 3 },
+  { at: 6.0, id: 'cat', pal: coat('cat', 0), scale: 4 },
+  { at: 6.7, id: 'owl', pal: coat('owl', 0), scale: 4 },
 ];
 
 const makeIt: ClipDef = {
   id: 'make-it-yours',
   title: 'Make it yours',
   seconds: 7.4,
-  character: 'stitch',
+  character: 'owl',
   seed: 909,
   poster: 2.0,
   heartbeat: true,
@@ -850,11 +857,8 @@ const makeIt: ClipDef = {
     const look = [...LOOKS].reverse().find((l) => s >= l.at) ?? LOOKS[0]!;
     const row = (n: number): number => y + 11 + n * 14;
     drawText(g, 'Character', x + 4, row(0) + 2, C.dim);
-    (['stitch', 'yoda'] as CharacterId[]).forEach((id, i) => {
-      const on = look.id === id;
-      rect(g, x + 50 + i * 30, row(0), 28, 9, on ? C.mint : C.bar);
-      drawText(g, id === 'stitch' ? 'Stitch' : 'Yoda', x + 53 + i * 30, row(0) + 2, on ? C.ink : C.text);
-    });
+    rect(g, x + 50, row(0), 58, 9, C.mint);
+    drawText(g, CHARACTER_NAMES[look.id], x + 53, row(0) + 2, C.ink);
     drawText(g, 'Colours', x + 4, row(1) + 2, C.dim);
     const p = rig.settings.palettes[look.id];
     [p.body, p.bodyShade, p.belly, p.earInner, p.accent].forEach((c, i) => {
@@ -1029,7 +1033,74 @@ const focusGuard: ClipDef = {
   },
 };
 
-const CLIPS: ClipDef[] = [eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt, deadpanCat, goodDog, focusGuard];
+/* ----- 13 sleepy frog */
+const sleepyFrog: ClipDef = {
+  id: 'sleepy-frog',
+  title: 'Sleepy frog',
+  seconds: 8,
+  character: 'frog',
+  seed: 1313,
+  poster: 5.85,
+  heartbeat: false,
+  script(rig, s, prev) {
+    // nods off, then a cursor whips past and gets a tongue
+    const idle = s >= 0.8 && s < 3.4 ? 160 + s : 0.2;
+    input(rig, { idleMs: idle * 1000, mouseSpeed: s >= 5 && s < 5.3 ? 900 : 0 });
+    if (crossed(1.4, s, prev)) rig.t += 3.6;
+    if (crossed(1.8, s, prev)) rig.t += 1.4;
+    const p = path([[5, 440, 120], [5.12, 170, 260], [5.24, 420, 250], [6.4, 430, 240], [7, 440, 120]], s);
+    const moving = s >= 5 && s < 7;
+    Object.assign(rig.cursor, { x: moving ? p.x : 440, y: moving ? p.y : 120, kind: 'arrow', visible: true, feed: moving });
+  },
+  back(g) {
+    blit(g, cached('teal', WALLPAPERS.teal));
+    g.setTransform(K, 0, 0, K, 0, 0);
+    barsWindow(g, 6, 8, 48, 34, 'notes', C.mint);
+    blit(g, cached('taskbar', taskbarLayer));
+    clock(g, 14 * 60 + 5);
+  },
+};
+
+/* ----- 14 count dusk */
+const countDusk: ClipDef = {
+  id: 'count-dusk',
+  title: 'Count Dusk',
+  seconds: 8.6,
+  character: 'count',
+  seed: 1414,
+  poster: 6.6,
+  heartbeat: true,
+  script(rig, s, prev) {
+    if (crossed(0.4, s, prev))
+      rig.driver.handleAgent({ agent: 'claude-code', type: 'done', message: 'It is done! Bravo!', session: 'clip', ts: Date.now() });
+    // carried by the cape: wings out
+    const grab = { x: rig.base.x + 256, y: rig.base.y + 300 };
+    const held = s >= 5.4 && s < 7.8;
+    const u = held ? Math.min(1, (s - 5.4) / 0.6, (7.8 - s) / 0.4) : 0;
+    const off = { x: Math.round(60 * Math.sin((s - 5.4) * 2.6) * u), y: Math.round(-130 * smooth(u)) };
+    if (crossed(5.4, s, prev)) rig.driver.dragStart();
+    if (held) {
+      const [vx, vy] = [(rig.base.x + off.x - rig.win.x) / DT, (rig.base.y + off.y - rig.win.y) / DT];
+      rig.driver.handleMotion({ vx, vy, moving: true, pull: 1 });
+    }
+    if (crossed(7.8, s, prev)) {
+      rig.driver.dragEnd();
+      rig.driver.handleMotion({ vx: 0, vy: 0, moving: false, land: 0.5 });
+    }
+    rig.win = { x: rig.base.x + off.x, y: rig.base.y + off.y };
+    const p = held ? { x: grab.x + off.x, y: grab.y + off.y } : path([[0, 440, 150], [4.8, 440, 150], [5.4, grab.x, grab.y], [7.8, grab.x, grab.y], [8.5, 440, 150]], s);
+    Object.assign(rig.cursor, { x: p.x, y: p.y, kind: held ? 'hand' : 'arrow', visible: true, feed: !held });
+  },
+  back(g) {
+    blit(g, cached('plum', WALLPAPERS.plum));
+    g.setTransform(K, 0, 0, K, 0, 0);
+    barsWindow(g, 76, 8, 46, 34, 'letters', C.gold);
+    blit(g, cached('taskbar', taskbarLayer));
+    clock(g, 21 * 60 + 13);
+  },
+};
+
+const CLIPS: ClipDef[] = [sleepyFrog, countDusk, eyeFollow, dragClip, typing, petting, agent, sleepClip, reminders, peek, makeIt, deadpanCat, goodDog, focusGuard];
 
 /* ------------------------------------------------------------------ player ---- */
 

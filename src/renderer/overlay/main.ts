@@ -9,6 +9,7 @@ import { HoverGate } from './behavior/hover';
 import { FocusUi } from './engine/focusUi';
 import { Scheduler } from './engine/scheduler';
 import { SoundEngine } from './engine/sound';
+import { pullFor } from './engine/pull';
 import type { SoundName } from './engine/soundPlan';
 import { Stage } from './engine/stage';
 import { STAGE_W } from './engine/types';
@@ -73,7 +74,7 @@ export function startOverlay(
   };
   applySettings(initial);
 
-  let peeking = false; // peeking: the head is clickable (menu) but must not be dragged off its edge
+  let peeking = false; // peeking: a click brings it back, and it must not be dragged off its edge
   const offs = [
     bridge.onSettings(applySettings),
     bridge.onCursor((c) => {
@@ -101,6 +102,7 @@ export function startOverlay(
 
   // ---- hit-test driven click-through + drag with mochi squash
   let dragging = false;
+  let lowest = 0; // playground only: the shell works the pull out itself
   const gate = new HoverGate();
   let last = { x: 0, y: 0 };
 
@@ -131,7 +133,11 @@ export function startOverlay(
       last = { x: e.screenX, y: e.screenY };
       if (dx || dy) {
         driver.dragMove(dx, dy); // shake detection only: the shell moves the window itself
-        if (!tauriHitTest) bridge.dragMove(dx, dy);
+        if (!tauriHitTest) {
+          bridge.dragMove(dx, dy);
+          lowest = Math.max(lowest, e.screenY);
+          driver.handleMotion({ vx: 0, vy: 0, moving: true, pull: pullFor((lowest - e.screenY) / stage.scale) });
+        }
       }
       return;
     }
@@ -147,9 +153,14 @@ export function startOverlay(
       return;
     }
     driver.acknowledge(); // clicking the critter (or its bubble) acknowledges a repeating reminder
-    if (!current.reactions.drag || peeking || driver.brain.takeover !== null) return;
+    if (peeking) {
+      bridge.peekEnd();
+      return;
+    }
+    if (!current.reactions.drag || driver.brain.takeover !== null) return;
     dragging = true;
     last = { x: e.screenX, y: e.screenY };
+    lowest = e.screenY;
     canvas.setPointerCapture(e.pointerId);
     bridge.dragStart();
     driver.dragStart();

@@ -44,6 +44,12 @@ pub fn takeover_end(app: AppHandle) {
     winmgr::takeover_end(&app);
 }
 
+/// The peeking critter was clicked: slide back to its usual spot.
+#[tauri::command]
+pub fn peek_end(app: AppHandle) {
+    crate::peek::set_peek(&app, false);
+}
+
 #[tauri::command]
 pub async fn open_settings(app: AppHandle) {
     winmgr::open_settings(&app);

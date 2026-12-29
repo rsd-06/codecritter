@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_LEAN, MAX_PULL, MIN_SQUASH, Mochi } from './mochi';
+import { MAX_LEAN, MAX_STRETCH, MIN_SQUASH, Mochi } from './mochi';
+import { MAX_PULL } from './pull';
 
 const DT = 1 / 60;
 const run = (m: Mochi, s: number, each?: (i: number) => void): void => {
@@ -17,40 +18,43 @@ describe('Mochi drag physics', () => {
     let maxSy = -Infinity;
     // the old bug: fast up/down drags turned the sprite into a pole / a pancake
     run(m, 3, (i) => {
-      m.feed(0, (i % 20 < 10 ? 1 : -1) * 6000); // down first, then back: never above the grab point
+      m.feed(0, (i % 20 < 10 ? 1 : -1) * 6000);
       const f = m.frame;
-      expect(f.sx * f.sy).toBeCloseTo(1, 1); // shaking below the grab point never pulls
+      expect(f.sx * f.sy).toBeCloseTo(1, 1);
       minSy = Math.min(minSy, f.sy);
       maxSy = Math.max(maxSy, f.sy);
     });
-    expect(maxSy).toBeLessThanOrEqual(MAX_PULL + 1e-9);
+    expect(maxSy).toBeLessThanOrEqual(MAX_STRETCH + 1e-9);
     expect(minSy).toBeGreaterThanOrEqual(MIN_SQUASH - 1e-9);
   });
 
-  it('pulls long and thin while held above the grab point, and springs back after the drop', () => {
+  it('pulls long while held up, stays long, and springs back after the drop', () => {
     const m = new Mochi();
     m.lift();
-    run(m, 0.3, () => m.feed(0, -400)); // lifted ~120 logical px
-    run(m, 1.5, () => m.feed(0, 0)); // then held still up there
-    expect(m.frame.sy).toBeGreaterThan(1.45);
-    expect(m.frame.sy).toBeLessThanOrEqual(MAX_PULL + 1e-9);
-    expect(m.frame.sx).toBeLessThan(0.85);
+    run(m, 0.3, () => m.feed(0, -400, true, 2));
+    run(m, 1.5, () => m.feed(0, 0, true, 2));
+    expect(m.frame.pull).toBeCloseTo(2, 1);
+    expect(m.active).toBe(true);
     m.drop();
     m.land();
     run(m, 2.5);
-    expect(Math.abs(m.frame.sy - 1)).toBeLessThan(0.01);
+    expect(m.frame.pull).toBeCloseTo(1, 2);
     expect(m.active).toBe(false);
   });
 
-  it('a small lift gives a visible pull, and lowering back to the grab point releases it', () => {
+  it('never exceeds the maximum pull, even while the spring overshoots', () => {
     const m = new Mochi();
     m.lift();
-    run(m, 0.2, () => m.feed(0, -150)); // ~30 logical px up
-    run(m, 1, () => m.feed(0, 0));
-    expect(m.frame.sy).toBeGreaterThan(1.2);
-    run(m, 0.2, () => m.feed(0, 150)); // back down to where it was grabbed
-    run(m, 1.5, () => m.feed(0, 0));
-    expect(Math.abs(m.frame.sy - 1)).toBeLessThan(0.02);
+    run(m, 1, () => {
+      m.feed(0, -4000, true, 99);
+      expect(m.frame.pull).toBeLessThanOrEqual(MAX_PULL + 1e-9);
+    });
+  });
+
+  it('a pull that is not held (settling) is ignored', () => {
+    const m = new Mochi();
+    run(m, 0.5, () => m.feed(0, -300, true, 2));
+    expect(m.frame.pull).toBeCloseTo(1, 2);
   });
 
   it('sideways drags never stretch the body, they only lean', () => {

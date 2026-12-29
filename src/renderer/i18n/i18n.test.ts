@@ -19,6 +19,7 @@ describe('catalogs', () => {
       'pt-BR',
       'ta',
       'zh-CN',
+      'zh-TW',
     ]);
   });
 
@@ -166,14 +167,14 @@ describe('language resolution', () => {
       expect(matchLocale(tag), tag).toBe('pt-BR');
   });
 
-  it('maps Simplified Chinese variants to zh-CN, Traditional falls back to English', () => {
+  it('maps Simplified Chinese variants to zh-CN and Traditional ones to zh-TW', () => {
     for (const tag of ['zh', 'zh-CN', 'zh-Hans', 'zh-Hans-CN', 'zh-SG'])
       expect(matchLocale(tag), tag).toBe('zh-CN');
     for (const tag of ['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant', 'zh-Hant-TW'])
-      expect(matchLocale(tag), tag).toBeNull();
-    expect(resolveLocale('system', ['zh-TW'])).toBe('en');
-    // The next preferred language still wins over English.
-    expect(resolveLocale('system', ['zh-TW', 'ja'])).toBe('ja');
+      expect(matchLocale(tag), tag).toBe('zh-TW');
+    expect(resolveLocale('system', ['zh-HK'])).toBe('zh-TW');
+    // A language without a catalog gives way to the next preferred one.
+    expect(resolveLocale('system', ['ko', 'ja'])).toBe('ja');
   });
 
   it('accepts POSIX-style locale strings from the OS', () => {

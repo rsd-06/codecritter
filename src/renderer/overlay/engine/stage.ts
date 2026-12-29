@@ -4,6 +4,7 @@ import type { StageOverlay } from './focusUi';
 import { ParticleSystem } from './particles';
 import { peekPlacement } from './peek';
 import { shearBands } from './shear';
+import { drawStretch, type StretchView } from './stretchUi';
 import {
   BOX,
   BOX_X,
@@ -30,6 +31,8 @@ export class Stage {
   readonly bubble = new BubbleView();
   note = '';
   pomodoro: PomodoroView | null = null;
+  /** coach panel while the critter leads a stretch break */
+  stretch: StretchView | null = null;
   /** Optional widget drawn above the head (Focus Guard buttons / countdown); also counts as clickable. */
   overlay: StageOverlay | null = null;
   scale = 2;
@@ -202,6 +205,7 @@ export class Stage {
     const band = this.pose.peek > 0 ? this.placement() : null;
     this.bubble.draw(b, a.x, a.y, band ? band.maxX + 1 : STAGE_W, band ? band.minX : 1);
     this.overlay?.draw(b, a.x, a.y);
+    if (this.stretch) drawStretch(b, this.stretch);
 
     this.view.imageSmoothingEnabled = false;
     this.view.clearRect(0, 0, this.canvas.width, this.canvas.height);

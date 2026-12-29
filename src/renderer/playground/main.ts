@@ -5,6 +5,7 @@ import type { AgentEventType, AgentId, Palette, ReminderKind, Settings } from '@
 import { MockBridge } from '../overlay/bridge';
 import { CHARACTER_IDS } from '../overlay/characters';
 import { EXPRESSION_NAMES } from '../overlay/engine/expression';
+import { pullFor } from '../overlay/engine/pull';
 import type { ExpressionName } from '../overlay/engine/types';
 import { startOverlay } from '../overlay/main';
 import { ALL_SOUNDS } from '../overlay/engine/soundPlan';
@@ -294,10 +295,14 @@ async function simShake(ms: number): Promise<void> {
   }
   overlay.driver.dragEnd();
 }
-/** What the shell sends while you lift the critter and hold it up: window velocity at ~60 Hz, then release. */
+/** What the shell sends while you lift the critter and hold it up (velocity + pull, ~60 Hz), then release. */
 async function simLift(): Promise<void> {
   overlay.driver.dragStart();
-  const send = (vy: number): void => bridge.emitMotion({ vx: 0, vy, moving: true });
+  let rise = 0;
+  const send = (vy: number): void => {
+    rise -= vy * 0.016;
+    bridge.emitMotion({ vx: 0, vy, moving: true, pull: pullFor(rise) });
+  };
   for (let k = 0; k < 18; k++) {
     send(-420);
     await sleep(16);

@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(load_from(json!({"language":"pt-BR"}))["language"], "pt-BR");
         assert_eq!(load_from(json!({"language":"klingon"}))["language"], "system");
         assert_eq!(load_from(json!({"language":7}))["language"], "system");
-        assert_eq!(load_from(json!({"language":"zh-TW"}))["language"], "system"); // no such catalog (yet)
+        assert_eq!(load_from(json!({"language":"zh-TW"}))["language"], "zh-TW");
     }
 
     #[test]

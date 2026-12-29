@@ -3,7 +3,7 @@
 # Bump with packaging/aur/update.sh <version> (rewrites pkgver + sha256sums, regenerates .SRCINFO).
 pkgname=codecritter-bin
 _pkgname=codecritter
-pkgver=0.4.2
+pkgver=1.0.0
 pkgrel=1
 pkgdesc='Open-source pixel desktop companion (Stitch & Yoda) for developers - prebuilt release'
 arch=('x86_64')
@@ -19,7 +19,7 @@ provides=("${_pkgname}=${pkgver}")
 conflicts=("${_pkgname}")
 options=('!strip' '!debug')
 source_x86_64=("${_pkgname}-${pkgver}-amd64.deb::${url}/releases/download/v${pkgver}/CodeCritter_${pkgver}_amd64.deb")
-sha256sums_x86_64=('f80e62696f2d12323123a4ab52b830314c9bee2c6eee7416348a8ffe2e80e9d0')
+sha256sums_x86_64=('cdc61d94a500f385275b7fb8de70e6dce1557cdbfa056a070879f111cdc9d7f7')
 
 package() {
   cd "${srcdir}"

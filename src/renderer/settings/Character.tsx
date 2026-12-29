@@ -36,13 +36,15 @@ const EXPR_KEYS = {
   annoyed: 'expr.annoyed',
 } as const satisfies Record<(typeof STRIP)[number], MessageKey>;
 const FPS = 8;
-/** Stitch and Yoda are proper names; Cat and Dog are plain words and get translated. */
+/** Plain words get translated; the other characters go by proper names. */
 const NAME_KEYS = {
   cat: 'character.name.cat',
   dog: 'character.name.dog',
+  owl: 'character.name.owl',
+  frog: 'character.name.frog',
 } as const satisfies Partial<Record<CharacterId, MessageKey>>;
 const characterName = (t: TFunction, id: CharacterId): string =>
-  id === 'cat' || id === 'dog' ? t(NAME_KEYS[id]) : CHARACTER_NAMES[id];
+  id in NAME_KEYS ? t(NAME_KEYS[id as keyof typeof NAME_KEYS]) : CHARACTER_NAMES[id];
 
 /** Lightweight preview: own setInterval at 8 fps, only while the document is visible. */
 export const Preview = memo(function Preview(props: {

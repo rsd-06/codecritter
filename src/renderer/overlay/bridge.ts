@@ -24,6 +24,7 @@ export interface MockLog {
   openSettings: number;
   contextMenu: number;
   takeoverEnd: number;
+  peekEnd: number;
   focusActions: FocusAction[];
 }
 
@@ -39,6 +40,7 @@ export class MockBridge implements OverlayBridge {
     openSettings: 0,
     contextMenu: 0,
     takeoverEnd: 0,
+    peekEnd: 0,
     focusActions: [],
   };
   /** hooks so the playground can move its fake overlay window */
@@ -94,6 +96,10 @@ export class MockBridge implements OverlayBridge {
   };
   showContextMenu = (): void => {
     this.log.contextMenu++;
+  };
+  peekEnd = (): void => {
+    this.log.peekEnd++;
+    this.emitPeek(false);
   };
   takeoverEnd = (): void => {
     this.log.takeoverEnd++;

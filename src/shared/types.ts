@@ -1,6 +1,6 @@
 import type { FocusAction, FocusEvent, FocusSettings, FocusToday } from './focus';
 
-export type CharacterId = 'stitch' | 'yoda' | 'cat' | 'dog';
+export type CharacterId = 'stitch' | 'yoda' | 'cat' | 'dog' | 'owl' | 'frog' | 'count';
 export type AgentId =
   | 'claude-code'
   | 'codex'
@@ -46,13 +46,14 @@ export interface CursorSample {
 /**
  * Window motion while the shell moves the overlay (drag follow, release settle). Velocities are in
  * logical stage px/s. `moving` false = the window has stopped; `land` (0..1 impact) = it just came
- * to rest after a drag.
+ * to rest after a drag. `pull` (only while held) = how long the critter is pulled, 1 = not at all.
  */
 export interface MotionSample {
   vx: number;
   vy: number;
   moving: boolean;
   land?: number;
+  pull?: number;
 }
 
 /**
@@ -153,6 +154,8 @@ export interface OverlayBridge {
   onTakeover(cb: (phase: TakeoverPhase) => void): () => void;
   /** The stretch routine is over (acknowledged or timed out): shrink and go home. */
   takeoverEnd(): void;
+  /** The peeking critter was clicked: slide back to its usual spot. */
+  peekEnd(): void;
   /** Focus Guard events from the shell (category + counters only). Absent in older mocks. */
   onFocus?(cb: (e: FocusEvent) => void): () => void;
   /** The user pressed a Focus Guard button on the critter. */

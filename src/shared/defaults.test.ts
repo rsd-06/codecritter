@@ -14,7 +14,7 @@ describe('DEFAULT_SETTINGS', () => {
   });
 
   it('has complete hex palettes for each character', () => {
-    for (const id of ['stitch', 'yoda', 'cat', 'dog'] as const) {
+    for (const id of ['stitch', 'yoda', 'cat', 'dog', 'owl', 'frog', 'count'] as const) {
       const p = DEFAULT_PALETTES[id];
       expect(Object.keys(p)).toHaveLength(8);
       for (const c of Object.values(p)) expect(c).toMatch(/^#[0-9a-f]{6}$/i);

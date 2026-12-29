@@ -66,6 +66,7 @@ pub fn run() {
             commands::drag_move,
             commands::drag_end,
             commands::takeover_end,
+            commands::peek_end,
             commands::open_settings,
             commands::show_context_menu,
             commands::pomodoro_cmd,
