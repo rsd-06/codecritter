@@ -183,3 +183,10 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] README / PLAN / TODO / MEMORY updated (privacy wording: the one feature that reads titles, opt-in, local only)
 - [x] Live check on Windows with a local <title>YouTube</title> page: nudge, shrink + walk to the top edge + antics, Back to work, 5 more minutes, close countdown cancel, Ctrl+W closing only the test tab (see MEMORY.md)
 - [ ] Real-machine tests on macOS and Linux (compiled by CI only)
+
+## v1.0.0
+- [x] Drag, typing, petting and stretch rework
+- [x] New original characters: Owl, Frog, Count Dusk (strings, sounds, presets, settings, tray, 10 languages, site, README)
+- [x] Click the peeking critter to bring it back; Traditional Chinese
+- [x] Site clips, galleries and launch video re-recorded with the original characters
+- [ ] Release v1.0.0 (maintainer's go-ahead)

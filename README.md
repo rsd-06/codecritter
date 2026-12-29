@@ -25,13 +25,18 @@ Free, open source, no telemetry. Windows installer is about 2 MB.
 
 CodeCritter puts a small pixel character on top of your windows. It follows your cursor with its eyes, types along on a tiny keyboard, gets hot when you type too fast, reminds you to stretch and drink water, runs your Pomodoro timer, and celebrates when your coding agent finishes a task. Inspired by desktop pets like Comnyang, but free, open source and built for developers.
 
-The default character is the original deadpan **Cat**, and there is an original **Dog** too. **Stitch** and **Yoda** are optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)) you can switch to. Four characters ship in the box, listed in this order: Cat, Dog, Stitch, Yoda. Pick one in Settings → Character or from the tray; new installs start as the Cat, and existing installs keep the character they already chose. The character system is pluggable.
+The default character is the original deadpan **Cat**, and there are four more originals: an excitable **Dog**, a wise **Owl**, a sleepy **Frog** and **Count Dusk**, a tiny polite vampire. **Stitch** and **Yoda** are optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)) you can switch to. Seven characters ship in the box, listed in this order: Cat, Dog, Owl, Frog, Count Dusk, Stitch, Yoda. Pick one in Settings → Character or from the tray; new installs start as the Cat, and existing installs keep the character they already chose. The character system is pluggable.
 
 <p align="center">
   <img src="docs/media/cat-idle.gif" alt="Cat idling" width="160">
   <img src="docs/media/cat-knead.gif" alt="Cat kneading while you type" width="160">
   <img src="docs/media/dog-hop.gif" alt="Dog hopping" width="160">
   <img src="docs/media/dog-sleep.gif" alt="Dog sleeping" width="160">
+  <br>
+  <img src="docs/media/owl-idle.gif" alt="Owl idling" width="160">
+  <img src="docs/media/frog-hop.gif" alt="Frog hopping" width="160">
+  <img src="docs/media/count-hop.gif" alt="Count Dusk hopping with a swirl of his cape" width="160">
+  <img src="docs/media/count-sleep.gif" alt="Count Dusk sleeping upside down" width="160">
 </p>
 
 ## Features
@@ -40,12 +45,12 @@ The default character is the original deadpan **Cat**, and there is an original 
 | --- | --- | --- |
 | 1 | Colours | Per-character palette editor with presets and a live preview |
 | 2 | Eye follow | Pupils track your cursor across all monitors, and it leans toward a moving cursor |
-| 3 | Mochi drag | Grab and fling the critter; it wobbles, and lifting it up pulls it long and thin while you hold it |
+| 3 | Mochi drag | Grab and fling the critter; it wobbles, and lifting it up pulls its body long while its face stays put |
 | 4 | Mouse hunt | Whip the cursor past it and it crouches, wiggles and pounces |
-| 5 | Petting | Rub the cursor back and forth over its head for a couple of seconds; each character reacts its own way (Yoda draws his lightsaber) |
-| 6 | Mini keyboard | Typing makes it tap two big keys under its paws (key counts only, never key content) |
+| 5 | Petting | Rub the cursor back and forth over its head for a moment; each character reacts its own way (Yoda draws his lightsaber) |
+| 6 | Mini keyboard | Typing makes it lean over two big keys and press them with its paws (key counts only, never key content) |
 | 7 | Overheat | Sustained fast typing turns it red and makes it steam |
-| 8 | Stretch reminder | Grows big, stretches, and nags you politely |
+| 8 | Stretch reminder | Walks to the middle of the screen, grows big and leads a short stretch break move by move (reach up, lean left and right, roll your shoulders, touch your toes) with a countdown; click to finish early |
 | 9 | Water reminder | Holds up a cup on your schedule |
 | 10 | Paper unroll | Scrolling unspools a paper roll (a scroll for Yoda); on a Shorts or social feed it unrolls further as you near your Focus Guard limit |
 | 11 | Thinking along | Shows a thought bubble while your AI agent works |
@@ -55,11 +60,11 @@ The default character is the original deadpan **Cat**, and there is an original 
 | 15 | Fixed message | A pinned sticky note above its head |
 | 16 | Your name | Bubbles use your name (Yoda keeps his syntax) |
 | 17 | Settings sync | Export/import settings, or point at a sync folder to share them across machines |
-| 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through |
-| 19 | Languages | The settings window and tray menu come in English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil) and Simplified Chinese; pick one in Settings > General or follow your system language. Speech-bubble lines are English for now. Translations other than English are machine-generated until a native speaker reviews them: [help us check them](CONTRIBUTING.md#translations) |
+| 18 | Peek mode | Hides at a screen edge and peeks out while fullscreen apps, videos and games are up, including browser F11 fullscreen; only reminders break through. Click the peeking critter to bring it back |
+| 19 | Languages | The settings window and tray menu come in English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese and Traditional Chinese; pick one in Settings > General or follow your system language. Speech-bubble lines are English for now. Translations other than English are machine-generated until a native speaker reviews them: [help us check them](CONTRIBUTING.md#translations) |
 | 20 | Focus Guard | Opt-in. Notices when you have been scrolling, watching or playing too long, nudges you, then shrinks, walks to the top edge of that window and tries to get your attention; optionally closes the distracting browser tab (see Privacy) |
 
-Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
+Extras: 18 expression presets per character, sleeps when you go idle, synthesised mechanical-keyboard style sounds (clacks for typing, agents and clicks; soft chimes for reminders that repeat louder until you react; a bell for Pomodoro; chirps for Stitch, hums for Yoda, a mrrp for the cat, yips for the dog, hoots for the owl, croaks for the frog, a grand hello for Count Dusk) with volume and per-category toggles, automatic signed updates (can be turned off), scale 1-4x, opacity, do-not-disturb hours, multi-monitor aware, global shortcuts, autostart, quiet by design.
 
 ## Characters
 
@@ -72,6 +77,18 @@ Every character is built from small pixel-grid parts and a palette, so colours a
 **Dog**: an excitable puppy with floppy ears. Wags when happy or when your agent finishes, tilts its head while waiting for you, ears fly on the "fetch" hop. Coats: golden, black and white, brown.
 
 ![Dog expressions](docs/media/gallery-dog.png)
+
+**Owl**: a tiny wise owl with gold spectacles. Turns its whole head after your cursor, blinks slowly, says "hoo" while your agent thinks, nods when it is proud of you and sleeps with one eye open. Colours: classic, snowy, midnight.
+
+![Owl expressions](docs/media/gallery-owl.png)
+
+**Frog**: a sleepy frog with heavy lids and a lily pad hat. Falls asleep before anyone else, puffs its throat when petted and flicks its tongue when it pounces at the cursor. Colours: classic, strawberry, blue pond.
+
+![Frog expressions](docs/media/gallery-frog.png)
+
+**Count Dusk**: an original pint-sized vampire, theatrical and very polite. His cape swirls when he hops and opens like bat wings when you carry him, and he sleeps hanging upside down. Colours: classic, midnight, rose.
+
+![Count Dusk expressions](docs/media/gallery-count.png)
 
 **Stitch** and **Yoda**: optional fan-art characters (unofficial, see the [disclaimer](#disclaimer)), with the same 18 expressions. They are not the default and are not used in the logo or the README media; switch to them in Settings → Character.
 
@@ -189,4 +206,4 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 CodeCritter is an independent, unofficial, non-commercial fan project. **Stitch is a character of and copyright (c) Disney. Yoda is a character of and copyright (c) Lucasfilm Ltd.** All rights belong to their respective owners. CodeCritter is **not affiliated with, endorsed by or sponsored by** Disney, Lucasfilm, or any of the AI-agent or desktop-pet products mentioned here. The characters are plain pixel-art data and the character system is pluggable, so they can be swapped for original characters at any time. The Cat and Dog are original designs (the cat is inspired by a deadpan-cat look, not a copy of any specific artwork). The MIT license covers the source code only, not the third-party characters it depicts.
 
-The launch video features only the original Cat and Dog; its music is an original chiptune score generated by `tools/chiptune.py` (nothing to credit).
+The launch video and the site clips feature only the original characters; its music is an original chiptune score generated by `tools/chiptune.py` (nothing to credit).

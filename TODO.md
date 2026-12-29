@@ -25,7 +25,7 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [x] Character picker in Settings and the tray shows all four characters, with previews.
 - [x] Default character is now the original Cat (new installs only; saved choices are kept); order everywhere is Cat, Dog, Stitch, Yoda.
 - [x] Website: hero switcher and an "Available characters" section (Cat and Dog cards with clips and coats; Stitch and Yoda text-only, linked to the disclaimer).
-- [ ] Website: refresh the Open Graph image and download page imagery to lead with the Cat and Dog (the current ones show Stitch and Yoda).
+- [x] Website: refresh the Open Graph image and download page imagery to lead with the Cat and Dog (the current ones show Stitch and Yoda). (Done: both images show the Cat and Dog.)
 
 ### Branding
 
@@ -43,7 +43,7 @@ Planned work for upcoming releases. Ideas and help are welcome: open an issue or
 - [x] Focus Guard re-tested end to end on Windows and reworked (v0.3.1): Shorts found by address (Chrome, Edge, Brave, Firefox, Zen), Store apps matched by real name, walks over as soon as you go over budget, patrols the window's top edge left/right, bigger perched size, icon buttons (✕ Stop nudging, +5 once per stretch)
 - [ ] Test Focus Guard on real macOS (Accessibility title path, Cmd+W) and Linux X11/XWayland machines (compiled in CI only so far)
 - [ ] Focus Guard: Shorts detection by address on macOS and Linux (Windows reads the address bar since v0.3.1); installed web-app windows (no address bar) still count Shorts as video
-- [ ] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog
+- [x] Move the Focus Guard tab strings (the `TEXT` block in `src/renderer/settings/Focus.tsx` and `overlay/behavior/focusStrings.ts`) into the settings i18n catalog (The settings tab is translated; the spoken lines are tracked with the other speech-bubble lines under Later.)
 
 ## Update 3.5 (v0.3.5): bug fixes, before v0.4
 
@@ -121,18 +121,26 @@ Constraint: free routes only (no paid Apple Developer Program or paid certificat
 
 Every new character is an original design with the full kit (18 expressions, poses, typing/overheat, scroll prop, sleep, peek, petting, drag/mochi, eye tracking, stretch takeover, Focus Guard antics), coat or colour presets, voice lines and a gallery image. No look-alikes of studio characters.
 
-- [ ] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
-- [ ] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
-- [ ] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines.
-- [ ] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
-- [ ] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
+- [x] **Tiny wise owl**: round body, big round eyes with slow blinks, ear tufts, tiny spectacles preset. Touches: head swivel to track the cursor, "hoo" thinking bubble while an AI agent works, nods sagely when the agent is done, dozes with one eye open.
+- [x] **Sleepy frog**: droopy-lidded, squat and green with a pale belly. Touches: yawns, falls asleep fast when idle, tongue-flick at the cursor, hops on agent done, "ribbit" error croak, lily-pad peek.
+- [x] **Count (classic vampire)**: an original chibi take on the public-domain Count Dracula of Bram Stoker's 1897 novel (high-collared cape, slicked hair, tiny fangs). It must be our own design and must not resemble any film or animation version (e.g. not Hotel Transylvania). Touches: cape swirl on hop, turns into a little bat on drag, hangs upside down to sleep, "I vant you to stretch" reminder lines. (Ships as Count Dusk. He keeps his shape on drag and opens bat wings instead of turning into a bat.)
+- [x] Replace the text-only "Also in the app" card in the launch video with the new originals once they exist.
+- [x] Website and README: add the new characters to the hero switcher, the "Available characters" section and the clips.
+
+### Motion and reminders (v1.0.0)
+
+- [x] Mochi drag stretches on every lift, also after dipping first or at the top of the screen, and pulls longer (up to 2.2x); the face keeps its shape
+- [x] Typing: the critter leans over two chunky 3D keys and presses them with its paws
+- [x] Petting reacts after 1.2 s of rubbing instead of 2 s
+- [x] Stretch reminder is a led break: five moves with a countdown and progress bar, praise at the end, click to finish early
+- [ ] Decide on an original replacement for the Stitch character (own name, shape and colours)
 
 ## Later
 
-- [ ] Left-click the peeking critter to bring it back (#1)
+- [x] Left-click the peeking critter to bring it back (#1)
 - [ ] Test the macOS (#2) and Linux (#3) builds on real machines
 - [ ] Multi-monitor testing (#4)
 - [x] Translate the settings UI and tray menu (#6): English, Hindi, Tamil, Spanish, German, French, Japanese, Portuguese (Brazil), Simplified Chinese. Non-English catalogs are machine-generated and need native-speaker review (see CONTRIBUTING.md "Translations")
 - [ ] Translate the speech-bubble lines (`src/renderer/overlay/behavior/strings.ts`, still English only) and the install/uninstall result messages that come from the Rust agent installers
-- [ ] Add Traditional Chinese (zh-TW/zh-HK currently falls back to English)
+- [x] Add Traditional Chinese (zh-TW/zh-HK currently falls back to English) (zh-TW, also used for zh-HK and zh-MO; converted from the Simplified catalog, needs a native review.)
 - [ ] Shrink the overlay stage now that characters are smaller (#7)
