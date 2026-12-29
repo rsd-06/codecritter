@@ -71,7 +71,7 @@ export class ReversalCounter {
 /** Petting = >= 3 reversals in 1.5 s while the cursor is over the head region, after rubbing steadily
  *  for PET_SETTLE_S (it takes a moment to start enjoying it; a quick swipe is not a pet). */
 export const PET_REVERSALS = 3;
-export const PET_SETTLE_S = 2;
+export const PET_SETTLE_S = 1.2;
 /** a pause in the rubbing this long starts the settle-in over */
 const PET_GAP_S = 0.8;
 export const PET_WINDOW_S = 1.5;

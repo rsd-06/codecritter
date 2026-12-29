@@ -21,7 +21,11 @@ export type PawPose =
   | 'hold-cup'
   | 'hold-paper'
   | 'chin'
-  | 'wave';
+  | 'wave'
+  | 'side-L'
+  | 'side-R'
+  | 'roll'
+  | 'toes';
 export type PropName = 'cup' | 'paper' | 'laptop' | 'cane' | 'note' | 'keys' | 'saber';
 
 export type EyeKind =
@@ -120,6 +124,8 @@ export interface PoseState {
   eyes: EyeState;
   squashX: number;
   squashY: number;
+  /** pulled long like mochi: 1 = at rest (see engine/pull.ts). Optional; 1 when absent. */
+  pull?: number;
   offsetX: number;
   offsetY: number;
   tint?: { color: string; amount: number };
@@ -127,6 +133,8 @@ export interface PoseState {
   prop?: PropName;
   /** being petted: each character shows its own reaction (characters/*.ts frame hooks) */
   petted?: boolean;
+  /** picked up by the cursor right now */
+  held?: boolean;
   /** 0..1, paper roll length / generic prop progress */
   propProgress?: number;
   /** peek amount 0 (not peeking) .. 1 (fully peeking); see engine/peek.ts */

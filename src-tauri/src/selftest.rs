@@ -5,8 +5,12 @@
 
 use crate::{scheduler, state, store, tray, winmgr};
 use serde_json::json;
-use std::{thread, time::Duration};
-use tauri::{AppHandle, Manager, PhysicalPosition};
+use std::{
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
+use tauri::{AppHandle, Listener, Manager, PhysicalPosition};
 
 pub fn maybe_start(app: AppHandle) {
     if std::env::var_os("CRITTER_SELFTEST").is_none() {
@@ -28,6 +32,10 @@ pub fn maybe_start(app: AppHandle) {
         check("menu char:yoda", store::get_ptr(&app, "/character") == json!("yoda"));
         tray::handle_menu_id(&app, "char:stitch");
         check("menu char:stitch", store::get_ptr(&app, "/character") == json!("stitch"));
+        for id in ["owl", "frog", "count"] {
+            tray::handle_menu_id(&app, &format!("char:{id}"));
+            check(&format!("menu char:{id}"), store::get_ptr(&app, "/character") == json!(id));
+        }
 
         // pomodoro start / pause / resume / skip / stop
         tray::handle_menu_id(&app, "pomo:start");
@@ -49,6 +57,11 @@ pub fn maybe_start(app: AppHandle) {
         tray::handle_menu_id(&app, "peek");
         pause();
         check("peek off", !state::is_peeking(&app));
+        tray::handle_menu_id(&app, "peek");
+        pause();
+        crate::commands::peek_end(app.clone());
+        pause();
+        check("clicking the peeking critter ends the peek", !state::is_peeking(&app));
         tray::handle_menu_id(&app, "pause");
         check("pause reactions on", state::is_paused(&app));
         tray::handle_menu_id(&app, "pause");
@@ -97,21 +110,59 @@ pub fn maybe_start(app: AppHandle) {
                 check("cursor_position available", false);
             }
 
+            // a lift stretches even when the hand dips first; a sideways drag never does
+            let lift = max_pull(&app, &[(0, 60), (0, -60), (0, -180), (0, -300)]);
+            check(&format!("dip then lift stretches ({lift:.2})"), lift > 1.8);
+            let again = max_pull(&app, &[(0, -120), (0, -240)]);
+            check(&format!("the next lift stretches too ({again:.2})"), again > 1.8);
+            let side = max_pull(&app, &[(-120, 0), (-240, 0), (120, 0)]);
+            check(&format!("a sideways drag does not stretch ({side:.2})"), side < 1.05);
+
             // display-removed re-clamp: park the window far off-screen, then re-clamp
             let _ = w.set_position(PhysicalPosition::new(-9000, -9000));
             winmgr::reclamp_overlay(&app);
-            let p = w.outer_position().unwrap();
-            let on = app
-                .monitor_from_point((p.x + 10) as f64, (p.y + 10) as f64)
-                .ok()
-                .flatten()
-                .is_some();
+            // the move is posted to the window's thread, so give it a moment to land
+            let t0 = std::time::Instant::now();
+            let on_screen = || {
+                let p = w.outer_position().unwrap();
+                app.monitor_from_point((p.x + 10) as f64, (p.y + 10) as f64).ok().flatten().is_some()
+            };
+            while !on_screen() && t0.elapsed() < Duration::from_secs(1) {
+                thread::sleep(Duration::from_millis(10));
+            }
+            eprintln!("[selftest] re-clamp took {} ms", t0.elapsed().as_millis());
+            let on = on_screen();
             check("reclamp pulls off-screen overlay back", on);
         }
 
         eprintln!("[selftest] done, {fails} failure(s)");
         app.exit(if fails == 0 { 0 } else { 1 });
     });
+}
+
+/// Drag through `path` (offsets from the middle of the main screen) and return the longest pull the page was sent.
+fn max_pull(app: &AppHandle, path: &[(i32, i32)]) -> f64 {
+    let Some(m) = app.primary_monitor().ok().flatten() else { return 0.0 };
+    let (cx, cy) = (m.position().x + m.size().width as i32 / 2, m.position().y + m.size().height as i32 / 2);
+    let best = Arc::new(Mutex::new(1.0f64));
+    let sink = best.clone();
+    let id = app.listen_any("critter:motion", move |e| {
+        let v: serde_json::Value = serde_json::from_str(e.payload()).unwrap_or_default();
+        let mut b = sink.lock().unwrap();
+        *b = b.max(v["pull"].as_f64().unwrap_or(1.0));
+    });
+    set_cursor(cx, cy);
+    thread::sleep(Duration::from_millis(60));
+    winmgr::drag_start(app);
+    for (dx, dy) in path {
+        set_cursor(cx + dx, cy + dy);
+        thread::sleep(Duration::from_millis(140));
+    }
+    winmgr::drag_end(app);
+    thread::sleep(Duration::from_millis(700));
+    app.unlisten(id);
+    let b = *best.lock().unwrap();
+    b
 }
 
 #[cfg(windows)]

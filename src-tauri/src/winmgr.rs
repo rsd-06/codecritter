@@ -329,6 +329,9 @@ fn frame(app: &AppHandle, dt: f64) {
     if let Some((vx, vy)) = out.vel {
         let moving = out.landed.is_none();
         let mut ev = json!({ "vx": vx / ppl, "vy": vy / ppl, "moving": moving });
+        if let Some(pull) = out.pull {
+            ev["pull"] = json!(pull);
+        }
         if let Some(impact) = out.landed {
             ev["land"] = json!(impact);
         }
@@ -492,7 +495,8 @@ pub fn drag_start(app: &AppHandle) {
         Motion::Drag { x, y, .. } | Motion::Settle { x, y, .. } => (x, y), // re-grab mid-settle: no jump
         _ => (Crit::at(r.x as f64), Crit::at(r.y as f64)),
     };
-    set_motion(app, Motion::Drag { grab: (c.x, c.y), origin: (x.x, y.x), x, y });
+    let grip = motion::Grip::new(c.y, r, STAGE_W);
+    set_motion(app, Motion::Drag { grab: (c.x, c.y), origin: (x.x, y.x), grip, x, y });
 }
 
 /// Kept for the IPC contract: the animator samples the global cursor itself at display rate.

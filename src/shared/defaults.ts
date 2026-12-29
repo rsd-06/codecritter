@@ -43,6 +43,36 @@ export const DEFAULT_PALETTES: Record<CharacterId, Palette> = {
     pupil: '#ffffff',
     accent: '#8a5a2b', // robe
   },
+  owl: {
+    outline: '#3a2a20',
+    body: '#9a7352',
+    bodyShade: '#785639',
+    belly: '#f2e3c6',
+    earInner: '#5f422c',
+    eye: '#d98a1e', // amber irises
+    pupil: '#fffaf0',
+    accent: '#e0b23c', // spectacles
+  },
+  frog: {
+    outline: '#1f3d22',
+    body: '#6fb457',
+    bodyShade: '#4f913f',
+    belly: '#eef2c0',
+    earInner: '#4f913f',
+    eye: '#4a2f14',
+    pupil: '#fff8dc',
+    accent: '#2f7d5b', // lily pad
+  },
+  count: {
+    outline: '#1c1426',
+    body: '#d3cbe4', // skin
+    bodyShade: '#aea3c9',
+    belly: '#f7f1f5', // shirt
+    earInner: '#43294f', // cape and hair
+    eye: '#b5527a',
+    pupil: '#fff6e4',
+    accent: '#e39a35', // cape lining
+  },
 };
 
 export const DEFAULT_SETTINGS: Settings = {

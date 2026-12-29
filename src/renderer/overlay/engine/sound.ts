@@ -348,6 +348,24 @@ export class SoundEngine {
       const n = len > 18 ? 3 : 2;
       for (let i = 0; i < n; i++) this.voiceTone(t + i * 0.17, 470, 300, 0.09, 'square', 0.2);
       this.touch(t + n * 0.17 + 0.1);
+    } else if (this.cfg.character === 'owl') {
+      // "hoo... hoo-hoo"
+      const at = len > 18 ? [0, 0.42, 0.62] : [0, 0.34];
+      for (const d of at) this.voiceTone(t + d, 330, 290, d === 0 ? 0.26 : 0.16, 'sine', 0.55);
+      this.touch(t + 0.9);
+    } else if (this.cfg.character === 'frog') {
+      // "rib-bit": two short croaks, the second one higher
+      const n = len > 24 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        this.voiceTone(t + i * 0.5, 120, 150, 0.13, 'sawtooth', 0.4, { lowpass: 700, vibrato: 28 });
+        this.voiceTone(t + i * 0.5 + 0.16, 170, 240, 0.12, 'sawtooth', 0.4, { lowpass: 900, vibrato: 28 });
+      }
+      this.touch(t + n * 0.5);
+    } else if (this.cfg.character === 'count') {
+      // a grand low greeting that sweeps up at the end
+      this.voiceTone(t, 196, 165, 0.24, 'triangle', 0.5, { vibrato: 6 });
+      this.voiceTone(t + 0.27, 165, 262, 0.3, 'triangle', 0.5, { vibrato: 6 });
+      this.touch(t + 0.65);
     } else {
       // Stitch gibberish
       for (const b of planGibberish(len, Math.random)) {

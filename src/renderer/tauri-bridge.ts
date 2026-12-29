@@ -60,6 +60,7 @@ export class TauriBridge implements OverlayBridge, SettingsBridge {
   onMotion = (cb: (m: MotionSample) => void) => on(IPC.motion, cb);
   onTakeover = (cb: (phase: TakeoverPhase) => void) => on(IPC.takeover, cb);
   takeoverEnd = (): void => fire('takeover_end');
+  peekEnd = (): void => fire('peek_end');
   onFocus = (cb: (e: FocusEvent) => void) => on(IPC.focus, cb);
   focusAction = (a: FocusAction): void => fire('focus_action', { action: a });
   getSettings = (): Promise<Settings> => invoke<Settings>('get_settings').then(normalizeSettings);

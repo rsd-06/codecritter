@@ -34,6 +34,8 @@ class FakeCtx {
   putImageData(): void {}
   save(): void {}
   restore(): void {}
+  translate(): void {}
+  scale(): void {}
 }
 class FakeCanvas {
   width = 300;
@@ -56,13 +58,13 @@ beforeAll(() => {
 });
 
 const POSES: PoseName[] = ['sit', 'crouch', 'pounce', 'sleep', 'stretch', 'alert'];
-const PAWS: PawPose[] = ['down', 'knead-L', 'knead-R', 'up', 'hold-cup', 'hold-paper', 'chin', 'wave'];
+const PAWS: PawPose[] = ['down', 'knead-L', 'knead-R', 'up', 'hold-cup', 'hold-paper', 'chin', 'wave', 'side-L', 'side-R', 'roll', 'toes'];
 const pose = (o: Partial<PoseState> = {}): PoseState => ({ ...defaultPoseState(), ...o });
 const make = (id: (typeof CHARACTER_IDS)[number]): Character => createCharacter(id, DEFAULT_PALETTES[id]);
 
 describe('character registry', () => {
-  it('lists five characters with names and default palettes', () => {
-    expect([...CHARACTER_IDS]).toEqual(['cat', 'dog', 'stitch', 'yoda']);
+  it('lists every character with names and default palettes', () => {
+    expect([...CHARACTER_IDS]).toEqual(['cat', 'dog', 'owl', 'frog', 'count', 'stitch', 'yoda']);
     for (const id of CHARACTER_IDS) {
       expect(CHARACTER_NAMES[id].length).toBeGreaterThan(2);
       expect(make(id).id).toBe(id);
@@ -113,11 +115,22 @@ describe.each([...CHARACTER_IDS])('%s', (id) => {
         draw({ expression: e, eyes: { open: 1, lookX: lx, lookY: ly, conv } }, 0.3);
     for (const p of POSES) draw({ pose: p });
     for (const w of PAWS) draw({ paws: w }, 0.6);
+    for (const w of ['knead-L', 'knead-R'] as const) draw({ paws: w, prop: 'keys' });
     for (const prop of ['cup', 'paper', 'laptop', 'cane', 'note'] as const) draw({ prop, propProgress: 0.7 });
     for (const edge of ['left', 'right', 'bottom'] as const) draw({ peek: 1, peekEdge: edge, expression: 'sneaky' });
     draw({ offsetY: -8, pose: 'pounce', expression: 'excited' }, 0.2);
     draw({ tint: { color: '#ff3b30', amount: 0.3 }, expression: 'stressed' });
     expect(ctx.fills).toBeGreaterThan(90); // one blit per draw, no throws
+  });
+
+  it('a full pull stays on the stage, with the feet in place and the face in shape', () => {
+    const c = make(id);
+    const rest = c.anchors(pose());
+    const long = c.anchors(pose({ pull: 2.2 }));
+    expect(BOX_Y + long.headTop).toBeGreaterThanOrEqual(0);
+    expect(rest.headTop - long.headTop).toBeGreaterThan(35);
+    const face = (a: typeof rest): number => a.eyes[0].y - a.headTop;
+    expect(face(long) / face(rest)).toBeLessThan(1.5);
   });
 
   it('touch timing is a positive delay or Infinity (never 0 / NaN)', () => {

@@ -42,7 +42,7 @@ describe('Settings > Focus Guard tab', () => {
 
   it('is translated: German shows German copy and no raw keys leak in any language', () => {
     expect(render(structuredClone(DEFAULT_SETTINGS), 'de')).toContain('Fokus-Wächter');
-    for (const lang of ['en', 'hi', 'ta', 'es', 'de', 'fr', 'ja', 'pt-BR', 'zh-CN']) {
+    for (const lang of ['en', 'hi', 'ta', 'es', 'de', 'fr', 'ja', 'pt-BR', 'zh-CN', 'zh-TW']) {
       expect(render(structuredClone(DEFAULT_SETTINGS), lang), lang).not.toMatch(/focus\.[a-zA-Z.]+/);
     }
   });

@@ -48,13 +48,15 @@ import {
   type BState,
   type StateId,
 } from './states';
+import type { StretchView } from '../engine/stretchUi';
+import { STRETCH_INTRO_S, STRETCH_MOVES, STRETCH_OUTRO_S, STRETCH_TOTAL_S, stretchPhase, stretchPose } from './stretchRoutine';
 
 const STEP = 1 / 12;
 /** display-rate step while the user is interacting (drag physics, window travel) */
 const FAST_STEP = 1 / 60;
 const SESSION_PRUNE_S = 5;
-/** The stretch takeover waits this long for a click / pet before going home on its own. */
-export const TAKEOVER_HOLD_S = 20;
+/** The stretch break lasts this long unless a click / pet ends it early. */
+export const TAKEOVER_HOLD_S = STRETCH_TOTAL_S;
 
 /** Cursor tuning (logical stage px unless noted). */
 export const NEAR_LOGICAL = 75; // "curious" radius (= 150 screen px at 2x)
@@ -100,6 +102,8 @@ export interface Sinks {
     play(name: SoundName, opts?: { level?: number; delay?: number }): unknown;
     purr(on: boolean): void;
   };
+  /** coach panel of the stretch break (null = hidden) */
+  setStretch(v: StretchView | null): void;
   setPomodoro(v: PomodoroView | null): void;
   setNote(text: string): void;
 }
@@ -134,6 +138,7 @@ export interface Intent {
   /** posture targets the body eases toward (engine transforms, every character): vertical reach, lean px */
   reach: number;
   bend: number;
+  pull: number;
   petted: boolean;
 }
 
@@ -150,6 +155,7 @@ const resetIntent = (i: Intent): void => {
   i.glance = 1;
   i.reach = 1;
   i.bend = 0;
+  i.pull = 1;
   i.petted = false;
 };
 
@@ -186,6 +192,7 @@ export class Brain {
     glance: 1,
     reach: 1,
     bend: 0,
+    pull: 1,
     petted: false,
   };
   readonly i = this.intent;
@@ -288,6 +295,8 @@ export class Brain {
   takeoverSince = 0;
   takeoverUntil = 0;
   private takeoverText = '';
+  /** move on screen now; -1 = the hello */
+  private stretchMove = -1;
   /** host hook: ask the shell to shrink and go home */
   onTakeoverEnd: () => void = () => undefined;
 
@@ -586,6 +595,7 @@ export class Brain {
     this.nag.ack();
     this.focus.touch();
     if (this.takeover === 'stretch' || this.takeover === 'travel') this.finishTakeover(true);
+    if (this.reminder.kind === 'stretch') this.reminder.until = this.reminderBusyUntil = this.t();
   }
 
   /* ------------------------------------------------------------ stretch takeover ---- */
@@ -604,14 +614,17 @@ export class Brain {
         this.takeoverSince = t;
         this.takeoverUntil = t + TAKEOVER_HOLD_S;
         this.sqy.vel -= 2; // touch down
-        if (this.takeoverText) this.say('speech', this.takeoverText, TAKEOVER_HOLD_S * 1000, false);
+        this.stretchMove = -1;
+        if (this.takeoverText) this.say('speech', this.takeoverText, STRETCH_INTRO_S * 1000, false);
         break;
       case 'return':
         this.takeover = 'return';
+        this.sinks.setStretch(null);
         this.takeoverSince = t;
         break;
       case 'home':
         this.takeover = null;
+        this.sinks.setStretch(null);
         this.sqy.vel -= 1.5;
         break;
     }
@@ -623,6 +636,7 @@ export class Brain {
     if (this.takeover === null || this.takeover === 'return') return;
     this.takeover = 'return';
     this.takeoverSince = this.t();
+    this.sinks.setStretch(null);
     this.nag.ack();
     if (acked) {
       this.burst('heart', 6);
@@ -632,10 +646,9 @@ export class Brain {
     this.wakeFn();
   }
 
-  /** Exaggerated stretch cycle: reach up, lean left, lean right, squat. Pure transforms + stock poses. */
+  /** The stretch break: travel in, say hello, lead every move, then celebrate. */
   takeoverPose(): void {
     const i = this.i;
-    const t = this.t() - this.takeoverSince;
     if (this.takeover === 'travel') {
       i.pose = 'pounce';
       i.paws = 'up';
@@ -647,22 +660,33 @@ export class Brain {
       i.expression = 'happy';
       return;
     }
-    const PERIOD = 3.6;
-    const ph = Math.floor((t % PERIOD) / (PERIOD / 4));
-    i.expression = ph === 3 ? 'relaxed' : 'happy';
-    if (ph === 0) {
-      i.pose = 'stretch';
-      i.paws = 'up';
-      i.reach = 1.2;
-    } else if (ph === 1 || ph === 2) {
-      i.pose = 'stretch';
-      i.paws = 'up';
-      i.reach = 1.1;
-      i.bend = ph === 1 ? -4 : 4;
-    } else {
-      i.pose = 'crouch';
-      i.reach = 0.86;
+    this.stretchPose(this.t() - this.takeoverSince, true);
+  }
+
+  /** `t` seconds into the stretch break. `coach` shows the panel, sounds and praise (centre stage only). */
+  stretchPose(t: number, coach: boolean): void {
+    const i = this.i;
+    const ph = stretchPhase(t);
+    if (ph.kind === 'move') {
+      Object.assign(i, stretchPose(ph.index, ph.u));
+      if (!coach) return;
+      if (ph.index !== this.stretchMove) {
+        this.stretchMove = ph.index;
+        this.sqy.vel += 0.8;
+        this.sinks.sound.play('lift');
+      }
+      const label = STRETCH_MOVES[ph.index]!.label;
+      this.sinks.setStretch({ label, left: ph.left, index: ph.index, u: q(ph.u, 1 / 32), count: STRETCH_MOVES.length });
+      return;
     }
+    i.paws = ph.kind === 'intro' ? 'wave' : 'up';
+    i.expression = ph.kind === 'intro' ? 'happy' : 'proud';
+    if (!coach || ph.kind === 'intro' || this.stretchMove === STRETCH_MOVES.length) return;
+    this.stretchMove = STRETCH_MOVES.length;
+    this.sinks.setStretch(null);
+    this.say('speech', pick(this.character, 'stretchDone', { name: this.name }, this.rng).text, STRETCH_OUTRO_S * 1000);
+    this.burst('sparkle', 10);
+    this.hop(2);
   }
 
   /** "Agent is waiting for you": a gentle tap, repeated up to 3 times until the user does anything. */
@@ -765,7 +789,7 @@ export class Brain {
     // stretch takeover: the line waits for the critter to arrive at the screen centre, then stays up
     if (r.kind === 'stretch' && this.takeover !== null) {
       this.takeoverText = text;
-      if (this.takeover === 'stretch') this.say('speech', text, Math.max(2500, (this.takeoverUntil - t) * 1000), false);
+      if (this.takeover === 'stretch' && this.stretchMove < 0) this.say('speech', text, STRETCH_INTRO_S * 1000, false);
       this.reminderSound(r, nagLevel, t);
       this.wakeFn();
       return;
@@ -775,7 +799,11 @@ export class Brain {
     this.reminderSound(r, nagLevel, t);
     if (!this.peeking) {
       this.reminder.kind = r.kind;
-      this.reminder.until = t + Math.max(2.5, r.durationMs / 1000);
+      // a stretch break runs through every move; its later nags are only a short poke
+      const stretching = r.kind === 'stretch' && nagLevel < 0;
+      const sec = stretching ? STRETCH_TOTAL_S - STRETCH_INTRO_S : Math.max(2.5, r.durationMs / 1000);
+      this.reminder.until = t + sec;
+      if (stretching) this.reminderBusyUntil = t + sec;
       if (r.kind === 'message' || r.kind === 'pomodoro-done' || r.kind === 'updated') this.hop(1);
     }
     this.wakeFn();
@@ -884,7 +912,7 @@ export class Brain {
   /** Window motion from the shell (logical px/s); `land` when it came to rest after a drag. */
   handleMotion(m: MotionSample): void {
     if (!this.settings.reactions.drag) return;
-    this.mochi.feed(m.vx, m.vy, m.moving);
+    this.mochi.feed(m.vx, m.vy, m.moving, m.pull);
     if (m.land !== undefined) this.mochi.land(m.land);
     this.wakeFn();
   }
@@ -1123,6 +1151,7 @@ export class Brain {
     sp.paws = i.paws;
     sp.prop = i.prop;
     sp.petted = i.petted;
+    sp.held = this.dragging;
     sp.propProgress = this.paper;
     sp.expression = this.blender.current;
     sp.mouth = i.mouth;
@@ -1133,10 +1162,11 @@ export class Brain {
     // body deformation = hop/landing springs x drag mochi x posture; volume preserving, clamped
     const mf = this.mochi.frame;
     const reach = this.reach.value;
-    const sy = clamp(this.sqy.value * mf.sy * reach, MIN_SQUASH, Math.max(MAX_STRETCH, mf.sy));
+    const sy = clamp(this.sqy.value * mf.sy * reach, MIN_SQUASH, MAX_STRETCH);
     const sx = clamp(this.sqx.value * mf.sx * (1 / reach), MIN_SQUASH, MAX_STRETCH);
     sp.squashX = q(sx, 1 / 64);
     sp.squashY = q(sy, 1 / 64);
+    sp.pull = q(mf.pull * i.pull, 1 / 64);
     sp.lean = Math.round(mf.lean + this.bend.value);
     sp.scale = q(this.growSpring.value, 1 / 32);
     sp.offsetX = Math.round(this.lean.value + i.wiggleX);

@@ -25,6 +25,7 @@ const CATALOGS: &[(&str, &str)] = &[
     ("ja", include_str!("../../src/renderer/i18n/locales/ja.json")),
     ("pt-BR", include_str!("../../src/renderer/i18n/locales/pt-BR.json")),
     ("zh-CN", include_str!("../../src/renderer/i18n/locales/zh-CN.json")),
+    ("zh-TW", include_str!("../../src/renderer/i18n/locales/zh-TW.json")),
 ];
 
 pub const SYSTEM: &str = "system";
@@ -35,7 +36,7 @@ pub fn is_supported(code: &str) -> bool {
 }
 
 /// Map one BCP-47 / POSIX locale tag to a shipped locale.
-/// Chain: exact -> pt* -> pt-BR, zh / zh-Hans / zh-SG -> zh-CN (zh-TW / zh-HK / zh-Hant -> none) -> same base language.
+/// Chain: exact -> pt* -> pt-BR, zh / zh-Hans / zh-SG -> zh-CN (zh-HK / zh-MO / zh-Hant -> zh-TW) -> same base language.
 pub fn match_locale(tag: &str) -> Option<&'static str> {
     let mut t = tag.trim().replace('_', "-");
     if let Some(i) = t.find('.') {
@@ -56,7 +57,7 @@ pub fn match_locale(tag: &str) -> Option<&'static str> {
     match base {
         "zh" => {
             let traditional = parts.any(|p| matches!(p, "tw" | "hk" | "mo" | "hant"));
-            return if traditional { None } else { Some("zh-CN") };
+            return Some(if traditional { "zh-TW" } else { "zh-CN" });
         }
         "pt" => return Some("pt-BR"),
         _ => {}
@@ -189,10 +190,10 @@ mod tests {
             assert_eq!(match_locale(t), Some("zh-CN"), "{t}");
         }
         for t in ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-TW"] {
-            assert_eq!(match_locale(t), None, "{t}");
+            assert_eq!(match_locale(t), Some("zh-TW"), "{t}");
         }
-        assert_eq!(resolve("system", &s(&["zh-TW"])), "en");
-        assert_eq!(resolve("system", &s(&["zh-TW", "ja"])), "ja");
+        assert_eq!(resolve("system", &s(&["zh-HK"])), "zh-TW");
+        assert_eq!(resolve("system", &s(&["ko", "ja"])), "ja");
         assert_eq!(match_locale("de_DE.UTF-8"), Some("de"));
         assert_eq!(match_locale(""), None);
     }

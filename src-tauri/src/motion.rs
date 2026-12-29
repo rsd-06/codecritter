@@ -118,6 +118,38 @@ pub fn takeover_scale(work_h_logical: f64, stage_h: f64, current: i64) -> i64 {
     ((work_h_logical * 0.66 / stage_h).floor() as i64).clamp(current.max(1), TAKEOVER_MAX_SCALE.max(current))
 }
 
+/// Mochi pull: the longest a held critter gets, as a multiple of its height, the lift (logical px) for
+/// about three quarters of it, and the lift ignored as cursor noise. Keep in sync with
+/// src/renderer/overlay/engine/pull.ts.
+const MAX_PULL: f64 = 2.2;
+const PULL_PX: f64 = 34.0;
+const PULL_DEAD_PX: f64 = 3.0;
+/// Feet row above the window's bottom edge, logical px (engine/types.ts FEET_Y).
+const FEET_FROM_BOTTOM: f64 = 2.0;
+
+/// Pull for a cursor `rise` logical px above the lowest point it reached since the grab.
+pub fn pull_for(rise: f64) -> f64 {
+    1.0 + (MAX_PULL - 1.0) * ((rise - PULL_DEAD_PX).max(0.0) / PULL_PX).tanh()
+}
+
+/// Where the critter is held.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grip {
+    /// lowest cursor y since the grab (physical px): lifting is measured from here, so lowering the
+    /// critter first, or hitting the top of the screen, never cancels the pull
+    low: f64,
+    /// height of the grabbed spot above the feet, physical px
+    height: f64,
+}
+
+impl Grip {
+    pub fn new(cursor_y: f64, win: Rect, stage_w: f64) -> Grip {
+        let ppl = win.w as f64 / stage_w;
+        let feet = (win.y + win.h) as f64 - FEET_FROM_BOTTOM * ppl;
+        Grip { low: cursor_y, height: (feet - cursor_y).max(0.0) }
+    }
+}
+
 /// What to do when a tween arrives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum After {
@@ -133,7 +165,7 @@ pub enum Motion {
     #[default]
     Idle,
     /// Following the cursor: target = origin + (cursor - grab), chased by a critically damped spring.
-    Drag { grab: (f64, f64), origin: (f64, f64), x: Crit, y: Crit },
+    Drag { grab: (f64, f64), origin: (f64, f64), grip: Grip, x: Crit, y: Crit },
     /// Released: the same spring eases the window into its resting place, then it lands.
     Settle { x: Crit, y: Crit, to: (i32, i32), impact: f64 },
     /// Eased travel between two poses (position and whole-number scale).
@@ -163,6 +195,8 @@ pub struct FrameOut {
     pub rect: Option<Rect>,
     /// window velocity (physical px/s) while dragging / settling
     pub vel: Option<(f64, f64)>,
+    /// how long the held critter is pulled (1 = not at all); only while dragging
+    pub pull: Option<f64>,
     /// the drag settle finished: impact 0..1
     pub landed: Option<f64>,
     /// a tween arrived
@@ -190,16 +224,25 @@ pub fn step(m: &mut Motion, i: FrameIn) -> FrameOut {
     let mut out = FrameOut::default();
     match *m {
         Motion::Idle => {}
-        Motion::Drag { grab, origin, mut x, mut y } => {
+        Motion::Drag { grab, origin, mut grip, mut x, mut y } => {
+            let ppl = (i.cur.w as f64 / i.stage.0).max(0.1);
+            let mut pull = 1.0;
             let (tx, ty) = match i.cursor {
-                Some(c) => drag_target(grab, origin, c, (i.cur.w, i.cur.h), i.work),
+                Some(c) => {
+                    grip.low = grip.low.max(c.1);
+                    pull = pull_for((grip.low - c.1) / ppl);
+                    // the feet lag behind by what the body gained, so the held spot stays under the cursor
+                    let hang = (origin.0, origin.1 + grip.height * (pull - 1.0));
+                    drag_target(grab, hang, c, (i.cur.w, i.cur.h), i.work)
+                }
                 None => (x.x, y.x),
             };
             x.step(tx, FOLLOW_OMEGA, i.dt);
             y.step(ty, FOLLOW_OMEGA, i.dt);
             out.rect = Some(Rect { x: x.x.round() as i32, y: y.x.round() as i32, ..i.cur });
             out.vel = Some((x.v, y.v));
-            *m = Motion::Drag { grab, origin, x, y };
+            out.pull = Some(pull);
+            *m = Motion::Drag { grab, origin, grip, x, y };
         }
         Motion::Settle { mut x, mut y, to, impact } => {
             x.step(to.0 as f64, SETTLE_OMEGA, i.dt);
@@ -233,7 +276,7 @@ pub fn step(m: &mut Motion, i: FrameIn) -> FrameOut {
 
 /// Turn a drag into a settle at release: rest place = clamp + floor snap; impact from release speed.
 pub fn release(m: &Motion, cursor: Option<(f64, f64)>, size: (i32, i32), work: Option<Rect>, snap: i32, sf: f64) -> Motion {
-    let Motion::Drag { grab, origin, x, y } = *m else { return *m };
+    let Motion::Drag { grab, origin, x, y, .. } = *m else { return *m };
     let (tx, ty) = match cursor {
         Some(c) => drag_target(grab, origin, c, size, work),
         None => (x.x, y.x),
@@ -256,10 +299,60 @@ mod tests {
         FrameIn { dt: 1.0 / 60.0, cur, sf: 1.0, cursor: Some(cursor), work: Some(WORK), stage: (128.0, 112.0) }
     }
 
+    fn held(at: (f64, f64), win: Rect) -> Motion {
+        Motion::Drag {
+            grab: at,
+            origin: (win.x as f64, win.y as f64),
+            grip: Grip::new(at.1, win, 128.0),
+            x: Crit::at(win.x as f64),
+            y: Crit::at(win.y as f64),
+        }
+    }
+
+    /// Moves the cursor along `ys` (one frame each) and returns the last frame.
+    fn drag_along(m: &mut Motion, win: Rect, ys: impl IntoIterator<Item = f64>) -> (FrameOut, Rect) {
+        let (mut last, mut out) = (win, FrameOut::default());
+        for y in ys {
+            out = step(m, fin(last, (600.0, y)));
+            last = out.rect.unwrap();
+        }
+        (out, last)
+    }
+
+    #[test]
+    fn lifting_pulls_after_lowering_first_and_at_the_top_of_the_screen() {
+        let mid = Rect { x: 500, y: 400, w: 256, h: 224 };
+        let mut m = held((600.0, 550.0), mid);
+        let (down, _) = drag_along(&mut m, mid, (0..60).map(|k| 550.0 + k as f64 * 4.0));
+        assert_eq!(down.pull, Some(1.0), "lowering never pulls");
+        let (up, _) = drag_along(&mut m, mid, (0..30).map(|k| 786.0 - k as f64 * 4.0));
+        assert!(up.pull.unwrap() > 1.7, "{:?}", up.pull);
+
+        // the window is stuck at the top edge, the cursor still rises
+        let top = Rect { x: 500, y: 0, w: 256, h: 224 };
+        let mut m = held((600.0, 150.0), top);
+        let (o, _) = drag_along(&mut m, top, (0..60).map(|k| 150.0 - (k as f64 * 3.0).min(140.0)));
+        assert!(o.pull.unwrap() > 1.9, "{:?}", o.pull);
+    }
+
+    #[test]
+    fn the_feet_stay_behind_while_the_body_gives() {
+        let win = Rect { x: 500, y: 400, w: 256, h: 224 };
+        let mut m = held((600.0, 550.0), win); // held 70 px above the feet
+        let (o, r) = drag_along(&mut m, win, std::iter::repeat(490.0).take(60));
+        let lifted = win.y - r.y;
+        assert!(lifted < 30, "cursor rose 60 px, the feet only {lifted}");
+        assert!(o.pull.unwrap() > 1.4);
+        // sideways only: no pull
+        let mut m = held((600.0, 550.0), win);
+        let o = step(&mut m, fin(win, (900.0, 550.0)));
+        assert_eq!(o.pull, Some(1.0));
+    }
+
     #[test]
     fn drag_follows_with_lag_then_release_settles_and_lands() {
         let cur = Rect { x: 500, y: 400, w: 256, h: 224 };
-        let mut m = Motion::Drag { grab: (600.0, 500.0), origin: (500.0, 400.0), x: Crit::at(500.0), y: Crit::at(400.0) };
+        let mut m = held((600.0, 500.0), cur);
         let mut last = cur;
         for k in 1..=30 {
             let o = step(&mut m, fin(last, (600.0 + k as f64 * 8.0, 500.0)));

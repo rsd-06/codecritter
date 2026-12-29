@@ -34,6 +34,9 @@ export class OverlayDriver implements Tickable {
         setPomodoro: (v) => {
           stage.pomodoro = v;
         },
+        setStretch: (v) => {
+          stage.stretch = v;
+        },
         setNote: (t) => {
           stage.note = t;
         },
