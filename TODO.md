@@ -133,7 +133,7 @@ Every new character is an original design with the full kit (18 expressions, pos
 - [x] Typing: the critter leans over two chunky 3D keys and presses them with its paws
 - [x] Petting reacts after 1.2 s of rubbing instead of 2 s
 - [x] Stretch reminder is a led break: five moves with a countdown and progress bar, praise at the end, click to finish early
-- [ ] Decide on an original replacement for the Stitch character (own name, shape and colours)
+- [x] Stitch keeps his current look (maintainer decision, 2026-12-29: no replacement character)
 
 ## Later
 
