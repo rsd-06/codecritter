@@ -730,29 +730,37 @@ const stretch: SceneDef = {
   },
 };
 
-/* ----- 6: "More characters" card (Cat and Dog small; the two fan-art options are TEXT ONLY) */
+/* ----- 6: the rest of the original cast */
+const CAST: { id: CharacterId; name: string; x: number }[] = [
+  { id: 'owl', name: 'Owl', x: 480 },
+  { id: 'frog', name: 'Frog', x: 960 },
+  { id: 'count', name: 'Count Dusk', x: 1440 },
+];
 const more: SceneDef = {
   id: 'more',
   from: 36,
   to: 41,
   pre: 0.8,
-  setup: () => [makeRig('cat', 7070, 4, { x: 470, y: GROUND }, 1004), makeRig('dog', 7071, 4, { x: 1450, y: GROUND })],
-  script([cat, dog], s) {
-    if (s <= -0.7) dog!.driver.force('happy', 5000);
-    void cat;
+  setup: () => CAST.map((c, i) => makeRig(c.id, 7070 + i, 6, { x: c.x, y: GROUND }, 1001)),
+  script(rigs, s, prev) {
+    rigs.forEach((r, i) => {
+      if (crossed(0.4 + i * 0.7, s, prev)) {
+        r.driver.force('excited', 1400);
+        r.driver.brain.hop(2);
+        sfx('pop');
+      }
+    });
   },
   back(g) {
     blit(g, WALL.plum());
     taskbar(g, 9 * 60 + 41);
   },
   front(g, _r, s) {
-    const u = easeOutBack(s / 0.3);
-    const y0 = Math.round(lerp(40, 0, clamp01(u)));
-    pixCentered(g, 'More characters', W / 2, 150 + y0, 14, C.text, C.ink);
-    const t2 = 'Also in the app: Stitch & Yoda';
-    pixCentered(g, t2, W / 2, 360, 9, C.gold, C.ink);
-    pixCentered(g, '(fan-art options)', W / 2, 460, 7, C.cyan, C.ink);
-    pixCentered(g, 'Original Cat and Dog by default', W / 2, 560, 7, C.mint, C.ink);
+    const y0 = Math.round(lerp(40, 0, clamp01(easeOutBack(s / 0.3))));
+    pixCentered(g, 'Meet the new critters', W / 2, 130 + y0, 13, C.text, C.ink);
+    CAST.forEach((c, i) => {
+      if (s >= 0.4 + i * 0.7) pixCentered(g, c.name, c.x, 330, 9, C.gold, C.ink);
+    });
   },
 };
 

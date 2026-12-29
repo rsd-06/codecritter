@@ -22,6 +22,7 @@ const root = resolve(here, '../..');
 const outDir = join(root, 'site/public/media/clips');
 const framesRoot = join(tmpdir(), 'codecritter-clips');
 const MAX_BYTES = 350 * 1024;
+const PORT = Number(process.env.CLIPS_PORT) || 5182; // set it to record several clips side by side
 const framesOnly = !!process.env.FRAMES_ONLY;
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 
@@ -62,7 +63,7 @@ const server = await createServer({
   root: here,
   logLevel: 'error',
   resolve: { alias: { '@shared': resolve(root, 'src/shared') } },
-  server: { host: '127.0.0.1', port: 5182, strictPort: true, fs: { allow: [root] } },
+  server: { host: '127.0.0.1', port: PORT, strictPort: true, fs: { allow: [root] } },
 });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--force-device-scale-factor=1'] });
@@ -71,7 +72,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 700, height: 700 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
-  await page.goto('http://127.0.0.1:5182/capture.html');
+  await page.goto(`http://127.0.0.1:${PORT}/capture.html`);
   await page.waitForFunction(() => window.clips);
   const list = await page.evaluate(() => window.clips.list());
   for (const clip of list) {
