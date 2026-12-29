@@ -41,6 +41,30 @@
   --glow: #e3aa5c;
   --tint: #f8ecd2;
 }
+:root[data-char='owl'] {
+  --bg: #fbf7ef;
+  --ink: #33241a;
+  --muted: #66513f;
+  --accent: #8a5a1c;
+  --glow: #e0b23c;
+  --tint: #f3e8d2;
+}
+:root[data-char='frog'] {
+  --bg: #f5faee;
+  --ink: #1f3320;
+  --muted: #4a5f45;
+  --accent: #3a7a2c;
+  --glow: #6fb457;
+  --tint: #e4f1d6;
+}
+:root[data-char='count'] {
+  --bg: #f8f5fb;
+  --ink: #2a1d38;
+  --muted: #5f5170;
+  --accent: #7a3f86;
+  --glow: #e39a35;
+  --tint: #ece3f4;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -82,6 +106,36 @@
     --on-accent: #1a1208;
     --glow: #e3aa5c;
     --tint: #3a2a12;
+  }
+  :root[data-char='owl'] {
+    --bg: #17110b;
+    --surface: #231a11;
+    --ink: #f8eedd;
+    --muted: #cbb79b;
+    --accent: #e6b95a;
+    --on-accent: #17110b;
+    --glow: #e0b23c;
+    --tint: #352718;
+  }
+  :root[data-char='frog'] {
+    --bg: #0d160c;
+    --surface: #162314;
+    --ink: #ecf6e4;
+    --muted: #b2c7a6;
+    --accent: #8fd074;
+    --on-accent: #0d160c;
+    --glow: #6fb457;
+    --tint: #20331c;
+  }
+  :root[data-char='count'] {
+    --bg: #130e1b;
+    --surface: #1e172a;
+    --ink: #f0eaf8;
+    --muted: #bfb2d0;
+    --accent: #cf9be0;
+    --on-accent: #130e1b;
+    --glow: #e39a35;
+    --tint: #2c213d;
   }
 }
 
@@ -176,6 +230,23 @@ p {
   color: var(--muted);
   line-height: 1.5;
   max-width: 62ch;
+}
+
+/* ---------- one-time note for installs too old to update themselves ---------- */
+.update-note {
+  background: var(--tint);
+  border-bottom: 2px solid var(--ink);
+  padding: 10px clamp(16px, 4vw, 32px);
+}
+.update-note p {
+  margin: 0 auto;
+  max-width: 100ch;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.update-note a {
+  color: var(--accent);
 }
 
 /* ---------- buttons: stepped pixel shadow that presses in ---------- */
@@ -927,7 +998,7 @@ main {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(16px, 2.4vw, 28px);
 }
 .char-card {

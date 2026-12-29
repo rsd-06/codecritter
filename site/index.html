@@ -73,7 +73,7 @@
       "@id": "%SITE_URL%/#software",
       "name": "CodeCritter",
       "alternateName": "CodeCritter desktop pet",
-      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. It starts with an original pixel cat, with an original dog and optional fan-art Stitch and Yoda to switch to. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
+      "description": "CodeCritter is a free, open-source pixel-art desktop pet and companion for developers. It starts with an original pixel cat, with an original dog, owl, frog and tiny vampire, and optional fan-art Stitch and Yoda to switch to. It lives on your desktop, reacts to your typing and cursor, and follows AI coding agents such as Claude Code, Codex CLI, Cursor and Gemini CLI. It counts keystrokes but never records which keys you press.",
       "url": "%SITE_URL%/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Desktop pet",
@@ -101,7 +101,7 @@
         "Follows Claude Code, Codex CLI, Cursor, Gemini CLI and other AI coding agents",
         "Stretch, water and Pomodoro reminders",
         "Peek mode hides it during fullscreen apps and videos",
-        "Pixel-art characters with live recolouring: an original cat (the default) and dog with coat presets, plus optional fan-art Stitch and Yoda"
+        "Pixel-art characters with live recolouring: an original cat (the default), dog, owl, frog and tiny vampire with colour presets, plus optional fan-art Stitch and Yoda"
       ],
       "author": {
         "@id": "%SITE_URL%/#author"
@@ -136,6 +136,14 @@
       <a class="coffee coffee-nav" href="#buy-me-a-coffee" data-coffee aria-label="Buy me a coffee"><svg class="coffee-cup" viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="steam"><path class="wisp w1" fill="currentColor" opacity=".55" d="M5 1h1v1h-1zM4 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z"/><path class="wisp w2" fill="currentColor" opacity=".55" d="M9 0h1v1h-1zM8 1h1v1h-1zM9 2h1v1h-1zM8 3h1v1h-1z"/></g><g class="cup"><path fill="currentColor" d="M2 6h11v1h-11zM2 7h1v6h-1zM12 7h1v6h-1zM3 12h9v1h-9zM13 8h2v1h-2zM15 9h1v2h-1zM13 11h2v1h-2zM0 13h16v1h-16zM1 14h14v1h-14z"/><path fill="#fffaf0" d="M3 8h9v4h-9z"/><path fill="#7a4a2e" d="M3 7h9v1h-9z"/><path fill="#c98a5a" d="M5 9h1v2h-1zM7 9h1v2h-1zM9 9h1v2h-1z"/><path fill="#e7d9c4" d="M1 13h14v1h-14z"/></g></svg><span class="coffee-text">Buy me a coffee</span></a>
       <a class="btn btn-small btn-primary" href="/download" data-dl-direct>Download</a>
     </header>
+
+    <aside class="update-note" aria-label="Note for older versions">
+      <p>
+        <b>On version 0.3 or older?</b> It may not update by itself.
+        <a href="/download" data-dl-direct>Download the new version once</a> and install it over your copy. Later
+        versions then show up in the app.
+      </p>
+    </aside>
 
     <main id="main">
       <!-- ============================== HERO ============================== -->
@@ -172,6 +180,9 @@
             <div class="seg" role="group" aria-label="Choose a character">
               <button type="button" data-char-btn="cat" aria-pressed="true">Cat</button>
               <button type="button" data-char-btn="dog" aria-pressed="false">Dog</button>
+              <button type="button" data-char-btn="owl" aria-pressed="false">Owl</button>
+              <button type="button" data-char-btn="frog" aria-pressed="false">Frog</button>
+              <button type="button" data-char-btn="count" aria-pressed="false">Count Dusk</button>
               <button type="button" data-char-btn="stitch" aria-pressed="false">Stitch</button>
               <button type="button" data-char-btn="yoda" aria-pressed="false">Yoda</button>
             </div>
@@ -190,14 +201,14 @@
       <section class="section clips" id="see" aria-labelledby="clips-h">
         <div class="section-head">
           <h2 id="clips-h">Look what it can do</h2>
-          <p>Twelve things you will notice in the first hour. Every clip is the real engine, recorded frame by frame.</p>
+          <p>Fourteen things you will notice in the first hour. Every clip is the real engine, recorded frame by frame.</p>
         </div>
         <ol class="clip-grid">
           <li class="clip">
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">01</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/eye-follow.webp" width="512" height="512" aria-label="Stitch's eyes follow a mouse cursor circling the screen, then darting across its face">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/eye-follow.webp" width="512" height="512" aria-label="The owl's eyes and head follow a mouse cursor circling the screen, then darting across its face">
                   <source src="/media/clips/eye-follow.webm" type="video/webm" />
                   <source src="/media/clips/eye-follow.mp4" type="video/mp4" />
                 </video>
@@ -227,14 +238,14 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">03</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/mochi-drag.webp" width="512" height="512" aria-label="Yoda stretches as a hand cursor lifts him, gets dizzy when shaken, then is dropped back down">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/mochi-drag.webp" width="512" height="512" aria-label="The cat stretches out long as a hand cursor lifts it, gets dizzy when shaken, then is dropped back down">
                   <source src="/media/clips/mochi-drag.webm" type="video/webm" />
                   <source src="/media/clips/mochi-drag.mp4" type="video/mp4" />
                 </video>
               </div>
               <figcaption>
                 <h3>Mochi drag</h3>
-                <p>Grab it like mochi. It stretches, gets dizzy if you shake it, and lands with a squish.</p>
+                <p>Lift it and it stretches like mochi, long and soft. Shake it and it gets dizzy. It lands with a squish.</p>
               </figcaption>
             </figure>
           </li>
@@ -242,14 +253,14 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">04</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/typing-overheat.webp" width="512" height="512" aria-label="Stitch kneads while code is typed in an editor, then turns red and steams as typing speeds up">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/typing-overheat.webp" width="512" height="512" aria-label="The dog taps two big keys while code is typed in an editor, then turns red and steams as typing speeds up">
                   <source src="/media/clips/typing-overheat.webm" type="video/webm" />
                   <source src="/media/clips/typing-overheat.mp4" type="video/mp4" />
                 </video>
               </div>
               <figcaption>
                 <h3>Typing and overheat</h3>
-                <p>Paws knead along with your keys. Hammer them and it turns red and steams.</p>
+                <p>Two big keys go down with yours. Hammer them and it turns red and steams.</p>
               </figcaption>
             </figure>
           </li>
@@ -257,7 +268,7 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">05</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/petting.webp" width="512" height="512" aria-label="Yoda gets hearts in his eyes as a cursor rubs back and forth over his head">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/petting.webp" width="512" height="512" aria-label="The cat closes its eyes and hearts float up as a cursor rubs back and forth over its head">
                   <source src="/media/clips/petting.webm" type="video/webm" />
                   <source src="/media/clips/petting.mp4" type="video/mp4" />
                 </video>
@@ -272,7 +283,7 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">06</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/ai-agent.webp" width="512" height="512" aria-label="Stitch watches a terminal where an AI agent thinks, runs tools and finishes, then hops for joy">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/ai-agent.webp" width="512" height="512" aria-label="The owl ponders while an AI agent thinks and runs tools, then flaps its wings when the agent finishes">
                   <source src="/media/clips/ai-agent.webm" type="video/webm" />
                   <source src="/media/clips/ai-agent.mp4" type="video/mp4" />
                 </video>
@@ -287,14 +298,14 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">07</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/idle-sleep-wake.webp" width="512" height="512" aria-label="Yoda gets bored while the clock fast-forwards, falls asleep, then wakes when the cursor moves">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/idle-sleep-wake.webp" width="512" height="512" aria-label="Count Dusk gets bored while the clock fast-forwards, sleeps hanging upside down, then wakes when the cursor moves">
                   <source src="/media/clips/idle-sleep-wake.webm" type="video/webm" />
                   <source src="/media/clips/idle-sleep-wake.mp4" type="video/mp4" />
                 </video>
               </div>
               <figcaption>
                 <h3>Idle, sleep, wake</h3>
-                <p>Walk away and it gets bored, curls up with Zzz, and wakes when you come back.</p>
+                <p>Walk away and it gets bored, falls asleep with Zzz, and wakes when you come back.</p>
               </figcaption>
             </figure>
           </li>
@@ -302,14 +313,14 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">08</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/reminders-pomodoro.webp" width="512" height="512" aria-label="Stitch stretches and drinks water for reminders while a Pomodoro countdown ticks beside him">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/reminders-pomodoro.webp" width="512" height="512" aria-label="Count Dusk leads a stretch break move by move, then holds up a glass of water while a Pomodoro countdown ticks beside him">
                   <source src="/media/clips/reminders-pomodoro.webm" type="video/webm" />
                   <source src="/media/clips/reminders-pomodoro.mp4" type="video/mp4" />
                 </video>
               </div>
               <figcaption>
                 <h3>Reminders and Pomodoro</h3>
-                <p>Stretch and water nudges on your schedule, with a pixel Pomodoro timer beside it.</p>
+                <p>A stretch break it leads move by move, water nudges, and a pixel Pomodoro timer beside it.</p>
               </figcaption>
             </figure>
           </li>
@@ -317,14 +328,14 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">09</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/peek-mode.webp" width="512" height="512" aria-label="A video goes fullscreen, Yoda sinks to the screen edge, peeks out with a water reminder, then returns">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/peek-mode.webp" width="512" height="512" aria-label="A video goes fullscreen, the frog sinks to the screen edge, peeks out with a water reminder, then returns">
                   <source src="/media/clips/peek-mode.webm" type="video/webm" />
                   <source src="/media/clips/peek-mode.mp4" type="video/mp4" />
                 </video>
               </div>
               <figcaption>
                 <h3>Peek mode</h3>
-                <p>A fullscreen video covers the screen, so it hides at the edge and only peeks out for reminders.</p>
+                <p>A fullscreen video covers the screen, so it hides at the edge and only peeks out for reminders. Click it to bring it back.</p>
               </figcaption>
             </figure>
           </li>
@@ -332,7 +343,7 @@
             <figure>
               <div class="clip-media">
                 <span class="clip-num" aria-hidden="true">10</span>
-                <video autoplay muted loop playsinline preload="none" poster="/media/clips/make-it-yours.webp" width="512" height="512" aria-label="The settings window switches Stitch and Yoda between colour palettes and sizes">
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/make-it-yours.webp" width="512" height="512" aria-label="The settings window switches between the owl, the frog, Count Dusk and the cat, with different colours and sizes">
                   <source src="/media/clips/make-it-yours.webm" type="video/webm" />
                   <source src="/media/clips/make-it-yours.mp4" type="video/mp4" />
                 </video>
@@ -373,6 +384,36 @@
               </figcaption>
             </figure>
           </li>
+          <li class="clip">
+            <figure>
+              <div class="clip-media">
+                <span class="clip-num" aria-hidden="true">13</span>
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/sleepy-frog.webp" width="512" height="512" aria-label="The frog yawns, falls asleep, wakes up, then flicks its tongue at a cursor that whips past">
+                  <source src="/media/clips/sleepy-frog.webm" type="video/webm" />
+                  <source src="/media/clips/sleepy-frog.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <figcaption>
+                <h3>Sleepy frog</h3>
+                <p>Heavy lids, early naps, and a tongue that is faster than your mouse.</p>
+              </figcaption>
+            </figure>
+          </li>
+          <li class="clip">
+            <figure>
+              <div class="clip-media">
+                <span class="clip-num" aria-hidden="true">14</span>
+                <video autoplay muted loop playsinline preload="none" poster="/media/clips/count-dusk.webp" width="512" height="512" aria-label="Count Dusk hops with a swirl of his cape when an agent finishes, then opens his cape like bat wings as a hand carries him">
+                  <source src="/media/clips/count-dusk.webm" type="video/webm" />
+                  <source src="/media/clips/count-dusk.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <figcaption>
+                <h3>Count Dusk</h3>
+                <p>A tiny, polite vampire. His cape swirls when he hops and turns into wings when you carry him.</p>
+              </figcaption>
+            </figure>
+          </li>
         </ol>
       </section>
 
@@ -381,8 +422,8 @@
         <div class="section-head">
           <h2 id="characters-h">Available characters</h2>
           <p>
-            CodeCritter starts with the original pixel cat. Switch to the dog, or to the optional fan-art characters, from
-            the tray or Settings. Every character can be recoloured live.
+            CodeCritter starts with the original pixel cat. Switch to the dog, the owl, the frog or Count Dusk, all original,
+            or to the optional fan-art characters, from the tray or Settings. Every character can be recoloured live.
           </p>
         </div>
         <ul class="char-grid">
@@ -410,6 +451,45 @@
               <h3>Dog</h3>
               <p>Original and excitable. It tilts its head while it waits for you and wags and hops when your agent finishes.</p>
               <p class="coats"><b>Coats:</b> golden, black and white, brown</p>
+            </div>
+          </li>
+          <li class="char-card">
+            <div class="clip-media">
+              <video autoplay muted loop playsinline preload="none" poster="/media/clips/ai-agent.webp" width="512" height="512" aria-label="The owl ponders while an AI agent thinks and runs tools, then flaps its wings when the agent finishes">
+                <source src="/media/clips/ai-agent.webm" type="video/webm" />
+                <source src="/media/clips/ai-agent.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="char-body">
+              <h3>Owl</h3>
+              <p>Original and wise. It turns its whole head after your cursor, says hoo while your agent thinks, and sleeps with one eye open.</p>
+              <p class="coats"><b>Coats:</b> classic, snowy, midnight</p>
+            </div>
+          </li>
+          <li class="char-card">
+            <div class="clip-media">
+              <video autoplay muted loop playsinline preload="none" poster="/media/clips/sleepy-frog.webp" width="512" height="512" aria-label="The frog yawns, falls asleep, wakes up, then flicks its tongue at a cursor that whips past">
+                <source src="/media/clips/sleepy-frog.webm" type="video/webm" />
+                <source src="/media/clips/sleepy-frog.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="char-body">
+              <h3>Frog</h3>
+              <p>Original and never in a hurry. It naps before anyone else, puffs its throat when petted and flicks its tongue at your cursor.</p>
+              <p class="coats"><b>Coats:</b> classic, strawberry, blue pond</p>
+            </div>
+          </li>
+          <li class="char-card">
+            <div class="clip-media">
+              <video autoplay muted loop playsinline preload="none" poster="/media/clips/count-dusk.webp" width="512" height="512" aria-label="Count Dusk hops with a swirl of his cape when an agent finishes, then opens his cape like bat wings as a hand carries him">
+                <source src="/media/clips/count-dusk.webm" type="video/webm" />
+                <source src="/media/clips/count-dusk.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="char-body">
+              <h3>Count Dusk</h3>
+              <p>An original tiny vampire. Grand speeches, a swirling cape, and he sleeps hanging upside down.</p>
+              <p class="coats"><b>Coats:</b> classic, midnight, rose</p>
             </div>
           </li>
           <li class="char-card char-card-text">
@@ -451,7 +531,7 @@
           <div class="col">
             <h3>It reacts to you</h3>
             <ul class="flist">
-              <li><b>Typing</b> Paws knead along with your keys. Key counts only, never what you type.</li>
+              <li><b>Typing</b> Its paws tap two big keys along with yours. Key counts only, never what you type.</li>
               <li><b>Overheat</b> Hammer the keyboard for a few seconds and it turns red and steams.</li>
               <li><b>Scrolling</b> Scroll and it unrolls a paper roll (a scroll for Yoda).</li>
               <li><b>Cursor eyes</b> Pupils and head follow your cursor across every monitor.</li>
@@ -465,7 +545,7 @@
             <h3>It looks after you</h3>
             <ul class="flist">
               <li><b>Idle and sleep</b> It gets bored when you leave and falls asleep, then wakes the moment you return.</li>
-              <li><b>Stretch and water</b> Reminders on your own schedule, with do-not-disturb hours.</li>
+              <li><b>Stretch and water</b> A stretch break it leads move by move and water nudges, on your own schedule, with do-not-disturb hours.</li>
               <li><b>Pomodoro</b> Focus, break and long-break loops with a pixel timer beside it.</li>
               <li><b>Scheduled messages</b> A note at a set time: once, daily or on weekdays.</li>
               <li><b>Pinned note</b> A sticky note that stays above its head.</li>
@@ -490,8 +570,11 @@
           <div class="gallery-imgs">
             <img src="/media/gallery-cat.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel cat shown in 18 different facial expressions" />
             <img src="/media/gallery-dog.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel dog shown in 18 different facial expressions" />
+            <img src="/media/gallery-owl.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel owl shown in 18 different facial expressions" />
+            <img src="/media/gallery-frog.png" width="1222" height="766" loading="lazy" decoding="async" alt="The original pixel frog shown in 18 different facial expressions" />
+            <img src="/media/gallery-count.png" width="1222" height="766" loading="lazy" decoding="async" alt="Count Dusk, the original pixel vampire, shown in 18 different facial expressions" />
           </div>
-          <figcaption>The original cat and dog, each with 18 expressions. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
+          <figcaption>The original cat, dog, owl, frog and Count Dusk, each with 18 expressions. Every sprite is plain pixel-grid data, so colours change live and new characters need no art pipeline.</figcaption>
         </figure>
       </section>
 
@@ -615,7 +698,7 @@ npm run dist</code></pre>
           </details>
           <details class="faq-item">
             <summary>Which characters can I pick?</summary>
-            <p>The original pixel cat is the default, and there is an original dog too. Stitch and Yoda are optional fan-art characters you can switch to in Settings (see the <a href="#disclaimer">disclaimer</a>). The cat is deadpan: it slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors. Coats: black, tabby, orange and calico. The dog is an excitable puppy: it wags when your agent finishes, tilts its head while waiting for you and does a "fetch" hop. Coats: golden, black and white, and brown. Every character can also be recoloured live in Settings.</p>
+            <p>The original pixel cat is the default, and there is an original dog, owl, frog and Count Dusk, a tiny vampire. Stitch and Yoda are optional fan-art characters you can switch to in Settings (see the <a href="#disclaimer">disclaimer</a>). The cat is deadpan: it slow-blinks, loafs when bored, kneads while you type and flicks its tail at errors. Coats: black, tabby, orange and calico. The dog is an excitable puppy: it wags when your agent finishes, tilts its head while waiting for you and does a "fetch" hop. Coats: golden, black and white, and brown. The owl turns its whole head after your cursor and sleeps with one eye open. The frog naps early and flicks its tongue. Count Dusk sleeps upside down and opens his cape like bat wings when you carry him. Every character can also be recoloured live in Settings.</p>
           </details>
           <details class="faq-item">
             <summary>Does CodeCritter record what I type?</summary>
