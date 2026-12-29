@@ -118,7 +118,7 @@ Manual setup, exact file formats, the HTTP API and troubleshooting: [docs/agents
 
 Grab the latest build for your OS from the [Releases page](https://github.com/rsd-06/codecritter/releases):
 
-- **Windows**: `CodeCritter_*_x64-setup.exe` (installer, per-user, no admin needed; about 2.1 MB) or `CodeCritter_*_x64_en-US.msi`. The installer downloads the Microsoft WebView2 runtime only if your PC lacks it (it ships with Windows 11 and current Windows 10).
+- **Windows**: `CodeCritter_*_x64-setup.exe` (installer, per-user, no admin needed; about 2.3 MB) or `CodeCritter_*_x64_en-US.msi`. The installer downloads the Microsoft WebView2 runtime only if your PC lacks it (it ships with Windows 11 and current Windows 10).
 - **macOS**: `CodeCritter_*_universal.dmg` (Apple Silicon + Intel, macOS 13+), or `brew install --cask rsd-06/tap/codecritter` once the tap is published. See [docs/macos.md](docs/macos.md) for the first-run steps (Input Monitoring permission).
 - **Linux** (Ubuntu 22.04/24.04, Debian 12, Arch; X11 and Wayland via XWayland): `.deb` (`sudo apt install ./CodeCritter_*.deb`), `.AppImage` (`chmod +x`, run; `--appimage-extract-and-run` without FUSE) or the AUR package `codecritter-bin`. GNOME needs the AppIndicator extension for the tray. Details, Wayland limits and the optional evdev input mode: [docs/linux.md](docs/linux.md).
 
@@ -178,7 +178,7 @@ Efficiency is a design goal: no animation loop while idle (a dirty-flag schedule
 
 | Metric | Result |
 | --- | --- |
-| Installer size | NSIS 2.1 MB, MSI 2.9 MB |
+| Installer size | NSIS 2.3 MB, MSI 3.1 MB |
 | CPU (idle) | ~0.0% |
 | Private working set (the Task Manager "Memory" column, app + WebView2 processes) | ~60 MB |
 | Private bytes (committed, unshared) | ~91 MB |

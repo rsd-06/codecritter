@@ -189,4 +189,4 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · owner in brackets. Full
 - [x] New original characters: Owl, Frog, Count Dusk (strings, sounds, presets, settings, tray, 10 languages, site, README)
 - [x] Click the peeking critter to bring it back; Traditional Chinese
 - [x] Site clips, galleries and launch video re-recorded with the original characters
-- [ ] Release v1.0.0 (maintainer's go-ahead)
+- [x] Release v1.0.0 (published 2026-12-29)
